@@ -159,13 +159,15 @@ class VueEngine(IFrontendEngine):
             " ⌛ Searching for orphaned plugins in frontend plugins directory..."
         )
         for link in [
-            dir for dir in os.listdir(frontend_plugins_path) if os.path.isdir(dir)
+            dir
+            for dir in os.listdir(frontend_plugins_path)
+            if os.path.isdir(os.path.join(frontend_plugins_path, dir))
         ]:
             if not plugins_with_frontends or not link in [
                 plugin.label for plugin in plugins_with_frontends
             ]:
                 # dependency has no corresponding installed plugin any more. Uninstall.
-                logger.info(f" ✘ Uninstalling frontend plugin '{link}'")
+                logger.info(f" ✘ Removign frontend plugin link '{link}'")
                 os.remove(os.path.join(frontend_plugins_path, link))
 
         if not os.path.exists(global_frontend_path):
