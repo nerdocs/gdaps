@@ -1,6 +1,7 @@
-// This is the main entry point of the {{plugin_name}} plugin.
+import maincomponent from './components/maincomponent'
 
-module.exports = {
+// This is the main entry point of the {{plugin_name}} plugin.
+export default {
     name: "{{ plugin_name }}",
     initialize ()  {
         /* use this function for initializing things at (frontend) application start.
@@ -15,6 +16,6 @@ module.exports = {
          * with all hooks using the same name.
          * hooks must be valid identifiers, with hyphens allowed.
          */
-        "gdaps-plugins": {{ camel_cased_name }}
+        "gdaps-plugins": maincomponent
     }
 }
