@@ -32,7 +32,11 @@ config_file_header = """// plugins.js
 class VueEngine(IFrontendEngine):
     name = "vue"
     extensions = ("js",)
-    rewrite_template_suffixes = ((".js-tpl", ".js"), (".json-tpl", ".json"))
+    rewrite_template_suffixes = (
+        (".js-tpl", ".js"),
+        (".vue-tpl", ".vue"),
+        (".json-tpl", ".json"),
+    )
     extra_files = []
     __package_manager = None
     __stemmed_group = None

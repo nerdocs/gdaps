@@ -1,6 +1,6 @@
 <template>
     <div class="{{plugin_name}}_component">
-        <pre v-text="$attrs"/>
+        Hello {{plugin_name}} plugin!
     </div>
 </template>
 
