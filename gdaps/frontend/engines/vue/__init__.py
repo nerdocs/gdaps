@@ -10,8 +10,11 @@ from nltk import PorterStemmer
 
 from gdaps.frontend.api import IFrontendEngine
 from gdaps.frontend.conf import frontend_settings
-from gdaps.frontend.pkgmgr import NpmPackageManager, YarnPackageManager, \
-    current_package_manager
+from gdaps.frontend.pkgmgr import (
+    NpmPackageManager,
+    YarnPackageManager,
+    current_package_manager,
+)
 from gdaps.pluginmanager import PluginManager
 
 logger = logging.getLogger(__name__)
