@@ -20,12 +20,11 @@ from gdaps.pluginmanager import PluginManager
 logger = logging.getLogger(__name__)
 
 # TODO: use header text replacing instead of manually writing a file.
-config_file_header = """
-// plugins.js
+config_file_header = """// plugins.js
 //
 // This is a special file that is created by GDAPS automatically
 // using the 'syncplugins' management command.
-// It will be overwritten with every run of 'manage.py syncplugin'
+// Don't change it manually, as changes will be overwritten with every run of 'manage.py syncplugin'
 
 """
 
@@ -99,7 +98,7 @@ class VueEngine(IFrontendEngine):
         frontend_plugins_path = os.path.join(global_frontend_path, "src", "plugins")
         plugins_file_path = os.path.join(frontend_plugins_path, "plugins.js")
         with open(plugins_file_path, "w") as plugins_file:
-            plugins_file.write("export default {")
+            plugins_file.write(config_file_header)
             # check if plugin frontend is listed in global /frontend/plugins.
             # If not, install this plugin frontend package via link
             first = True
@@ -121,12 +120,15 @@ class VueEngine(IFrontendEngine):
                 # if installed plugin with frontend support is not listed in global package.json,
                 # link it to frontend plugins
                 # if not plugin.label in os.listdir(frontend_plugins_path):
-                logger.info(f" ✓ Installing frontend plugin '{plugin.verbose_name}'")
+
                 try:
                     os.symlink(
                         plugin_path,
                         os.path.join(frontend_plugins_path, plugin.label),
                         target_is_directory=True,
+                    )
+                    logger.info(
+                        f" ✓ Installing frontend plugin '{plugin.verbose_name}'"
                     )
                 except FileExistsError:
                     # recreate link (maybe to another, changed directory?)
@@ -136,17 +138,18 @@ class VueEngine(IFrontendEngine):
                         os.path.join(frontend_plugins_path, plugin.label),
                         target_is_directory=True,
                     )
-                if first:
                     plugins_file.write(
-                        f"\n  {plugin.label}: () => import('@/plugins/{plugin.label}')"
-                    )
-                    first = False
-                else:
-                    plugins_file.write(
-                        f",\n  {plugin.label}: () => import('@/plugins/{plugin.label}')"
+                        f"import {plugin.label} from '@/plugins/{plugin.label}'\n"
                     )
 
-            plugins_file.write("\n}\n")
+            plugins_file.write("\nexport default {\n")
+            for plugin in plugins_with_frontends:
+                if first:
+                    plugins_file.write(f"  {plugin.label},\n")
+                else:
+                    plugins_file.write(f"  {plugin.label}\n")
+
+            plugins_file.write("}\n")
             plugins_file.close()
 
         # if global plugins list contains an orphaned link to a Js package
