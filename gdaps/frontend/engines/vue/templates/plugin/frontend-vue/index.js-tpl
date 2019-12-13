@@ -13,8 +13,8 @@ export default {
 
     hooks: {
         /* hooks are named pointers to Vue components. The "extension" component is replaced
-         * with all hooks using the same name.
-         * hooks must be valid identifiers, with hyphens allowed.
+         * with all hooks using this "hook" name.
+         * hook identfiers must be valid identifiers, with hyphens allowed.
          */
         "gdaps-plugins": maincomponent
     }
