@@ -52,7 +52,7 @@ class VueEngine(IFrontendEngine):
 
     @classmethod
     def initialize(cls, frontend_dir: str):
-        """Initializes an already created frontend using 'npm/yarn install'."""
+        """Initializes an already created frontend directory using 'npm/yarn install'."""
 
         cls.__package_manager = current_package_manager()
 
