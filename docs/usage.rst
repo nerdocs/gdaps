@@ -297,7 +297,7 @@ management command available. Set the ``GDAPS["FRONTEND_ENGINE"]`` to your desir
 
     ./manage.py initfrontend
 
-This creates a /frontend/ directory in the project root, and installs a frontend application there, depending on what you have selected in `GDAPS["FRONTEND_ENGINE"]`
+This creates a /frontend/ directory in the project root, and installs a frontend application there. The type of frontend depends on what you have selected in `GDAPS["FRONTEND_ENGINE"]`: Vue, PySide are available ATM.
 
 Vue.js
     It is recommended to install vue globally, you can do that with
