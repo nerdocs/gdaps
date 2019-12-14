@@ -44,11 +44,13 @@ class Command(TemplateCommand):
 
         project_name = self._django_root
         project_title = self._django_root.title().replace("_", " ")
+        project_version = "0.1.0"
 
         self.context = Context(
             {
                 **options,
                 "project_name": project_name,
+                "project_version": project_version,
                 "project_title": project_title,
                 "frontend_dir": frontend_dir,
                 "frontend_path": self.target_path,
