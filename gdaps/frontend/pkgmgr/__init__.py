@@ -29,7 +29,9 @@ def current_package_manager() -> IPackageManager:
 class NpmPackageManager(IPackageManager):
     name = "npm"
 
-    def init(self, cwd, version=gdaps.__version__, description="", license=None) -> None:
+    def init(
+        self, cwd, version=gdaps.__version__, description="", license=None
+    ) -> None:
         exec_str = f"npm init --yes --init-version='{version}' >/dev/null"
         if license:
             exec_str += f" --license' {license}'"
@@ -50,7 +52,9 @@ class NpmPackageManager(IPackageManager):
 class YarnPackageManager(IPackageManager):
     name = "yarn"
 
-    def init(self, cwd, version=gdaps.__version__, description="", license=None) -> None:
+    def init(
+        self, cwd, version=gdaps.__version__, description="", license=None
+    ) -> None:
         """
         :param description: not used here.
         """
@@ -73,7 +77,9 @@ class YarnPackageManager(IPackageManager):
 class PipenvPackageManager(IPackageManager):
     name = "pipenv"
 
-    def init(self, cwd, version=gdaps.__version__, description="", license=None) -> None:
+    def init(
+        self, cwd, version=gdaps.__version__, description="", license=None
+    ) -> None:
         self._exec(f"pipenv install", cwd)
 
     def install(self, pkg, cwd):
