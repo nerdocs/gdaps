@@ -114,7 +114,7 @@ class VueEngine(IFrontendEngine):
                     os.path.join(plugin_path, "package.json"), "r+", encoding="utf-8"
                 ) as plugin_package_file:
                     data = json.load(plugin_package_file)
-                    # sync frontend plugin versions to backend
+                    # copy backend plugin version to frontend to keep it in sync
                     data["version"] = plugin.PluginMeta.version
 
                     plugin_package_file.seek(0)
