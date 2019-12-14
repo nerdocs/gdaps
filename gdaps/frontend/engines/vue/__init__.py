@@ -171,7 +171,7 @@ class VueEngine(IFrontendEngine):
                 plugin.label for plugin in plugins_with_frontends
             ]:
                 # dependency has no corresponding installed plugin any more. Uninstall.
-                logger.info(f" ✘ Removign frontend plugin link '{link}'")
+                logger.info(f" ✘ Removing frontend plugin link '{link}'")
                 os.remove(os.path.join(frontend_plugins_path, link))
 
         if not os.path.exists(global_frontend_path):
