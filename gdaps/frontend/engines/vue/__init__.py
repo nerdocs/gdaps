@@ -142,9 +142,9 @@ class VueEngine(IFrontendEngine):
                         os.path.join(frontend_plugins_path, plugin.label),
                         target_is_directory=True,
                     )
-                    plugins_file.write(
-                        f"import {plugin.label} from '@/plugins/{plugin.label}'\n"
-                    )
+                plugins_file.write(
+                    f"import {plugin.label} from '@/plugins/{plugin.label}'\n"
+                )
 
             plugins_file.write("\nexport default {\n")
             for plugin in plugins_with_frontends:
