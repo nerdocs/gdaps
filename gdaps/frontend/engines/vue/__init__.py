@@ -68,6 +68,7 @@ class VueEngine(IFrontendEngine):
         # this method can assume that the frontend_path exists
         frontend_path = os.path.join(settings.BASE_DIR, frontend_dir)
 
+        # install packages from package.json
         subprocess.check_call(
             f"vue create --packageManager {cls.__package_manager.name} --no-git --force {frontend_dir}",
             cwd=settings.BASE_DIR,
@@ -75,6 +76,13 @@ class VueEngine(IFrontendEngine):
         )
 
         cls.__package_manager.install("webpack-bundle-tracker", cwd=frontend_path)
+
+        # add vue-extensionpoints as frontend plugin
+        subprocess.check_call(
+            f"vue add extensionpoints --packageManager {cls.__package_manager.name}",
+            cwd=frontend_path,
+            shell=True,
+        )
 
     @classmethod
     def update_plugins_list(cls) -> None:
@@ -99,8 +107,14 @@ class VueEngine(IFrontendEngine):
         global_frontend_path = os.path.join(
             settings.BASE_DIR, frontend_settings.FRONTEND_DIR
         )
+        if not os.path.exists(global_frontend_path):
+            logger.warning(
+                f"Could not find frontend directory '{global_frontend_path}'."
+            )
+            return
+
         frontend_plugins_path = os.path.join(global_frontend_path, "src", "plugins")
-        plugins_file_path = os.path.join(frontend_plugins_path, "plugins.js")
+        plugins_file_path = os.path.join(frontend_plugins_path, "index.js")
         with open(plugins_file_path, "w") as plugins_file:
             plugins_file.write(config_file_header)
             # check if plugin frontend is listed in global /frontend/plugins.
@@ -173,9 +187,3 @@ class VueEngine(IFrontendEngine):
                 # dependency has no corresponding installed plugin any more. Uninstall.
                 logger.info(f" ✘ Removing frontend plugin link '{link}'")
                 os.remove(os.path.join(frontend_plugins_path, link))
-
-        if not os.path.exists(global_frontend_path):
-            logger.warning(
-                f"Could not find frontend directory '{global_frontend_path}'."
-            )
-            return

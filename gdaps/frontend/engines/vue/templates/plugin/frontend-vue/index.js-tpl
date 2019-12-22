@@ -16,6 +16,6 @@ export default {
          * with all hooks using this "hook" name.
          * hook identfiers must be valid identifiers, with hyphens allowed.
          */
-        "gdaps-plugins": maincomponent
+        "plugins": [maincomponent]
     }
 }
