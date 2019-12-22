@@ -29,17 +29,17 @@ python setup.py sdist bdist_wheel >/dev/null
 
 if [[ "$1" != "-p" ]]; then
     testing=1
-    repo="https://test.pypi.org/legacy/"
+    repo="testpypi"
     echo "Using test PyPi environment. Use 'mkpkg.sh -p' to upload to productive PyPi server."
 else
-    repo="https://upload.pypi.org/legacy/"
+    repo="pypi"
     echo "Uploading to productive PyPi server"
 fi
 
 echo -e "\nShould I upload the package to ${repo}? [Y/n]."
 read yn
 if [ "$yn" != "n" ]; then
-    python -m twine upload --repository-url ${repo} dist/${package}-${version}* || die "Not able to upload tp ${repo}"
+    python -m twine upload --repository ${repo} dist/${package}-${version}* || die "Not able to upload tp ${repo}"
 
     echo "Now test-install your package using:"
     echo
