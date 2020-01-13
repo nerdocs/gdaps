@@ -19,7 +19,6 @@ Now add "gdaps" to the ``INSTALLED_APPS`` section, and add a special line below 
 
     INSTALLED_APPS = [
         # ... standard Django apps and GDAPS
-        # if you also want frontend support, add:
         "gdaps",
     ]
     # The following line is important: It loads all plugins from setuptools
@@ -51,7 +50,7 @@ Add ``gdaps.frontend`` (before  ``gdaps``), and ``webpack_loader`` to Django.
 
     INSTALLED_APPS = [
         # ... standard Django apps and GDAPS
-        "gdaps.frontend"
+        "gdaps.frontend"  # this must be placed *before* gdaps
         "gdaps",
         "webpack_loader",  # you'll need that too
     ]
