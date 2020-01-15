@@ -14,9 +14,7 @@ from gdaps.frontend.pkgmgr import current_package_manager
 
 # this imported is needed to auto-recognize the plugin,
 # even if it's not used directly.
-from gdaps.frontend.engines import vue
 from gdaps.management.templates import TemplateCommand
-from gdaps.pluginmanager import PluginManager
 
 logger = logging.getLogger(__name__)
 
