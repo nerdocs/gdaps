@@ -3,7 +3,7 @@ Installation
 
 Install GDAPS in your Python virtual environment (pipenv is preferred):
 
-.. code-block::bash
+.. code-block:: bash
 
     pipenv install gdaps
     # or: pip install gdaps
@@ -108,4 +108,3 @@ Now you can initialize the frontend with
 
 This creates a basic boilerplate (previously created with 'vue create' and calls *yarn install* to
 install the needed javascript packages.
-
