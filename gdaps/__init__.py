@@ -117,20 +117,20 @@ def Interface(cls):
     return interface_meta
 
 
-def require_app(appconfig: AppConfig, required_app_name: str) -> None:
+def require_app(app_config: AppConfig, required_app_name: str) -> None:
     """Helper function for AppConfig.ready - checks if an app is installed.
 
     An ``ImproperlyConfigured`` Exception is raised if the required app is not present.
 
-    :param appconfig: the AppConfig which requires another app. usually use ``self`` here.
+    :param app_config: the AppConfig which requires another app. usually use ``self`` here.
     :param required_app_name: the required app name.
     """
     from django.apps import apps
     from django.core.exceptions import ImproperlyConfigured
 
-    if appconfig.name not in [app.name for app in apps.get_app_configs()]:
+    if app_config.name not in [app.name for app in apps.get_app_configs()]:
         raise ImproperlyConfigured(
             "The '{}' module relies on {}. Please add '{}' to your INSTALLED_APPS.".format(
-                appconfig.name, appconfig.verbose_name, required_app_name
+                app_config.name, app_config.verbose_name, required_app_name
             )
         )
