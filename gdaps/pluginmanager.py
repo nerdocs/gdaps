@@ -73,7 +73,7 @@ class PluginManager:
         """
         if not cls.group:
             raise ImproperlyConfigured(
-                "Plugin path could not be determinded. Please run PluginManager.find_plugins() in your settings.py first."
+                "Plugin path could not be determined. Please run PluginManager.find_plugins() in your settings.py first."
             )
         return os.path.join(settings.BASE_DIR, *cls.group.split("."))
 
