@@ -42,7 +42,7 @@ Full
     * You'll have to add "gdaps" to your INSTALLED_APPS first.
     * Create plugins using the ``startplugin`` managemant command, and install them via pip/pipenv.
 
-    You have a :ref:`PluginManager` available then, and after a ``manage.py migrate``
+    You have a :ref:`gdaps.PluginManager` available then, and after a ``manage.py migrate``
     and ``manage.py syncplugins``,
     Django will have all GDAPS plugins recognized as models too, so you can easily
     administer them in your Django admin.

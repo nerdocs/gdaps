@@ -8,7 +8,7 @@ Creating plugins
 
 Create plugins using a Django management command:
 
-.. code-block::bash
+.. code-block:: bash
 
     ./manage.py startplugin fooplugin
 
