@@ -18,6 +18,7 @@ GDAPS is a plugin system that can be added to Django, **to make applications tha
     Installation
     usage
     APIs
+    Frontend_support
     Contributing
 
 
@@ -27,9 +28,3 @@ License
 I'd like to give back what I received from many Open Source software packages, and keep this
 library as open as possible, and it should stay this way.
 GDAPS is licensed under the `General Public License, version 3 <https://www.gnu.org/licenses/gpl-3.0-standalone.html>`_.
-
-
-Indices and tables
-==================
-
-* :ref:`genindex`
