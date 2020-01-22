@@ -28,3 +28,9 @@ class GdapsConfig(AppConfig):
                     )
 
                     sys.exit(1)
+
+        # load all gdaps.plugins - they usually are implementations of GDAPS Interfaces
+        from pkg_resources import iter_entry_points
+        for entry_point in iter_entry_points(group="gdaps.plugins", name=None):
+            # it is enough to have them instantiated, as they are remembered internally in their interface.
+            entry_point.load()
