@@ -8,7 +8,7 @@ from django.db import connections, DEFAULT_DB_ALIAS
 from django.db.migrations.executor import MigrationExecutor
 from django.utils.translation import gettext_lazy as _
 
-from gdaps import PluginError
+from gdaps.exceptions import PluginError
 from gdaps.exceptions import IncompatibleVersionsError
 from gdaps.models import GdapsPlugin
 from gdaps.pluginmanager import PluginManager

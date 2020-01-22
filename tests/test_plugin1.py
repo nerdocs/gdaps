@@ -2,8 +2,8 @@ import pytest
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.management import call_command
 
-from gdaps.models import GdapsPlugin
 from gdaps.pluginmanager import PluginManager
+
 from .plugins import FirstInterface
 
 
@@ -25,6 +25,7 @@ def test_plugin_meta():
 
 @pytest.mark.django_db
 def test_plugin_initialize_cmd():
+    from gdaps.models import GdapsPlugin
 
     # first, no plugins are installed.
     with pytest.raises(ObjectDoesNotExist):

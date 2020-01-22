@@ -1,7 +1,6 @@
 import graphene
-from graphene.utils.subclass_with_meta import SubclassWithMeta_Meta
 
-from gdaps import Interface, InterfaceMeta
+from gdaps.api import Interface
 
 
 @Interface

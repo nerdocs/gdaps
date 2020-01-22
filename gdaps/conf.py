@@ -3,7 +3,6 @@ This module provides the `gdaps_settings` object, that is used to access
 GDAPS settings, checking for user settings first, then falling
 back to the defaults.
 """
-import os
 from importlib import import_module
 
 from django.conf import settings

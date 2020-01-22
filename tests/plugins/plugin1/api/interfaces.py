@@ -1,4 +1,4 @@
-from gdaps import Interface
+from gdaps.api import Interface
 
 
 @Interface

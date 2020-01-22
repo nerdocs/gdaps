@@ -1,4 +1,5 @@
-from gdaps import Interface, PluginError
+from gdaps.exceptions import PluginError
+from gdaps.api import Interface
 
 
 @Interface

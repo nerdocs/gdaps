@@ -1,19 +1,12 @@
 import subprocess
-from typing import List
 
-import gdaps
-from gdaps import Interface
+from gdaps.api import Interface
+from gdaps import __version__
 
 
 @Interface
 class IPackageManager:
-    """Interface for package manager representation.
-
-    :var name: The name of the command
-    :var init: the init command to create a repository
-    :var install: the command to install a package. use '{pkg}' as replacement for the package.
-    :var installglobal: the command to install a package globally. use '{pkg}' as replacement for the package.
-    """
+    """Interface for package manager representation."""
 
     name = None
 
@@ -22,17 +15,21 @@ class IPackageManager:
         subprocess.check_call(command, cwd=cwd, shell=True)
 
     def init(
-        self, cwd, version=gdaps.__version__, description="", license=None
+        self, cwd, version=__version__, description="", license=None
     ) -> None:
+        """The init command to create a repository."""
         raise NotImplementedError
 
     def install(self, pkg, cwd):
+        """The command to install a package. use '{pkg}' as replacement for the package."""
         raise NotImplementedError
 
     def installglobal(self, pkg, cwd):
+        """The command to install a package globally. use '{pkg}' as replacement for the package."""
         raise NotImplementedError
 
     def uninstall(self, pkg, cwd):
+        """The command to uninstall a package"""
         raise NotImplementedError
 
 

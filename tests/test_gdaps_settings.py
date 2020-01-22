@@ -1,6 +1,6 @@
 import pytest
 
-from gdaps import InterfaceMeta
+from gdaps.api import InterfaceMeta
 from gdaps.conf import PluginSettings
 from .plugins.plugin1.conf import plugin1_settings, NAMESPACE, IMPORT_STRINGS
 from .plugins.plugin1.api.interfaces import FirstInterface

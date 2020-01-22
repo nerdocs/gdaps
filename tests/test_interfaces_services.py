@@ -1,6 +1,6 @@
 import pytest
 
-from gdaps import Interface, InterfaceMeta
+from gdaps.api import InterfaceMeta, Interface
 
 
 @Interface
