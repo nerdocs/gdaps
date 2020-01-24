@@ -59,16 +59,8 @@ class Command(TemplateCommand):
         )
 
         # add template subdir per engine
-        self.templates.append(
-            os.path.join(
-                apps.get_app_config("gdaps_frontend").path,
-                "engines",
-                current_engine().name,
-                "templates",
-                "global"  # the directory for the "global" frontend code.
-            )
-        )
-
+        self.templates.append(current_engine().template_global)
+        logger.debug(f"Added template dir {current_engine().template_global}")
         self.copy_templates()
 
         # maintain a frontend's plugins list with all found plugin's frontends

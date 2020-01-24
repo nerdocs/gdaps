@@ -52,6 +52,10 @@ class IFrontendEngine:
 
     __package_manager = None
 
+    """Global/plugin template paths that this engine provides."""
+    template_global = None
+    template_plugin = None
+
     @classmethod
     def initialize(cls, frontend_dir: str):
         """Initializes engine.
