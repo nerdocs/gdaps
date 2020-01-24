@@ -88,6 +88,7 @@ class PluginMeta:
         Django's start.
         """
 
+
 class PluginConfig(AppConfig):
     """Convenience class for GDAPS plugins to inherit from.
 
@@ -212,5 +213,3 @@ def require_app(app_config: AppConfig, required_app_name: str) -> None:
                 app_config.name, app_config.verbose_name, required_app_name
             )
         )
-
-

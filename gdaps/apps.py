@@ -11,6 +11,7 @@ logger = logging.getLogger(__name__)
 
 class GdapsPluginMeta:
     """This is the PluginMeta class of GDAPS itself."""
+
     version = __version__
     verbose_name = "Generic Django Application Plugin System"
     author = "Christian Gonzalez"
@@ -42,6 +43,7 @@ class GdapsConfig(AppConfig):
         # load all gdaps.plugins - they usually are implementations of GDAPS Interfaces
         logger.info("Loading gdaps plugins...")
         from pkg_resources import iter_entry_points
+
         for entry_point in iter_entry_points(group="gdaps.plugins", name=None):
             # it is enough to have them instantiated, as they are remembered internally in their interface.
             entry_point.load()

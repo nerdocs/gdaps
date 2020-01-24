@@ -13,7 +13,7 @@ from gdaps.pluginmanager import PluginManager
 class PySideEngine(IFrontendEngine):
     name = "pyside"
     extensions = ("js",)
-    rewrite_template_suffixes = ((".py-tpl", ".py"), )
+    rewrite_template_suffixes = ((".py-tpl", ".py"),)
     extra_files = []
     __stemmed_group = None
     package_managers = [PipenvPackageManager]
@@ -55,7 +55,6 @@ class PySideEngine(IFrontendEngine):
                 continue
             else:
                 if os.path.exists(
-                        os.path.join(plugin.path, "frontend-pyside", "package.json")
+                    os.path.join(plugin.path, "frontend-pyside", "package.json")
                 ):
                     plugins_with_frontends.append(plugin)
-

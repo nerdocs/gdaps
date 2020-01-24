@@ -2,6 +2,7 @@ import pytest
 
 from gdaps.api import Interface
 
+
 @Interface
 class IEmptyInterface:
     pass

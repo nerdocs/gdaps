@@ -14,9 +14,7 @@ class IPackageManager:
         """Convenience function for implementers to exec a command in the shell."""
         subprocess.check_call(command, cwd=cwd, shell=True)
 
-    def init(
-        self, cwd, version=__version__, description="", license=None
-    ) -> None:
+    def init(self, cwd, version=__version__, description="", license=None) -> None:
         """The init command to create a repository."""
         raise NotImplementedError
 
