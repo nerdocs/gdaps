@@ -11,7 +11,7 @@ Interfaces/Implementations
 Plugin configuration and metadata
 ---------------------------------
 
-.. autoclass:: gdaps.apps.PluginMeta
+.. autoclass:: gdaps.api.PluginMeta
     :members:
 
 

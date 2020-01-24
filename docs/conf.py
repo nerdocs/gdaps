@@ -27,7 +27,12 @@ author = "Christian González"
 # Add any Sphinx extension module names here, as strings. They can be
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom
 # ones.
-extensions = ["sphinx.ext.autodoc", "sphinx.ext.coverage", "sphinx_rtd_theme"]
+extensions = [
+    "sphinx.ext.autodoc",
+    "sphinx.ext.coverage",
+    "sphinx_rtd_theme",
+    "sphinx.ext.intersphinx",
+]
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]
@@ -65,3 +70,11 @@ html_theme_options = {
 # html_static_path = ["_static"]
 
 autodoc_mock_imports = ["django"]
+
+intersphinx_mapping = {
+    "gdaps_frontend_vue": (
+        "https://gdaps-frontend-vue.readthedocs.io/en/latest/",
+        None,
+    ),
+    "gdaps": ("https://gdaps.readthedocs.io/en/latest", None),
+}
