@@ -1,5 +1,4 @@
-pytest==4.6.3
-pytest-cov==2.7.1
 twine
 pytest-django
+pytest-cov==2.7.1
 
