@@ -21,7 +21,7 @@ class DisabledPlugin(ITestInterface):
 
 def test_enabled_implementations():
 
-    assert len(ITestInterface) == 3
+    assert len(ITestInterface) == 2
     for i in ITestInterface:
         # either plugins have .enabled=True, or (per default) are enabled by
         # not having this attr.
