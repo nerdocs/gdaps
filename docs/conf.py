@@ -50,7 +50,6 @@ exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 #
 html_theme = "sphinx_rtd_theme"
 
-
 html_theme_options = {
     "canonical_url": "https://gdaps.readthedocs.io/",
     # "logo_only": False,
@@ -70,11 +69,3 @@ html_theme_options = {
 # html_static_path = ["_static"]
 
 autodoc_mock_imports = ["django"]
-
-intersphinx_mapping = {
-    "gdaps_frontend_vue": (
-        "https://gdaps-frontend-vue.readthedocs.io/en/latest/",
-        None,
-    ),
-    "gdaps": ("https://gdaps.readthedocs.io/en/latest", None),
-}
