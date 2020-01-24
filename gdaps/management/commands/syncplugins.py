@@ -18,9 +18,15 @@ logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
-    """This is the management command to sync all installed plugins into the database."""
+    """This is the management command to sync all installed plugins into the database.
 
-    help = "Synchronizes all plugins into the database."
+    It parses all installed plugins, and creates shadowed meta data in the database as
+    "GdapsPlugin" objects. If there is an object in the DB which was deleted on disk, it
+    removes the DB object too.
+    """
+    # TODO: update procedure of apps
+
+    help = "Synchronizes all installed plugins into the database."
     verbosity = 0
 
     __db_synchronized = False
@@ -76,10 +82,11 @@ class Command(BaseCommand):
 
         logger.info(" ⌛ Searching for plugins...")
         for app in PluginManager.plugins():
-            # first, try to fetch this plugin from the DB - if doesn't exist, create and initialize it.
-            # if it exists, check if there is an update available.
             logger.info(f"   ➤ {app.name}")
+
             try:
+                # first, try to fetch this plugin from the DB - if doesn't exist, create and initialize it.
+                # if it exists, check if there is an update available.
                 # noinspection PyUnresolvedReferences
                 db_plugin = GdapsPlugin.objects.get(name=app.name)
 
@@ -104,7 +111,7 @@ class Command(BaseCommand):
                 # we can now update all db fields with that from the plugin on disk
                 # this is necessary as the author e.g. could change during plugin development
 
-                # Copy metadata to DB in any case, as other thincs as version could have changed too.
+                # Copy metadata to DB in any case, as other things as version could have changed too.
                 self._copy_plugin_to_db(app, db_plugin)
 
                 # we can now check if there is code waiting to execute.
