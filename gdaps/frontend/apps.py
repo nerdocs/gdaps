@@ -1,7 +1,6 @@
 from django.apps import AppConfig, apps
 
 import gdaps
-from gdaps.api import require_app
 from gdaps.apps import GdapsConfig
 
 
