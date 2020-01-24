@@ -2,7 +2,6 @@ import pytest
 
 from gdaps.api import Interface
 
-
 @Interface
 class IEmptyInterface:
     pass
@@ -104,12 +103,6 @@ class ChildClassPlugin2(TestPlugin, IEmptyInterface2):
 #             # this must raise an error at declaration time!
 #             def get_item(self):
 #                 return "something"
-
-
-def test_dont_instanciate_interface():
-    """Try to instantiate an interface directly. Should be forbidden"""
-    with pytest.raises(TypeError):
-        Interface()
 
 
 def test_dont_implement_interface_directly():

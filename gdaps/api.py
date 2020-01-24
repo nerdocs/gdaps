@@ -4,8 +4,6 @@ import typing
 
 from django.apps import AppConfig
 
-from gdaps.exceptions import PluginError
-
 
 class PluginMeta:
     """Inner class of GDAPS plugins.
@@ -109,17 +107,6 @@ class InterfaceMeta(type):
     This class follows Marty Alchin's principle of MountPoints, thanks for his GREAT piece of software:
     http://martyalchin.com/2008/jan/10/simple-plugin-framework/
     """
-
-    def __new__(mcs, name, bases, dct):
-        """Creates a new Interface class"""
-
-        cls = type.__new__(mcs, name, bases, dct)
-        if mcs == "Interface":
-            raise PluginError(
-                "Interfaces must not be implemented directly. Please subclass "
-                "<Interface> and implement that interface by subclassing it again."
-            )
-        return cls
 
     def __init__(cls, name, bases, dct) -> None:
 
