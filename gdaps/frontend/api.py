@@ -57,6 +57,13 @@ class IFrontendEngine:
     template_plugin = None
 
     @classmethod
+    def check_prereq(cls):
+        """Checks for prerequisites.
+
+        This method should check if system commands and libraries that are needed for this engine are available.
+        An easy check for commands within PATH is shutil.which()."""
+
+    @classmethod
     def initialize(cls, frontend_dir: str):
         """Initializes engine.
 
