@@ -1,4 +1,5 @@
 twine
 pytest-django
 pytest-cov==2.7.1
-
+sphinx
+sphinx_rtd_theme
