@@ -40,7 +40,7 @@ class GdapsConfig(AppConfig):
 
                     sys.exit(1)
 
-        # load all gdaps.plugins - they usually are implementations of GDAPS Interfaces
+        # load all gdaps.plugins - they must be implementations of GDAPS Interfaces
         logger.info("Loading gdaps plugins...")
         from pkg_resources import iter_entry_points
 
