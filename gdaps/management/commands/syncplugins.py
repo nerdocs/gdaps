@@ -128,12 +128,12 @@ class Command(BaseCommand):
 
                 # TODO: add compatibility check
 
-                if hasattr(app.PluginMeta, "initialize"):
+                if hasattr(app.PluginMeta, "install"):
                     try:
-                        app.PluginMeta.initialize()
+                        app.PluginMeta.install()
                     except Exception as E:
                         raise PluginError(
-                            f"Error calling initialize() method of '{app.name}' plugin"
+                            f"Error calling install() method of '{app.name}' plugin"
                         )
 
         # are there plugins in the database that do not exist on disk?

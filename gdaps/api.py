@@ -70,15 +70,24 @@ class PluginMeta:
     #:         .. note:: Work In Progress.
     compatibility = "gdaps>=1.0.0"
 
+    def install(self):
+        """
+        Callback to setup the plugin for the first time.
+
+        This method is optional. If your plugin needs to install some data into the database at the first run,
+        you can provide this method to ``PluginMeta``. It will be called when ``manage.py syncplugins`` is called and
+        the plugin is run, but only for the first time.
+
+        An example would be installing some fixtures, or providing a message to the user.
+        """
+
     def initialize(self):
         """
         Callback to initialize the plugin.
 
-        If your plugin needs to install some data into the database at the first run, you can provide this
-        method to ``PluginMeta``. It will be called when ``manage.py syncplugins`` is called and the plugin
-        is run the first time.
-
-        An example would be installing some fixtures, or providing a message to the user.
+        This method is optional. It is called and run at Django start once.
+        If your plugin needs to make some initial checks, do them here, but make them quick, as they slow down
+        Django's start.
         """
 
 class PluginConfig(AppConfig):
@@ -88,7 +97,7 @@ class PluginConfig(AppConfig):
     it simplifies the type suggestions and autocompletion of IDEs like PyCharm, as PluginMeta is already declared here.
     """
 
-    PluginMeta: GdapsPluginMeta = None
+    PluginMeta: "GdapsPluginMeta" = None
 
 
 logger = logging.getLogger(__name__)
