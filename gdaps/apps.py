@@ -5,8 +5,19 @@ from django.apps import AppConfig
 
 from gdaps.api import GdapsPluginMeta
 from gdaps.pluginmanager import PluginManager
+from gdaps import __version__
 
 logger = logging.getLogger(__name__)
+
+
+class GdapsPluginMeta:
+    """This is the PluginMeta class of GDAPS itself."""
+    version = __version__
+    verbose_name = "Generic Django Application Plugin System"
+    author = "Christian Gonzalez"
+    author_email = "christian.gonzalez@nerdocs.at"
+    category = "GDAPS"
+    visible = False
 
 
 class GdapsConfig(AppConfig):

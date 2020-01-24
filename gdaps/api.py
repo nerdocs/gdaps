@@ -5,16 +5,6 @@ import typing
 from django.apps import AppConfig
 
 from gdaps.exceptions import PluginError
-from gdaps import __version__
-
-
-class GdapsPluginMeta:
-    version = __version__
-    verbose_name = "Generic Django Application Plugin System"
-    author = "Christian Gonzalez"
-    author_email = "christian.gonzalez@nerdocs.at"
-    category = "GDAPS"
-    visible = False
 
 
 class PluginMeta:
