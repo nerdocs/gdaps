@@ -3,7 +3,6 @@ import sys
 
 from django.apps import AppConfig
 
-from gdaps.api import GdapsPluginMeta
 from gdaps.pluginmanager import PluginManager
 from gdaps import __version__
 
@@ -41,6 +40,7 @@ class GdapsConfig(AppConfig):
                     sys.exit(1)
 
         # load all gdaps.plugins - they usually are implementations of GDAPS Interfaces
+        logger.info("Loading gdaps plugins...")
         from pkg_resources import iter_entry_points
         for entry_point in iter_entry_points(group="gdaps.plugins", name=None):
             # it is enough to have them instantiated, as they are remembered internally in their interface.

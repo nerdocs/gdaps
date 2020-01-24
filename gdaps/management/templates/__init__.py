@@ -129,6 +129,7 @@ class TemplateCommand(BaseCommand):
                             new_file.write(content)
                     else:
                         shutil.copyfile(old_path, new_path)
+                        logger.debug(f"Copied file {old_path} to {new_path}")
 
                     try:
                         shutil.copymode(old_path, new_path)
