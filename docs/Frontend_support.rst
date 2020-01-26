@@ -10,9 +10,14 @@ Install
 
 Add ``gdaps.frontend`` to ``INSTALLED_APPS``, **before** ``gdaps``.
 
-The included `gdaps.frontend` package provides basic tools which then can be extended by other plugins, like `gdaps-frontend-vue`
+The included `gdaps.frontend` package provides basic tools which then can be extended by other plugins, like `gdaps-frontend-vue`. You have to install at least one frontend plugin, e.g.
 
-gdaps-frontend provides one section, which is needed for GDAPS:
+.. code-block:: bash
+
+    pip install gdaps-plugin-vue
+
+
+GDAPS detects it automatically and makes the "vue" FRONTEND_ENGINE available in settings.py.
 
 .. code-block:: python
 
