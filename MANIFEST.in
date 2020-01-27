@@ -1,5 +1,6 @@
 include LICENSE.md
 include README.md
 graft gdaps/management/templates
-recursive-include docs *
+graft docs
+prune docs/_build
 global-exclude *.py[co]
