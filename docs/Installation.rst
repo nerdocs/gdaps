@@ -24,10 +24,24 @@ Now add "gdaps" to the ``INSTALLED_APPS`` section, and add a special line below 
     # entry points and from the directory named 'myproject.plugins':
     INSTALLED_APPS += PluginManager.find_plugins("myproject.plugins")
 
-You can use whatever you want for your plugin path, but we recommend that you use "**<myproject>.plugins**" here to make things easier. See :doc:`usage`.
+You can use whatever you want for your plugin path, but we recommend that you use "**<myproject>.plugins**" here to make things easier. Basically, this is all you really need so far, for a minimal working GDAPS-enabled Django application. See :doc:`usage` for how to use GDAPS.
 
-Basically, this is all you really need so far, for a minimal working
-GDAPS-enabled Django application.
+Logging
+-------
+Django does not write loggings to the command line automatically. GDAPS uses various levels of logging. It is recommended that you create a LOGGING section in settings.py for GDAPS:
+
+.. code-block:: python
+
+    LOGGING = {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "handlers": {"console": {"class": "logging.StreamHandler"}},
+        "loggers": {
+            "gdaps": {"handlers": ["console"], "level": "INFO", "propagate": True},
+        },
+    }
+
+This will output all GDAPS log messages to the console.
 
 Frontend support
 ----------------
