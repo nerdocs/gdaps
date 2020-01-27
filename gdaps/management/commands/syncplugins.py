@@ -24,6 +24,7 @@ class Command(BaseCommand):
     "GdapsPlugin" objects. If there is an object in the DB which was deleted on disk, it
     removes the DB object too.
     """
+
     # TODO: update procedure of apps
 
     help = "Synchronizes all installed plugins into the database."
@@ -97,7 +98,7 @@ class Command(BaseCommand):
                     # TODO: check PluginMeta.compatibility here
 
                     logger.warning(
-                        f"There is a newer version of the '{app.verbose_name}' plugin available."
+                        f"     There is a newer version of the '{app.verbose_name}' plugin available."
                     )
 
                     for database in settings.DATABASES.keys():
@@ -120,7 +121,7 @@ class Command(BaseCommand):
             except ObjectDoesNotExist:
                 # if it doesn't exist, it is a new plugin.
                 # Let's initialize it.
-                logger.info(f" ✔ Found new plugin '{app.verbose_name}'.")
+                logger.info(f"     Plugin '{app.verbose_name}' is new, syncing to DB.")
                 db_plugin = GdapsPlugin()
                 version = None
                 try:
