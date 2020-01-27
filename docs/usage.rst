@@ -14,7 +14,7 @@ Create plugins using a Django management command:
 
 This command asks a few questions, creates a basic Django app in the plugin path chosen in ``PluginManager.find_plugins()``. It provides useful defaults as well as a setup.py/setup.cfg file.
 
-If you use git in your project, install the ``gitpython`` module (``pip/pipenv install gitpython --dev``). ``startplugin`` will determine your git user/email automatically and use at the right places.
+If you use git in your project, install the ``gitpython`` module (``pip install gitpython --dev``). ``startplugin`` will determine your git user/email automatically and use at the right places.
 
 You now have two choices for this plugin:
 
@@ -46,12 +46,12 @@ can make use of it's GDAPS features.
 Dynamic plugins
 ^^^^^^^^^^^^^^^
 
-By installing a plugin with pip/pipenv, you can make your application
+By installing a plugin with pip, you can make your application
 aware of that plugin too:
 
 .. code:: bash
 
-    pipenv install -e myproject/plugins/fooplugin
+    pip install -e myproject/plugins/fooplugin
 
 This installs the plugin as python module into the site-packages and
 makes it discoverable using setuptools. From this moment on it should be

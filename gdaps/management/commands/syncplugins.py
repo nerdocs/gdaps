@@ -73,7 +73,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options) -> None:
         """Synchronizes all found plugins into the database.
 
-        Only plugins that are activated vie INSTALLED_APPS or installed via pip/pipenv and found by the
+        Only plugins that are activated vie INSTALLED_APPS or installed via pip and found by the
         PluginManager are taken into account.
         """
         self.verbosity = options["verbosity"]

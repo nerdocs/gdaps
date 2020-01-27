@@ -65,5 +65,5 @@ So all you have to do is:
 #. start ``yarn serve`` in the *frontend* directory
 #. start Django server using ``./manage.py runserver``
 
-To remove a plugin from the frontend, just remove the backend part (remove it from INSTALLED_APPS or uninstall it using pip/pipenv) and call ``manage.py syncplugins`` again. It will take care of the database models, and the uninstallation of the frontend part.
+To remove a plugin from the frontend, just remove the backend part (remove it from INSTALLED_APPS or uninstall it using pip) and call ``manage.py syncplugins`` again. It will take care of the database models, and the uninstallation of the frontend part.
 

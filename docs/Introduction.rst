@@ -40,7 +40,7 @@ Full
     Use GDAPS as **complete module/app system**.
 
     * You'll have to add "gdaps" to your INSTALLED_APPS first.
-    * Create plugins using the ``startplugin`` managemant command, and install them via pip/pipenv.
+    * Create plugins using the ``startplugin`` managemant command, and install them via pip.
 
     You have a :class:`gdaps.PluginManager` available then, and after a ``manage.py migrate``
     and ``manage.py syncplugins``,

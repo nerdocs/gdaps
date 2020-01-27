@@ -1,12 +1,11 @@
 Installation
 ============
 
-Install GDAPS in your Python virtual environment (pipenv is preferred):
+Install GDAPS in your Python virtual environment:
 
 .. code-block:: bash
 
-    pipenv install gdaps
-    # or: pip install gdaps
+    pip install gdaps
 
 
 Create a Django application as usual: ``manage.py startproject myproject``.
