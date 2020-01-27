@@ -11,7 +11,7 @@ GDAPS is a plugin system that can be added to Django, **to make applications tha
     Use it at your own risk. **You have been warned.**
 
 .. toctree::
-    :maxdepth: 2
+    :maxdepth: 3
     :caption: Table of Contents
 
     Introduction
