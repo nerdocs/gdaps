@@ -50,4 +50,4 @@ Full
     This mode enables you to create fully-fledged extensible applications with real
     plugins that can be written by different parties and distributed via PyPi.
 
-    See :ref:`usage` for further instructions.
+    See :doc:`usage` for further instructions.
