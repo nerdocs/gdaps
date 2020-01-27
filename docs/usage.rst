@@ -36,7 +36,7 @@ loaded *after* the ``gdaps`` app.
         "gdaps",
 
         # put "static" plugins here too:
-        "myproject.plugins.fooplugin.apps.FooConfig",
+        "myproject.plugins.fooplugin",
     ]
 
 This plugin app is loaded as usual, but your GDAPS enhanced Django application
@@ -62,8 +62,6 @@ developing plugins in there, and later move them to the PyPi repository.
 
 The plugin AppConfig
 --------------------
-
-Django recommends to point ot the app's AppConfig directly in INSTALLED_APPS. You should do that too with GDAPS plugins. Plugins that are installed via pip(env) are found automatically, as their AppConfig class must be named after the Plugin.
 
 Plugins' AppConfigs must provide an inner class named ``PluginMeta``, or a so named attribute pointing to an external class. For more information see :class:`gdaps.apps.PluginMeta`.
 
