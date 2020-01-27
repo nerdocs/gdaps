@@ -20,7 +20,7 @@ class {{ camel_case_app_name }}PluginMeta:
     category = _("Base")
     visible = True
     version = __version__
-    # compatibility = "myproject.core>=2.3.0"
+    # compatibility = "{{ project_name }}.core>=2.3.0"
 
 
 class {{ camel_case_app_name }}Config(AppConfig):
