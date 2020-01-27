@@ -1,6 +1,6 @@
-from tests.plugins.plugin1.api import FirstInterface
+from tests.plugins.plugin1.api import IFirstInterface
 
 
-class Foo(FirstInterface):
+class Foo(IFirstInterface):
     def first_method(self):
         return "first"

@@ -1,3 +1,4 @@
+import logging
 import pytest
 
 from gdaps.api import Interface
@@ -222,9 +223,19 @@ def test_interface_with_str_argument():
 def test_interface_with_class_as_argument():
     with pytest.raises(TypeError):
 
-        class Baz:
+        class IBaz:
             pass
 
-        @Interface(Baz)  # Interface must not have an argument
+        @Interface(IBaz)  # Interface must not have an argument
         class Foo:
             pass
+
+
+def test_No_I_Interface(caplog):
+    caplog.set_level(logging.WARNING)
+
+    @Interface
+    class MyInterfaceStartingWithoutI:
+        pass
+
+    assert "Interface names should start with a capital 'I'." in caplog.text

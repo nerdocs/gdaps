@@ -3,7 +3,7 @@ import pytest
 from gdaps.api import InterfaceMeta
 from gdaps.conf import PluginSettings
 from .plugins.plugin1.conf import plugin1_settings, NAMESPACE, IMPORT_STRINGS
-from .plugins.plugin1.api.interfaces import FirstInterface
+from .plugins.plugin1.api.interfaces import IFirstInterface
 
 
 def test_simple_default_value():
@@ -26,7 +26,7 @@ def test_correct_stringimport():
     """Tests a settings string import functionality"""
 
     assert type(plugin1_settings.INTERFACE) is InterfaceMeta
-    assert plugin1_settings.INTERFACE is FirstInterface
+    assert plugin1_settings.INTERFACE is IFirstInterface
 
 
 def test_notallowed_stringimport():

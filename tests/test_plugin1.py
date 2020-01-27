@@ -4,12 +4,12 @@ from django.core.management import call_command
 
 from gdaps.pluginmanager import PluginManager
 
-from .plugins import FirstInterface
+from .plugins import IFirstInterface
 
 
 def test_plugin1():
-    assert len(FirstInterface) != 0
-    for plugin in FirstInterface:
+    assert len(IFirstInterface) != 0
+    for plugin in IFirstInterface:
         assert plugin.first_method() == "first"
 
 

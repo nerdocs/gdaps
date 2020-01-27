@@ -8,7 +8,7 @@ NAMESPACE = "PLUGIN1"
 # Optional defaults. Leave empty if not needed.
 DEFAULTS = {
     "FOO": 33,
-    "INTERFACE": "tests.plugins.plugin1.api.FirstInterface",
+    "INTERFACE": "tests.plugins.plugin1.api.IFirstInterface",
     "ARRAY": [1, 2, 3],
     "OVERRIDE": 10,
 }

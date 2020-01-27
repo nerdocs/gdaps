@@ -4,6 +4,8 @@ import typing
 
 from django.apps import AppConfig
 
+from gdaps.exceptions import PluginError
+
 
 class PluginMeta:
     """Inner class of GDAPS plugins.
@@ -118,6 +120,10 @@ class InterfaceMeta(type):
             # list where plugins can be registered later.
             cls._implementations = []
             cls.__interface__ = True
+            if not cls.__name__.startswith("I"):
+                logger.warning(
+                    f"WARNING: <{cls.__name__}>: Interface names should start with a capital 'I'."
+                )
         else:
             cls.___interface__ = False
             # This must be a plugin implementation, which should be registered.
