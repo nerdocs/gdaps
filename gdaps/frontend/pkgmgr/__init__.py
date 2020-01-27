@@ -90,3 +90,21 @@ class PipenvPackageManager(IPackageManager):
 
     def uninstall(self, pkg, cwd):
         self._exec(f"pipenv uninstall {pkg}", cwd)
+
+
+class PipPackageManager(IPackageManager):
+    name = "pip"
+
+    def init(
+        self, cwd, version=gdaps.__version__, description="", license=None
+    ) -> None:
+        self._exec(f"pip install", cwd)
+
+    def install(self, pkg, cwd):
+        self._exec(f"pip install {pkg}", cwd)
+
+    def installglobal(self, pkg, cwd):
+        self._exec(f"pip install --user {pkg}", cwd)
+
+    def uninstall(self, pkg, cwd):
+        self._exec(f"pip uninstall {pkg}", cwd)

@@ -6,7 +6,7 @@ from django.core.management import CommandError
 from nltk import PorterStemmer
 
 from gdaps.frontend import IFrontendEngine
-from gdaps.frontend.pkgmgr import PipenvPackageManager, current_package_manager
+from gdaps.frontend.pkgmgr import PipenvPackageManager, PipPackageManager, current_package_manager
 from gdaps.pluginmanager import PluginManager
 
 
@@ -16,7 +16,7 @@ class PySideEngine(IFrontendEngine):
     rewrite_template_suffixes = ((".py-tpl", ".py"),)
     extra_files = []
     __stemmed_group = None
-    package_managers = [PipenvPackageManager]
+    package_managers = [PipenvPackageManager, PipPackageManager]
 
     @classmethod
     def _singular_plugin_name(cls, plugin):
