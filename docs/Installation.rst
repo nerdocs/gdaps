@@ -51,6 +51,12 @@ Then you have to tell Django which engine to use:
         "FRONTEND_ENGINE": "vue",
     }
 
+Further configuration may be necessary depending on your frontend plugin.
+Available plugins ATM:
+
+* `Vue <https://gdaps-frontend-vue.readthedocs.io>`_
+* PySide (currently only stub)
+
 There are some keys in this section to configure:
 
 FRONTEND_DIR
