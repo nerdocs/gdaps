@@ -37,39 +37,13 @@ If you want to add frontend support too your project, you need to do as follows:
 
 Add ``gdaps.frontend`` (before  ``gdaps``), and ``webpack_loader`` to Django.
 
-.. code-block::bash
+Frontend engines are packed in plugin eggs. You can easily install them using pip, e.g.
 
-    pipenv install django-webpack-loader
+.. code-block:: bash
 
+    pip install gdaps-frontend-vue
 
-.. code-block:: python
-
-    # settings.py
-
-    from gdaps.pluginmanager import PluginManager
-
-    INSTALLED_APPS = [
-        # ... standard Django apps and GDAPS
-        "gdaps.frontend"  # this must be placed *before* gdaps
-        "gdaps",
-        "webpack_loader",  # you'll need that too
-    ]
-    INSTALLED_APPS += PluginManager.find_plugins("myproject.plugins")
-
-Now, to satisfy webpack-loader, add a section to settings.py:
-
-.. code-block:: python
-
-    WEBPACK_LOADER = {
-        'DEFAULT': {
-            'STATS_FILE': os.path.join(BASE_DIR, "frontend", 'webpack-stats.json'),
-        }
-    }
-
-This is because django(-webpack-loader) needs to find the info file webpack creates at
-each compile, so that files can be recognized by django's reloading mechanism.
-
-Another section is needed for GDAPS:
+Then you have to tell Django which engine to use:
 
 .. code-block:: python
 
@@ -77,7 +51,7 @@ Another section is needed for GDAPS:
         "FRONTEND_ENGINE": "vue",
     }
 
-There are some keys here to configure:
+There are some keys in this section to configure:
 
 FRONTEND_DIR
     This is the directory for the frontend, relative to DJANGO_ROOT.
