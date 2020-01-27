@@ -5,8 +5,9 @@ Usage
 
 Creating plugins
 ----------------
+First, as convenience, install gitpython using ``pip install gitpython``. GDAPS then can read your git credentials (if available) and uses them for author/email.
 
-Create plugins using a Django management command:
+Create a plugin using a Django management command:
 
 .. code-block:: bash
 

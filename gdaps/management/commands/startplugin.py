@@ -21,6 +21,9 @@ try:
     reader = git.Repo.init(settings.BASE_DIR).config_reader()
 except:
     reader = None
+    logger.info(
+        "If you want to take author/email automatically from current git repo, install gitpython using pip."
+    )
 
 
 def _snake_case_to_spaces(name):
