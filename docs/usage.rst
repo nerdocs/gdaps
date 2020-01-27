@@ -26,7 +26,7 @@ Static plugins
 In most of the cases, you will ship your application with a few
 "standard" plugins that are statically installed. These plugins must be
 loaded *after* the ``gdaps`` app.
-f
+
 .. code-block:: python
 
     # ...
