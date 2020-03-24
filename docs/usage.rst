@@ -106,8 +106,8 @@ __service__
 
     If you use ``__service__ = False``, the plugins are not instantiated, and
     iterations over Instances will return **classes**, not instances.
-    This sometimes may be the desired functionality, e.g. for data classes, or classes that
-    just contain static methods.
+    This may be desired for reducing memory footprint, data classes, or classes that
+    just contain static or class methods.
 
     .. code-block:: python
 
