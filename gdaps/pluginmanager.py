@@ -65,7 +65,7 @@ class PluginManager:
         raise PluginError("PluginManager is not meant to be instantiated.")
 
     @classmethod
-    def plugin_path(cls):
+    def plugin_path(cls) -> str:
         """Returns the absolute path where application plugins live.
 
         This is basically the Django root + the dotted entry point.
