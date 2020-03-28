@@ -23,31 +23,31 @@ The "observer pattern" plugin system is completely decoupled from the PluginMana
 
 Simple
     Use :ref:`Interfaces`, and :ref:`Implementations`  **without a plugin/module system**. It's not necessary to divide your application into GDAPS apps to use GDAPS.
-    Just code your application as usual and have an
+    Just code your application as a monolithic django application have an
     easy-to-use "observer pattern" plugin system.
 
+    * import gdaps
     * Define an interface
     * Create one or more implementations for it and
-    * iterate over the interface to get all plugins.
+    * iterate over the interface to get all the implementations.
 
-    Just *importing* the python files with your implementations will make them work.
+    Just *importing* the python files with your implementations will make them work automatically.
 
     Use this if you just want to structure your Django software using an "observer pattern".
-    This is used  within  GDAPS itself, for the Javascript frontend implementations
-    (e.g. Vue.js).
+    This is used  within  GDAPS itself.
 
 Full
-    Use GDAPS as **complete module/app system**.
+    Use GDAPS as a **full-featured system to create modular applications**.
 
-    * You'll have to add "gdaps" to your INSTALLED_APPS first.
-    * Create plugins using the ``startplugin`` managemant command, and install them via pip.
+    * Add "gdaps" to your INSTALLED_APPS.
+    * Create plugins using the ``startplugin`` managemant command, and install them via pip, (or add them to your INSTALLED_APPS too).
 
     You have a :class:`gdaps.PluginManager` available then, and after a ``manage.py migrate``
     and ``manage.py syncplugins``,
     Django will have all GDAPS plugins recognized as models too, so you can easily
     administer them in your Django admin.
 
-    This mode enables you to create fully-fledged extensible applications with real
-    plugins that can be written by different parties and distributed via PyPi.
+    This "full" usage enables you to create fully-fledged extensible applications enabling
+    third party plugins that can be distributed via PyPi.
 
     See :doc:`usage` for further instructions.
