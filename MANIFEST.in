@@ -5,3 +5,4 @@ graft docs
 prune docs/_build
 global-exclude *.py[co]
 global-exclude .coverage
+exclude scripts
