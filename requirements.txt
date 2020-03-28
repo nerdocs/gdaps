@@ -1,5 +1,5 @@
 django>=3.0
 semantic-version
 nltk
-
-# djangorestframework==
+#djangorestframework
+#graphene
