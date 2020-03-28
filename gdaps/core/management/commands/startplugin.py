@@ -83,7 +83,7 @@ class Command(TemplateCommand):
         # override plugin template directory
         self.templates.append(
             os.path.join(
-                apps.get_app_config("gdaps").path, "management", "templates", "plugin"
+                apps.get_app_config("gdaps.core").path, "management", "templates", "plugin"
             )
         )
 

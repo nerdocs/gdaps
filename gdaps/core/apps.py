@@ -21,7 +21,7 @@ class GdapsPluginMeta:
 
 
 class GdapsConfig(AppConfig):
-    name = "gdaps"
+    name = "gdaps.core"
     PluginMeta = GdapsPluginMeta
 
     def ready(self):
