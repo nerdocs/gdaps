@@ -4,6 +4,7 @@ nltk
 #djangorestframework
 #graphene
 
+black
 pytest
 pytest-django
 pytest-cov==2.7.1
