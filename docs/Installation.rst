@@ -46,7 +46,7 @@ This will output all GDAPS log messages to the console.
 Frontend support
 ----------------
 
-If you want to add frontend support too your project, you need to do as follows:
+If you want to add frontend support to your project, you need to do as follows:
 
 Add ``gdaps.frontend`` (before  ``gdaps``), and ``webpack_loader`` to Django.
 
