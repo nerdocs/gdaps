@@ -48,6 +48,11 @@ Frontend support
 
 If you want to add frontend support to your project, you need to do as follows:
 
+.. code-block:: bash
+
+    pip install gdaps-frontend
+
+
 Add ``gdaps.frontend`` (before  ``gdaps``), and ``webpack_loader`` to Django.
 
 Frontend engines are packed in plugin eggs. You can easily install them using pip, e.g.
@@ -80,9 +85,9 @@ FRONTEND_ENGINE
     The engine which is used for setting up a frontend. ATM it can only be "vue". In future, maybe other engines are supported (Angular, React, etc.). PRs welcome.
 
 FRONTEND_PKG_MANAGER
-    This is the package manager used to init/install packages. ATM you can use "yarn" or "npm". Default is *npm*.
+    This is the package manager used to init/install packages. It depends on your frontend which are available.
 
-and finally add the URL path for redirecting all to the frontend engine:
+...and finally add the URL path for redirecting all to the frontend engine:
 
 .. code-block:: python
 
