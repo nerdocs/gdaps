@@ -82,7 +82,7 @@ class Command(BaseCommand):
 
         logger.info(" ⌛ Searching for plugins...")
         for app in PluginManager.plugins():
-            logger.info(f"   ➤ {app.name}")
+            logger.info(f"   ➤ {app.name} ({app.PluginMeta.version})")
 
             try:
                 # first, try to fetch this plugin from the DB - if doesn't exist, create and initialize it.
