@@ -3,7 +3,7 @@ import os
 import logging
 import importlib
 
-from django.apps import apps, AppConfig
+from django.apps import apps
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import QuerySet
@@ -153,7 +153,6 @@ class PluginManager:
         for app in PluginManager.plugins():
 
             # import all the submodules from all plugin apps
-            from gdaps.conf import gdaps_settings
 
             dotted_name = f"{app.name}.{submodule}"
             try:
@@ -214,7 +213,7 @@ class PluginManager:
         .. note:: This method needs Django's ORM to be running.
         """
 
-        from gdaps.models import GdapsPlugin
+        from gdaps.core.models import GdapsPlugin
 
         return GdapsPlugin.objects.exclude(
             name__in=[app.name for app in PluginManager.plugins()]

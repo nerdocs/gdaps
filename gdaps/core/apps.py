@@ -4,7 +4,7 @@ import sys
 from django.apps import AppConfig
 
 from gdaps.pluginmanager import PluginManager
-from gdaps import __version__
+from gdaps.version import __version__
 
 logger = logging.getLogger(__name__)
 

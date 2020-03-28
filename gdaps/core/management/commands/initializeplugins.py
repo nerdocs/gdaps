@@ -2,15 +2,11 @@ import string
 import logging
 
 from django.core.exceptions import ObjectDoesNotExist, ImproperlyConfigured
-from django.core.management import call_command
-from django.core.management.base import BaseCommand, no_translations
-from django.db import connections, DEFAULT_DB_ALIAS
-from django.db.migrations.executor import MigrationExecutor
+from django.core.management.base import BaseCommand
 from django.utils.translation import gettext_lazy as _
 
 from gdaps.exceptions import PluginError
-from gdaps.exceptions import IncompatibleVersionsError
-from gdaps.models import GdapsPlugin
+from gdaps.core.models import GdapsPlugin
 from gdaps.pluginmanager import PluginManager
 from semantic_version import Version
 

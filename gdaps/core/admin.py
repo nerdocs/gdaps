@@ -1,8 +1,7 @@
-from django.conf import settings
 from django.contrib import admin
 
 from gdaps.conf import gdaps_settings
-from gdaps.models import GdapsPlugin
+from gdaps.core.models import GdapsPlugin
 
 
 class ReadOnlyAdmin(admin.ModelAdmin):
