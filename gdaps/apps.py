@@ -42,8 +42,10 @@ class GdapsConfig(AppConfig):
 
         # load all gdaps.plugins - they must be implementations of GDAPS Interfaces
         logger.info("Loading gdaps plugins...")
-        from pkg_resources import iter_entry_points
+        import pkg_resources
 
-        for entry_point in iter_entry_points(group="gdaps.plugins", name=None):
+        for entry_point in pkg_resources.iter_entry_points(
+            group="gdaps.plugins", name=None
+        ):  # type: pkg_resources.EntryPoint
             # it is enough to have them instantiated, as they are remembered internally in their interface.
             entry_point.load()
