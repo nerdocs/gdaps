@@ -14,8 +14,6 @@ def test_plugin1():
 
 
 def test_plugin_meta():
-    from django.apps import apps
-
     apps = PluginManager.plugins()
     assert len(apps) != 0
     for app_config in apps:
