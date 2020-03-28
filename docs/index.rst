@@ -18,6 +18,7 @@ GDAPS is a plugin system that can be added to Django, **to make applications tha
     Installation
     usage
     APIs
+    Frontend_support
     Contributing
 
 

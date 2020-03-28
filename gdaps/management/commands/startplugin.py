@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import CommandError
 from nltk import PorterStemmer
 
-from gdaps.core.management import TemplateCommand
+from gdaps.management import TemplateCommand
 from django.apps import apps
 
 from gdaps.pluginmanager import PluginManager
@@ -83,7 +83,7 @@ class Command(TemplateCommand):
         # override plugin template directory
         self.templates.append(
             os.path.join(
-                apps.get_app_config("gdaps.core").path, "management", "templates", "plugin"
+                apps.get_app_config("gdaps").path, "management", "templates", "plugin"
             )
         )
 

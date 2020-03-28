@@ -213,7 +213,7 @@ class PluginManager:
         .. note:: This method needs Django's ORM to be running.
         """
 
-        from gdaps.core.models import GdapsPlugin
+        from gdaps.models import GdapsPlugin
 
         return GdapsPlugin.objects.exclude(
             name__in=[app.name for app in PluginManager.plugins()]

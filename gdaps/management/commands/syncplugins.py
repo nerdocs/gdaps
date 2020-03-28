@@ -9,7 +9,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.utils.translation import gettext_lazy as _
 
 from gdaps.exceptions import PluginError
-from gdaps.core.models import GdapsPlugin
+from gdaps.models import GdapsPlugin
 from gdaps.pluginmanager import PluginManager
 from semantic_version import Version
 

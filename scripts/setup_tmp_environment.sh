@@ -8,7 +8,7 @@ virtualenv -p /usr/bin/python3 .venv
 pip install gdaps
 django-admin startproject $project_name .
 
-sed -i "s/'django.contrib.staticfiles',/'django.contrib.staticfiles',\n    'gdaps.core',/" ${project_name}/settings.py
+sed -i "s/'django.contrib.staticfiles',/'django.contrib.staticfiles',\n    'gdaps',/" ${project_name}/settings.py
 
 sed -i "s/import os/import os\nfrom gdaps.pluginmanager import PluginManager/" ${project_name}/settings.py
 sed -i "s/MIDDLEWARE = \[/INSTALLED_APPS += PluginManager.find_plugins('$project_name.plugins')\n\nMIDDLEWARE = \[/" ${project_name}/settings.py

@@ -4,7 +4,7 @@ import sys
 from django.apps import AppConfig
 
 from gdaps.pluginmanager import PluginManager
-from gdaps.version import __version__
+from gdaps import __version__
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +21,7 @@ class GdapsPluginMeta:
 
 
 class GdapsConfig(AppConfig):
-    name = "gdaps.core"
+    name = "gdaps"
     PluginMeta = GdapsPluginMeta
 
     def ready(self):
