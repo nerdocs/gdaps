@@ -25,11 +25,11 @@ class GdapsConfig(AppConfig):
     PluginMeta = GdapsPluginMeta
 
     def ready(self):
+        import pkg_resources
+
         # walk through all installed plugins and check some things
         for app in PluginManager.plugins():
             if hasattr(app.PluginMeta, "compatibility"):
-                import pkg_resources
-
                 try:
                     pkg_resources.require(app.PluginMeta.compatibility)
                 except pkg_resources.VersionConflict as e:
@@ -42,8 +42,6 @@ class GdapsConfig(AppConfig):
 
         # load all gdaps.plugins - they must be implementations of GDAPS Interfaces
         logger.info("Loading gdaps plugins...")
-        import pkg_resources
-
         for entry_point in pkg_resources.iter_entry_points(
             group="gdaps.plugins", name=None
         ):  # type: pkg_resources.EntryPoint
