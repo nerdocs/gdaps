@@ -14,5 +14,5 @@ with open('CHANGELOG.md') as file_:
 try:
     Version(version)
     setup(version=version)
-except:
+except ValueError:
     raise TypeError(f"Version '{version}' in CHANGELOG file is not a semantic version number.")
