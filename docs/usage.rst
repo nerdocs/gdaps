@@ -280,12 +280,10 @@ If you want to disable the built-in admin site for GDAPS, or provide a custom GD
 
 .. _usage-frontend-support:
 
-
-
-
 Frontend plugins
 ^^^^^^^^^^^^^^^^
 
+The GDAPS frontend module can be extended via plugins, each providing a pluggable frontend for your Django application. See
 
 Signals
 ^^^^^^^
