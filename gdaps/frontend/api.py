@@ -110,4 +110,3 @@ def current_engine() -> IFrontendEngine:
             "No frontend engine is selected. Please select one in settings.py using GDAPS['FRONTEND_ENGINE']. "
             f"Available engines are: {[engine.name for engine in IFrontendEngine]}"
         )
-

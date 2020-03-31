@@ -7,9 +7,10 @@ from django.core.exceptions import ValidationError
 from django.core.management.base import CommandError
 from nltk import PorterStemmer
 
-from gdaps.management import TemplateCommand
 from django.apps import apps
 
+from gdaps.conf import gdaps_settings
+from gdaps.management.templates import TemplateCommand
 from gdaps.pluginmanager import PluginManager
 
 logger = logging.getLogger(__name__)

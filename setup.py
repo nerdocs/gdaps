@@ -4,7 +4,7 @@ from semantic_version import Version
 from setuptools import setup
 
 # find first version number in CHANGELOG.md and use that.
-with open('CHANGELOG.md') as file_:
+with open("CHANGELOG.md") as file_:
     for line in file_.readlines():
         if line.startswith("## ["):
             version = re.search("^(## ?\[)(.*)(\].*)$", line).group(2)
@@ -15,4 +15,6 @@ try:
     Version(version)
     setup(version=version)
 except ValueError:
-    raise TypeError(f"Version '{version}' in CHANGELOG file is not a semantic version number.")
+    raise TypeError(
+        f"Version '{version}' in CHANGELOG file is not a semantic version number."
+    )

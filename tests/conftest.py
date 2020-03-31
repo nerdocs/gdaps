@@ -4,7 +4,6 @@ import django
 from django.core import management
 
 
-
 def pytest_configure(config):
     from django.conf import settings
 

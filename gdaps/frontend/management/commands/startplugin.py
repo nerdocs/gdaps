@@ -5,10 +5,10 @@ import shutil
 from django.apps import apps
 from django.core.management import CommandError
 
-from gdaps.frontend import current_engine
+from gdaps.frontend.api import current_engine
 from gdaps.frontend.pkgmgr import current_package_manager
 from gdaps.pluginmanager import PluginManager
-from gdaps.management.commands import Command as GdapsStartPluginCommand
+from gdaps.management.commands.startplugin import Command as GdapsStartPluginCommand
 
 logger = logging.getLogger(__name__)
 

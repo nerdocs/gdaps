@@ -1,7 +1,7 @@
 import logging
 
-from gdaps.frontend import current_engine
-from gdaps.management.commands import Command as BaseSyncPluginsCommand
+from gdaps.frontend.api import current_engine
+from gdaps.management.commands.syncplugins import Command as BaseSyncPluginsCommand
 
 logger = logging.getLogger(__name__)
 
