@@ -86,9 +86,13 @@ class PluginSettings:
         self.import_strings = import_strings or IMPORT_STRINGS
         self.removed_settings = removed_settings or REMOVED_SETTINGS
 
+        if not namespace:
+            raise RuntimeError(
+                "GDAPS plugin settings must be namespaced. Please define one."
+            )
         if not namespace == namespace.upper():
             raise RuntimeError("Django settings must be UPPERCASE.")
-        self._namespace = namespace or NAMESPACE
+        self._namespace = namespace
 
         setting_changed.connect(self.reload)
 
