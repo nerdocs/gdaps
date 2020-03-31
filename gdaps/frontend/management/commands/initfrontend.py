@@ -5,6 +5,8 @@ import django
 from django.conf import settings
 from django.template import Context
 from django.utils.version import get_docs_version
+
+from gdaps.conf import gdaps_settings
 from gdaps.management.templates import TemplateCommand
 
 from gdaps.frontend.api import current_engine
@@ -37,8 +39,8 @@ class Command(TemplateCommand):
         # run initialisation of engine
         current_engine().initialize(frontend_dir)
 
-        project_name = self._django_root
-        project_title = self._django_root.title().replace("_", " ")
+        project_name = gdaps_settings.PROJECT_NAME
+        project_title = gdaps_settings.PROJECT_NAME.replace("_", " ").capitalize()
         project_version = "0.1.0"
 
         self.context = Context(

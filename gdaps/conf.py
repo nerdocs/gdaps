@@ -12,7 +12,13 @@ from django.test.signals import setting_changed
 
 NAMESPACE = "GDAPS"
 
-DEFAULTS = {"ADMIN": True}
+DEFAULTS = {
+    # enable the automatically configured admin for all models
+    "ADMIN": True,
+    # the project's name. Mostly, it's the first part of ROOT_URLPATH, but it can differ.
+    # It is used for template variables and file names in plugins
+    "PROJECT_NAME": None,
+}
 
 # List of settings that may be in string import notation.
 IMPORT_STRINGS = []

@@ -133,10 +133,12 @@ class Command(TemplateCommand):
                 "camel_case_app_name": camel_cased_name,
                 "upper_cased_app_name": name.upper(),
                 "spaced_app_name": _snake_case_to_spaces(name),
-                "project_name": self._django_root,
+                "project_name": gdaps_settings.PROJECT_NAME,
+                "project_title": gdaps_settings.PROJECT_NAME.replace(
+                    "_", " "
+                ).capitalize(),
                 "plugin_name": self.plugin_name,
                 "plugin_path": plugin_path,
-                "project_title": self._django_root.capitalize(),
                 "plugin_group": PluginManager.group,
             }
         )
