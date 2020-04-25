@@ -4,7 +4,8 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.4.14] - ???
+## [0.4.14] - 2020-04-25
+- change API: add check_runtime_prereq / check_install_prereq hooks
 - define PROJECT_NAME in plugin settings
 - obligatory namespaced settings in plugins
 

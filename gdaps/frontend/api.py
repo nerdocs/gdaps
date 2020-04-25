@@ -60,12 +60,20 @@ class IFrontendEngine:
     template_plugin = None
 
     @classmethod
-    def check_prereq(cls):
-        """Checks for prerequisites.
+    def check_install_prereq(cls):
+        """Checks for install prerequisites.
 
-        This method should check if system commands and libraries that are needed for this engine are available.
+        This method should check if system commands and libraries that are needed for this engine at install time
+        are available.
         An easy check for commands within PATH is shutil.which()."""
 
+    @classmethod
+    def check_runtime_prereq(cls):
+        """Checks for install prerequisites.
+
+        This method will be run at Django start and should check if everything this engine needs is installed
+        and ready to go. You can check for installed django apps via settings.INSTALLED_APPS etc.
+        """
     @classmethod
     def initialize(cls, frontend_dir: str):
         """Initializes engine.

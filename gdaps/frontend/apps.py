@@ -2,6 +2,7 @@ from django.apps import AppConfig
 
 import gdaps
 from gdaps.apps import GdapsConfig
+from gdaps.frontend.api import current_engine
 
 
 class FrontendPluginMeta:
@@ -20,4 +21,5 @@ class FrontendConfig(AppConfig):
     PluginMeta = FrontendPluginMeta
 
     def ready(self):
-        pass
+        if current_engine:
+            current_engine().check_runtime_prereq()
