@@ -109,12 +109,20 @@ def current_engine() -> IFrontendEngine:
     if __current_engine:
         return __current_engine
 
+    if len(IFrontendEngine) == 0:
+        raise PluginError("There is no frontend engine installed. Please install one using pip.")
+
+    if not frontend_settings.FRONTEND_ENGINE:
+        raise PluginError(
+            "No frontend engine is selected. Please select one in settings.py using GDAPS['FRONTEND_ENGINE']. "
+            f"Available engines are: {[engine.name for engine in IFrontendEngine]}"
+        )
     for engine in IFrontendEngine:
         if engine.name == frontend_settings.FRONTEND_ENGINE:
             __current_engine = engine
             return engine
     else:
         raise PluginError(
-            "No frontend engine is selected. Please select one in settings.py using GDAPS['FRONTEND_ENGINE']. "
+            f"The selected frontend engine {frontend_settings.FRONTEND_ENGINE} is not available. "
             f"Available engines are: {[engine.name for engine in IFrontendEngine]}"
         )

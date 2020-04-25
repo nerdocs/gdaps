@@ -13,7 +13,7 @@ Install
 
     pip install gdaps-frontend
 
-Add ``gdaps.frontend`` to ``INSTALLED_APPS``, **after** ``gdaps``.
+Add ``gdaps.frontend`` to ``INSTALLED_APPS``, **before** ``gdaps``.
 
 The included `gdaps.frontend` package provides basic tools which then can be extended by other plugins, like `gdaps-frontend-vue`. You have to install at least one frontend plugin, e.g.
 
@@ -64,7 +64,7 @@ This creates a /frontend/ directory in the project root, and installs a frontend
 
 So all you have to do is:
 
-#. Add ``gdaps.frontend`` to ``INSTALLED_APPS`` (after ``gdaps``)
+#. Add ``gdaps.frontend`` to ``INSTALLED_APPS`` (before ``gdaps``)
 #. Install a frontend plugin, like `pip install gdaps-frontend-vue`.
 #. Execute ``./manage.py initfrontend``
 #. Call ``./manage.py startplugin fooplugin``
