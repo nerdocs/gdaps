@@ -1,10 +1,10 @@
-__all__ = ["__version__"]
+import re
 
-try:
-    from importlib.metadata import version as _version
-except ImportError:
-    # < Python 3.8
-    from importlib_metadata import version as _version
+from django.core.exceptions import ImproperlyConfigured
 
 default_app_config = "gdaps.apps.GdapsConfig"
-__version__ = _version("gdaps")
+with open("CHANGELOG.md") as changelog:
+    for line in changelog.readlines():
+        match = re.search("^## \[(.*)\] - .*$", line)
+        if match:
+            __version__ = match.group(1)

@@ -1,10 +1,11 @@
+import os
 import re
 
 from semantic_version import Version
 from setuptools import setup
 
 # find first version number in CHANGELOG.md and use that.
-with open("CHANGELOG.md") as file_:
+with open(os.path.join(os.path.dirname("__file__"), "CHANGELOG.md")) as file_:
     for line in file_.readlines():
         if line.startswith("## ["):
             version = re.search("^(## ?\[)(.*)(\].*)$", line).group(2)
