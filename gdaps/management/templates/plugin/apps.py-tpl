@@ -11,7 +11,7 @@ from . import __version__
 class {{ camel_case_app_name }}PluginMeta:
     """ This configuration is the introspection data for plugins."""
 
-    # the plugin machine "name" is taken from the Appconfig, so no name here
+    # the plugin machine "name" is taken from the AppConfig, so no name here
     verbose_name = _('{{ spaced_app_name }}')
     author = '{{ author }}'
     author_email = "{{ author_email }}"
