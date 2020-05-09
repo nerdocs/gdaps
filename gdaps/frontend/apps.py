@@ -26,12 +26,19 @@ class FrontendConfig(AppConfig):
     PluginMeta = FrontendPluginMeta
 
     def ready(self):
-        logger.info("Loading gdaps frontend plugins...")
+        entry_points = []
         for entry_point in pkg_resources.iter_entry_points(
             group="gdaps.frontend.engines", name=None
         ):  # type: pkg_resources.EntryPoint
             entry_point.load()
+            entry_points.append(entry_point.name)
+
 
             # if there is an engine selected in settings, check if everything it needs is available
             if current_engine():
                 current_engine().check_runtime_prereq()
+
+        if entry_points:
+            logger.info(f" ✓ Loaded gdaps frontend engines... {entry_points}")
+        else:
+            logger.info(f"   No gdaps frontend engines available.")
