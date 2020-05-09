@@ -119,7 +119,6 @@ __service__
             # this is not recommended.
             p = plugin()
             p.do_something()
-..
 
 .. _Implementations:
 
