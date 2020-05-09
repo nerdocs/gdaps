@@ -39,14 +39,13 @@ class Command(TemplateCommand):
         # run initialisation of engine
         current_engine().initialize(frontend_dir)
 
-        project_name = gdaps_settings.PROJECT_NAME
-        project_title = gdaps_settings.PROJECT_NAME.replace("_", " ").capitalize()
-        project_version = "0.1.0"
+        project_title = gdaps_settings.PROJECT_TITLE or gdaps_settings.PROJECT_NAME.replace("_", " ").capitalize()
+        project_version = "0.0.1"
 
         self.context = Context(
             {
                 **options,
-                "project_name": project_name,
+                "project_name": gdaps_settings.PROJECT_NAME,
                 "project_version": project_version,
                 "project_title": project_title,
                 "frontend_dir": frontend_dir,

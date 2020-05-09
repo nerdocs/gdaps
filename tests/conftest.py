@@ -15,6 +15,7 @@ def pytest_configure(config):
         },
         INSTALLED_APPS=["gdaps", "tests.plugins.plugin1"],
         PLUGIN1={"OVERRIDE": 20},
+        GDAPS={"PROJECT_NAME": "foo_bar"}
     )
 
     django.setup()

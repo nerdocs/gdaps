@@ -126,6 +126,8 @@ class Command(TemplateCommand):
 
             options[key] = s
         camel_cased_name = "".join(x for x in name.title() if x != "_")
+        project_title = gdaps_settings.PROJECT_TITLE or gdaps_settings.PROJECT_NAME.replace("_", " ").capitalize()
+
         self.context.update(
             {
                 **options,
@@ -134,9 +136,7 @@ class Command(TemplateCommand):
                 "upper_cased_app_name": name.upper(),
                 "spaced_app_name": _snake_case_to_spaces(name),
                 "project_name": gdaps_settings.PROJECT_NAME,
-                "project_title": gdaps_settings.PROJECT_NAME.replace(
-                    "_", " "
-                ).capitalize(),
+                "project_title": project_title,
                 "plugin_name": self.plugin_name,
                 "plugin_path": plugin_path,
                 "plugin_group": PluginManager.group,

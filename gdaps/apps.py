@@ -1,7 +1,8 @@
 import logging
 import sys
 
-from django.apps import AppConfig
+from django.core.exceptions import ImproperlyConfigured
+from gdaps.conf import gdaps_settings
 
 from gdaps.pluginmanager import PluginManager
 from gdaps import __version__
@@ -40,6 +41,9 @@ class GdapsConfig(PluginConfig):
                     )
 
                     sys.exit(1)
+
+        if not gdaps_settings.PROJECT_NAME:
+            raise ImproperlyConfigured('GDAPS needs a PROJECT_NAME. Please set one in your settings: GDAPS["PROJECT_NAME"] = "..."')
 
         # load all generic gdaps.plugins - they must be implementations of GDAPS Interfaces
         logger.info("Loading gdaps plugins...")

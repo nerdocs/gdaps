@@ -67,6 +67,7 @@ Then you have to tell Django which engine to use:
 
     GDAPS = {
         "FRONTEND_ENGINE": "vue",
+        "PROJECT_NAME": "my_project"
     }
 
 Further configuration may be necessary depending on your frontend plugin.
@@ -77,6 +78,14 @@ Available plugins ATM:
 
 There are some keys in this section to configure:
 
+mandatory parameters
+^^^^^^^^^^^^^^^^^^^^
+PROJECT_NAME *
+    A (machine) name for your project. Django itself does not provide such a name. It ill be used in various places, e.g. when creating frontends for plugins. Must be a valid python identifier.
+
+optional parameters
+^^^^^^^^^^^^^^^^^^^
+
 FRONTEND_DIR
     This is the directory for the frontend, relative to DJANGO_ROOT.
     Default is "frontend".
@@ -86,6 +95,10 @@ FRONTEND_ENGINE
 
 FRONTEND_PKG_MANAGER
     This is the package manager used to init/install packages. It depends on your frontend which are available.
+
+
+PROJECT_TITLE
+    A title for your project. If left empty, PROJECT_NAME is taken (without hyphens/underlines and capitalized).
 
 ...and finally add the URL path for redirecting all to the frontend engine:
 
