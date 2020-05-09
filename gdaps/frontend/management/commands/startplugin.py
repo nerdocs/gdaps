@@ -28,15 +28,7 @@ class Command(GdapsStartPluginCommand):
                 f"{current_package_manager().name} is not available, please install it."
             )
 
-        self.templates.append(
-            os.path.join(
-                apps.get_app_config("gdaps_frontend").path,
-                "engines",
-                current_engine().name,
-                "templates",
-                "plugin",
-            )
-        )
+        self.templates.append(current_engine().template_plugin)
         self.rewrite_template_suffixes += current_engine().rewrite_template_suffixes
         self.extra_files += current_engine().extra_files
 
