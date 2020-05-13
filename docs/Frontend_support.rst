@@ -52,16 +52,16 @@ FRONTEND_PKG_MANAGER (optional)
 Template overriding
 -------------------
 
-If you need to override the default template GDAPS is rendering, e.g. your frontnd provides an own template
-index.html (like Javascript frontends tend to), then you can override GDAPS' built-in template.
-Within your ``<PROJECT_NAME>/templates`` directory (e.g. *myproject/templates*), create an ``index.html`` file.
-GDAPS searches for templates using Djangos template finding resolution and will use any template that is found
-under that template name.
+``gdaps.frontend`` provides a simple index.html file as template.
+
+If you need to override that template, e.g. your (Javascript?) frontnd provides an own, you can do that: Just create an ``index.html`` file within your ``<PROJECT_NAME>/templates`` directory (e.g. *myproject/templates*).
+
+GDAPS searches for templates using Django's methods and will use any template that is found under that template name.
 
 Management Commands
 -------------------
 
-There is a new
+With ``gdaps.frontend``, you have a new
 management command available. Set the ``GDAPS["FRONTEND_ENGINE"]`` to your desired engine ("vue", "pyside"), and call:
 
 .. code-block:: bash
