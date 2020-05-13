@@ -52,10 +52,10 @@ FRONTEND_PKG_MANAGER (optional)
 Template overriding
 -------------------
 
-``gdaps.frontend`` provides a simple index.html file as template.
+``gdaps.frontend`` renders a simple builtin index.html file as template.
 
-If you need to override that template, e.g. your (Javascript?) frontnd provides an own, you can do that: Just create an ``index.html`` file within your ``<PROJECT_NAME>/templates`` directory (e.g. *myproject/templates*).
-
+If you need to override that template, e.g. your (Javascript?) frontend provides an own, you can do that:
+Just create an ``index.html`` file within your ``<PROJECT_NAME>/templates`` directory (e.g. *myproject/templates*).
 GDAPS searches for templates using Django's methods and will use any template that is found under that template name.
 
 Management Commands
