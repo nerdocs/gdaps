@@ -49,6 +49,14 @@ FRONTEND_PKG_MANAGER (optional)
     This is the package manager used to init/install packages.
     ATM you can use "yarn" or "npm". **Default is *npm*.**
 
+Template overriding
+-------------------
+
+If you need to override the default template GDAPS is rendering, e.g. your frontnd provides an own template
+index.html (like Javascript frontends tend to), then you can override GDAPS' built-in template.
+Within your ``<PROJECT_NAME>/templates`` directory (e.g. *myproject/templates*), create an ``index.html`` file.
+GDAPS searches for templates using Djangos template finding resolution and will use any template that is found
+under that template name.
 
 Management Commands
 -------------------
