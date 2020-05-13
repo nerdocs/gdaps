@@ -7,10 +7,9 @@ from django.template import Context
 from django.utils.version import get_docs_version
 
 from gdaps.conf import gdaps_settings
-from gdaps.management.templates import TemplateCommand
-
 from gdaps.frontend.api import current_engine
 from gdaps.frontend.conf import frontend_settings
+from gdaps.management.templates import TemplateCommand
 
 # this imported is needed to auto-recognize the plugin,
 # even if it's not used directly.
@@ -39,13 +38,13 @@ class Command(TemplateCommand):
         # run initialisation of engine
         current_engine().initialize(frontend_dir)
 
-        project_title = gdaps_settings.PROJECT_TITLE or gdaps_settings.PROJECT_NAME.replace("_", " ").capitalize()
+        project_title = gdaps_settings.PROJECT_TITLE or settings.PROJECT_NAME.replace("_", " ").capitalize()
         project_version = "0.0.1"
 
         self.context = Context(
             {
                 **options,
-                "project_name": gdaps_settings.PROJECT_NAME,
+                "project_name": settings.PROJECT_NAME,
                 "project_version": project_version,
                 "project_title": project_title,
                 "frontend_dir": frontend_dir,

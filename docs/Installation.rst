@@ -10,6 +10,18 @@ Install GDAPS in your Python virtual environment:
 
 Create a Django application as usual: ``manage.py startproject myproject``.
 
+First, set a variable named ``PROJECT_NAME``.
+
+.. code-block:: python
+
+    PROJECT_NAME = "myproject"
+
+This is a (machine) name for your project. Django itself does not provide such a name. It ill be used in various places, e.g. when creating frontends for plugins. Must be a valid python identifier.
+
+.. note::
+
+    ``PROJECT_NAME`` is roughly what Django means with ``ROOT_URLCONF[0]``, but it's better to set it explicitly.
+
 Now add "gdaps" to the ``INSTALLED_APPS`` section, and add a special line below it:
 
 .. code-block:: python
@@ -22,9 +34,9 @@ Now add "gdaps" to the ``INSTALLED_APPS`` section, and add a special line below 
     ]
     # The following line is important: It loads all plugins from setuptools
     # entry points and from the directory named 'myproject.plugins':
-    INSTALLED_APPS += PluginManager.find_plugins("myproject.plugins")
+    INSTALLED_APPS += PluginManager.find_plugins(PROJECT_NAME + ".plugins")
 
-You can use whatever you want for your plugin path, but we recommend that you use "**<myproject>.plugins**" here to make things easier. Basically, this is all you really need so far, for a minimal working GDAPS-enabled Django application. See :doc:`usage` for how to use GDAPS.
+You can use whatever you want for your plugin path, but we recommend that you use "**<PROJECT_NAME>.plugins**" here to make things easier. Basically, this is all you really need so far, for a minimal working GDAPS-enabled Django application. See :doc:`usage` for how to use GDAPS.
 
 Logging
 -------
@@ -60,7 +72,6 @@ Then you have to tell Django which engine to use:
 
     GDAPS = {
         "FRONTEND_ENGINE": "vue",
-        "PROJECT_NAME": "my_project"
     }
 
 Further configuration may be necessary depending on your frontend plugin.
@@ -71,9 +82,6 @@ Available plugins ATM:
 
 There are some keys in this section to configure:
 
-``PROJECT_NAME``
-^^^^^^^^^^^^^^^^
-A (machine) name for your project. Django itself does not provide such a name. It ill be used in various places, e.g. when creating frontends for plugins. Must be a valid python identifier.
 
 ``FRONTEND_DIR``
 ^^^^^^^^^^^^^^^^
