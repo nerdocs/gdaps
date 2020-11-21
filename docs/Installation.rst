@@ -8,7 +8,7 @@ Install GDAPS in your Python virtual environment:
     pip install gdaps
 
 
-Create a Django application as usual: ``manage.py startproject myproject``.
+Create a Django application as usual: ``django-admin startproject myproject``.
 
 First, set a variable named ``PROJECT_NAME``.
 
