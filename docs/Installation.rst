@@ -8,7 +8,7 @@ Install GDAPS in your Python virtual environment:
     pip install gdaps
 
 
-Create a Django application as usual: ``manage.py startproject myproject``.
+Create a Django application as usual: ``django-admin startproject myproject``.
 
 First, set a variable named ``PROJECT_NAME``.
 
@@ -37,6 +37,21 @@ Now add "gdaps" to the ``INSTALLED_APPS`` section, and add a special line below 
     INSTALLED_APPS += PluginManager.find_plugins(PROJECT_NAME + ".plugins")
 
 You can use whatever you want for your plugin path, but we recommend that you use "**<PROJECT_NAME>.plugins**" here to make things easier. Basically, this is all you really need so far, for a minimal working GDAPS-enabled Django application. See :doc:`usage` for how to use GDAPS.
+
+URL handling
+------------
+Now add the URL path for GDAPS, so it can add plugins' URLs automatically to the global urlpattern.
+
+.. code-block:: python
+
+    # urls.py
+    from gdaps.pluginmanager import PluginManager
+
+    urlpatterns = PluginManager.urlpatterns() + [
+        # ... add your fixed URL patterns here, like "admin/", etc.
+    ]
+
+This way each plugin can have an `urlpatterns` variable in `urls.py`, and all are merged together. However, by now, the plugin order is not determined, so urlpatterns too are not in a deterministically determined order. This could lead to problems, depending on your application design, so keep that in mind when designing plugins.
 
 Logging
 -------
@@ -109,18 +124,6 @@ True if your app should add the GDAPS specific parts to the Django admin panel. 
 
 Default: ``True``
 
-URL handling
-------------
-...and finally add the URL path for redirecting all to the frontend engine:
-
-.. code-block:: python
-
-    # urls.py
-    from gdaps.pluginmanager import PluginManager
-
-    urlpatterns = PluginManager.urlpatterns() + [
-        # ... add your fixed URL patterns here, like "admin/", etc.
-    ]
 
 Final step
 ----------
