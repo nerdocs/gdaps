@@ -200,7 +200,9 @@ frameworks like DRF, etc. Plugins are responsible for their URLs, and that they 
 DRF API Routers
 ---------------
 
-DRF offers great router classes, but implementations always assume that your main urls.py knows about all of your apps. GDAPS lets you define `SimpleRouter`s for your apps, and automatically collects them into one global `DefaultRouter`. So in your global `urls.py` add:
+DRF offers great router classes, but implementations always assume that your main urls.py knows about all of your apps. GDAPS lets you define one `SimpleRouter` for each of your apps, and automatically collects them into one global `DefaultRouter`. 
+
+In your global `urls.py` add:
 
 .. code-block:: python
 
