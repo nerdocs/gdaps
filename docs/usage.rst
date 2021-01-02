@@ -216,7 +216,7 @@ In your apps' urls.py, similar to urlpatterns, create a `router` variable:
 
 .. code-block:: python
 
-    from rest_framerwork.routers import SimpleRouter
+    from rest_framework.routers import SimpleRouter
 
     router = SimpleRouter()
     router.register(r"app", AppListViewSet)
