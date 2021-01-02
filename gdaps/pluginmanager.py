@@ -60,6 +60,7 @@ class PluginManager:
     """
 
     group = ""
+    _default_router = None
 
     def __init__(self):
         raise PluginError("PluginManager is not meant to be instantiated.")
@@ -168,6 +169,33 @@ class PluginManager:
                 # in plugins
                 logger.info(f" ✘ Ignoring missing submodule '{dotted_name}'.")
         return modules
+
+    @classmethod
+    def router(cls) -> "DefaultRouter" or None:
+        """Loads all plugins' urls.py and collects their routers into one.
+
+        :returns: a list of routers that can be merged with the global router."""
+
+        try:
+            from rest_framework.routers import DefaultRouter
+        except ImportError:
+            return []
+
+        module_list = PluginManager.load_plugin_submodule("urls")
+
+        if not cls._default_router:
+            cls._default_router = DefaultRouter()
+
+            for module in module_list:
+                router = getattr(module, "router", None)  # type: DefaultRouter
+                if router:
+                    #     logger.info(
+                    #         f" ✓ Extended global router table with router from module '{module.__name__}'."
+                    #     )
+                    #     urlpatterns += pattern
+                    cls._default_router.registry.extend(router.registry)
+
+        return cls._default_router
 
     @staticmethod
     def urlpatterns() -> list:

@@ -192,8 +192,34 @@ A typical ``fooplugin/urls.py`` would look like this:
 
 GDAPS lets your plugin create global, root URLs, they are not
 namespaced. This is because soms plugins need to create URLS for
-frameworks like DRF, etc. Plugins are responsible for their URLs, and
-that they don't collide with others.
+frameworks like DRF, etc. Plugins are responsible for their URLs, and that they don't collide with others.
+
+
+.. _Routers:
+
+DRF API Routers
+---------------
+
+DRF offers great router classes, but implementations always assume that your main urls.py knows about all of your apps. GDAPS lets you define `SimpleRouter`s for your apps, and automatically collects them into one global `DefaultRouter`. So in your global `urls.py` add:
+
+.. code-block:: python
+
+    router = PluginManager.router()
+    urlpatterns = [
+        # ...
+        path("api/", include(router.urls)),
+    ]
+
+In your apps' urls.py, similar to urlpatterns, create a `router` variable:
+
+.. code-block:: python
+
+    from rest_framerwork.routers import SimpleRouter
+
+    router = SimpleRouter()
+    router.register(r"app", AppListViewSet)
+
+...where AppListViewSet is your DRF ViewSet. That's all, GDAPS takes care of the merging.
 
 .. _Settings:
 
