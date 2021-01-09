@@ -122,7 +122,9 @@ class TemplateCommand(BaseCommand):
                         )
                         with open(new_path, "w", encoding="utf-8") as new_file:
                             new_file.write(content)
-                            logger.debug(f"Written parsed file {old_path} to {new_path}")
+                            logger.debug(
+                                f"Written parsed file {old_path} to {new_path}"
+                            )
                     else:
                         shutil.copyfile(old_path, new_path)
                         logger.debug(f"Copied file {old_path} to {new_path}")

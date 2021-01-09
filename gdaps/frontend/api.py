@@ -59,6 +59,11 @@ class IFrontendEngine:
     template_global = None
     template_plugin = None
 
+    """The template name this engine suggests as fallback, like "foo/index.html".
+    The user ca place a file at this location to override the default template this
+    engine uses."""
+    base_template = ""
+
     @classmethod
     def check_install_prereq(cls):
         """Checks for install prerequisites.
@@ -74,6 +79,7 @@ class IFrontendEngine:
         This method will be run at Django start and should check if everything this engine needs is installed
         and ready to go. You can check for installed django apps via settings.INSTALLED_APPS etc.
         """
+
     @classmethod
     def initialize(cls, frontend_dir: str):
         """Initializes engine.
@@ -110,7 +116,9 @@ def current_engine() -> IFrontendEngine:
         return __current_engine
 
     if len(IFrontendEngine) == 0:
-        raise PluginError("There is no frontend engine installed. Please install one using pip.")
+        raise PluginError(
+            "There is no frontend engine installed. Please install one using pip."
+        )
 
     if not frontend_settings.FRONTEND_ENGINE:
         raise PluginError(

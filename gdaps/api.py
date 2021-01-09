@@ -10,29 +10,29 @@ from gdaps.exceptions import PluginError
 class PluginMeta:
     """Inner class of GDAPS plugins.
 
-        All GDAPS plugin AppConfig classes need to have an inner class named ``PluginMeta``. This
-        PluginMeta provides some basic attributes and  methods that are needed when interacting with a
-        plugin during its life cycle.
+    All GDAPS plugin AppConfig classes need to have an inner class named ``PluginMeta``. This
+    PluginMeta provides some basic attributes and  methods that are needed when interacting with a
+    plugin during its life cycle.
 
-        .. code-block:: python
+    .. code-block:: python
 
-            from django.utils.translation import gettext_lazy as _
-            from django.apps import AppConfig
+        from django.utils.translation import gettext_lazy as _
+        from django.apps import AppConfig
 
-            class FooPluginConfig(AppConfig):
+        class FooPluginConfig(AppConfig):
 
-                class PluginMeta:
-                    # the plugin machine "name" is taken from the Appconfig, so no name here
-                    verbose_name = _('Foo Plugin')
-                    author = 'Me Personally'
-                    description = _('A foo plugin')
-                    visible = True
-                    version = '1.0.0'
-                    compatibility = "myproject.core>=2.3.0"
+            class PluginMeta:
+                # the plugin machine "name" is taken from the Appconfig, so no name here
+                verbose_name = _('Foo Plugin')
+                author = 'Me Personally'
+                description = _('A foo plugin')
+                visible = True
+                version = '1.0.0'
+                compatibility = "myproject.core>=2.3.0"
 
-        .. note::
-            If ``PluginMeta`` is missing, the plugin is not recognized by GDAPS.
-        """
+    .. note::
+        If ``PluginMeta`` is missing, the plugin is not recognized by GDAPS.
+    """
 
     #: The version of the plugin, following `Semantic Versioning <https://semver.org/>`_. This is
     #: used for dependency checking as well, see ``compatibility``.

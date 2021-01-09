@@ -74,5 +74,7 @@ def test_notallowed_removed_setting_access():
 
 
 def test_gdaps_namespaced_integrated_setting():
-    gdaps_settings = PluginSettings(namespace="GDAPS", )
+    gdaps_settings = PluginSettings(
+        namespace="GDAPS",
+    )
     assert gdaps_settings.ADMIN == True

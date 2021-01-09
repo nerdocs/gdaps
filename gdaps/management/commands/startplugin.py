@@ -125,7 +125,10 @@ class Command(TemplateCommand):
 
             options[key] = s
         camel_cased_name = "".join(x for x in name.title() if x != "_")
-        project_title = gdaps_settings.PROJECT_TITLE or settings.PROJECT_NAME.replace("_", " ").capitalize()
+        project_title = (
+            gdaps_settings.PROJECT_TITLE
+            or settings.PROJECT_NAME.replace("_", " ").capitalize()
+        )
 
         self.context.update(
             {

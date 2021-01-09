@@ -5,7 +5,7 @@ from django.conf import settings
 from django.core.management import CommandError
 from nltk import PorterStemmer
 
-from gdaps.frontend import IFrontendEngine
+from gdaps.frontend.api import IFrontendEngine
 from gdaps.frontend.pkgmgr import (
     PipenvPackageManager,
     PipPackageManager,
@@ -16,11 +16,12 @@ from gdaps.pluginmanager import PluginManager
 
 class PySideEngine(IFrontendEngine):
     name = "pyside"
-    extensions = ("js",)
+    extensions = ("py",)
     rewrite_template_suffixes = ((".py-tpl", ".py"),)
     extra_files = []
     __stemmed_group = None
     package_managers = [PipenvPackageManager, PipPackageManager]
+    base_template = "pyside/main.py"
 
     @classmethod
     def _singular_plugin_name(cls, plugin):

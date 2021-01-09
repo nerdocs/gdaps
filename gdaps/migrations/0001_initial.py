@@ -37,6 +37,8 @@ class Migration(migrations.Migration):
                 ("visible", models.BooleanField(default=True)),
                 ("enabled", models.BooleanField(default=True)),
             ],
-            options={"verbose_name": "GDAPS plugin",},
+            options={
+                "verbose_name": "GDAPS plugin",
+            },
         ),
     ]
