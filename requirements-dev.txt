@@ -1,8 +1,4 @@
-django>=3.0
-semantic-version
-nltk
-#djangorestframework
-#graphene
+-r requirements.txt
 
 black
 pytest
