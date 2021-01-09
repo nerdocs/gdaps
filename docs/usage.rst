@@ -161,38 +161,47 @@ Extending Django's URL patterns
 -------------------------------
 
 To let your plugin define some URLs that are automatically detected by your Django application, you
-have to add some code to your global urls.py file:
+have to add a code fragment to your global urls.py file:
 
 .. code-block:: python
 
     from gdaps.pluginmanager import PluginManager
-
-    urlpatterns =  [
+    urlpatterns =  PluginManager.urlpatterns() + [
         # add your fixed, non-plugin paths here.
     ]
 
-    # just add this line after the urlpatterns definition:
-    urlpatterns += PluginManager.urlpatterns()
 
 GDAPS then loads and imports all available plugins' *urls.py*  files,
-collects their ``urlpatterns`` variables and merges them into the global
-one.
-
-A typical ``fooplugin/urls.py`` would look like this:
+collects their ``urlpatterns`` variables and includes them into merges them into the global urlpattern, using tha namespace defined in the plugin's urls.py:
 
 .. code-block:: python
 
-    from . import views
+    from .views import MyUrlView, SomeViewSet
+    from django.views.generic import TemplateView
+    # fooplugin/urls.py
 
     app_name = "fooplugin"
+    namespace = "foo"
 
-    urlpatterns =  [
-        path("/fooplugin/myurl", views.MyUrlView.as_view()),
+    # this will be included into the "foo/" namespace
+    urlpatterns = [
+        path("index/", TemplateView("foo/index.html").as_view()),
+        path("/fooplugin/myurl", MyUrlView.as_view()),
+
+        # ...
     ]
 
-GDAPS lets your plugin create global, root URLs, they are not
-namespaced. This is because soms plugins need to create URLS for
-frameworks like DRF, etc. Plugins are responsible for their URLs, and that they don't collide with others.
+    # this will be merged into the global urlpattern
+    root_urlpatterns = [
+        path("api/foo/", SomeViewSet.as_view())
+    ]
+
+GDAPS lets your plugin create global, root URLs (not namespaced) by using ``root_urlpatterns``. This is because soms plugins need to create URLS for
+frameworks like DRF, etc.
+
+.. warning::
+
+    Plugins are responsible for their URLs, and that they don't collide with others.
 
 
 .. _Routers:

@@ -7,6 +7,7 @@ from django.apps import apps
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import QuerySet
+from django.urls import include, path
 from pkg_resources import iter_entry_points
 from typing import List
 
@@ -219,12 +220,20 @@ class PluginManager:
 
         urlpatterns = []
         for module in module_list:
-            pattern = getattr(module, "urlpatterns", None)
-            if pattern:
+            if module.__name__.startswith("gdaps"):
+                continue
+
+            root_urlpatterns = getattr(module, "root_urlpatterns", None)
+            if root_urlpatterns:
                 logger.info(
                     f" ✓ Added urlpatterns from module '{module.__name__}' to global list."
                 )
-                urlpatterns += pattern
+                urlpatterns += root_urlpatterns
+            namespace = getattr(module, "namespace", module.__name__)
+            if getattr(module, "urlpatterns", None):
+                urlpatterns += [
+                    path(namespace + "/", include(module, namespace=namespace))
+                ]
 
         return urlpatterns
 
