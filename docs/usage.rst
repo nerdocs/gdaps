@@ -5,7 +5,7 @@ Usage
 
 Creating plugins
 ----------------
-If you use git in your project, install the ``gitpython`` module (``pip install gitpython --dev``). ``startplugin`` will determine your git user/email automatically and use it.
+If you use git in your project, install the ``gitpython`` module (``pip install gitpython``). ``startplugin`` will determine your git user/email automatically and use it.
 
 Create a plugin using a Django management command:
 
