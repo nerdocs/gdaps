@@ -33,6 +33,8 @@ class Command(TemplateCommand):
 
         self.rewrite_template_suffixes = current_engine().rewrite_template_suffixes
 
+        current_engine().check_install_prereq()
+
         self.create_directory(self.target_path)
 
         # run initialisation of engine
