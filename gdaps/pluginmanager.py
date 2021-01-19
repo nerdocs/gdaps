@@ -172,28 +172,30 @@ class PluginManager:
         return modules
 
     @classmethod
-    def router(cls) -> "DefaultRouter" or None:
+    def router(cls) -> Union["SimpleRouter", "DefaultRouter"]:
         """Loads all plugins' urls.py and collects their routers into one.
 
         :returns: a list of routers that can be merged with the global router."""
 
         try:
-            from rest_framework.routers import DefaultRouter
+            from rest_framework.routers import DefaultRouter, SimpleRouter
         except ImportError:
             return []
 
         module_list = PluginManager.load_plugin_submodule("urls")
 
         if not cls._default_router:
-            cls._default_router = DefaultRouter()
+            if settings.DEBUG:
+                cls._default_router = DefaultRouter()
+            else:
+                cls._default_router = SimpleRouter()
 
             for module in module_list:
                 router = getattr(module, "router", None)  # type: DefaultRouter
                 if router:
-                    #     logger.info(
-                    #         f" ✓ Extended global router table with router from module '{module.__name__}'."
-                    #     )
-                    #     urlpatterns += pattern
+                    logger.info(
+                        f" ✓ Extended global router table with router from module '{module.__name__}'."
+                    )
                     cls._default_router.registry.extend(router.registry)
 
         return cls._default_router
