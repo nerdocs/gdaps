@@ -13,7 +13,7 @@ INSTALLED_APPS = [
 ]
 ```
 
-It introduces an `IGrapheneSchema` interface that you must use for creating queries and mutations which are automatically found and installed. Just create a `schema.py`file and any of your graphene queries/mutations like:
+It introduces an `IGrapheneSchema` interface that you must use for creating queries and mutations which are automatically found and installed. Just create a `schema.py`file and any of your graphene queries/mutations as follows:
 
 ```python
 import graphene
