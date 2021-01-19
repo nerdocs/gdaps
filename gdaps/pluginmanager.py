@@ -9,7 +9,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.db.models import QuerySet
 from django.urls import include, path
 from pkg_resources import iter_entry_points
-from typing import List
+from typing import List, Union
 
 from gdaps.api import PluginConfig
 from gdaps.exceptions import PluginError
@@ -195,7 +195,7 @@ class PluginManager:
                 cls._default_router = SimpleRouter()
 
             for module in module_list:
-                router = getattr(module, "router", None)  # type: DefaultRouter
+                router = getattr(module, "router", None)  # type: SimpleRouter
                 if router:
                     logger.info(
                         f" ✓ Extended global router table with router from module '{module.__name__}'."
