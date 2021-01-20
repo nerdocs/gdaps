@@ -166,9 +166,13 @@ class PluginManager:
                     raise PluginError(
                         f"The '{app.name}' app does not contain a (mandatory) '{submodule}' module"
                     )
-                # ignore non-existing <submodule>.py files
-                # in plugins
-                logger.info(f" ✘ Ignoring missing submodule '{dotted_name}'.")
+
+                # if THIS module is not present, just ignore it
+                if str(e) == f"No module named '{dotted_name}'":
+                    logger.info(f" i Ignoring missing submodule '{dotted_name}'. {e}")
+                else:
+                    # else the importing has another reason, like syntax errors in that module, etc.
+                    logger.info(f" ✘ Error importing submodule '{dotted_name}': {e}")
         return modules
 
     @classmethod
