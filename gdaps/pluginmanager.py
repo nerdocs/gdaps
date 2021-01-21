@@ -235,7 +235,7 @@ class PluginManager:
                     f" ✓ Added urlpatterns from module '{module.__name__}' to global list."
                 )
                 urlpatterns += root_urlpatterns
-            namespace = getattr(module, "namespace", module.__name__)
+            namespace = getattr(module, "app_name", module.__name__)
             if getattr(module, "urlpatterns", None):
                 urlpatterns += [
                     path(namespace + "/", include(module, namespace=namespace))
