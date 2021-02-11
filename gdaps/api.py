@@ -178,7 +178,7 @@ class InterfaceMeta(type):
         if getattr(self, "___interface__", False):
             return f"<Interface '{self.__name__}'>"
         else:
-            return f"<Implementation '{self.__name__}' of {self.__class__}'>"
+            return f"<Implementation '{self.__name__}' of '{self.__class__}'>"
 
 
 # noinspection PyPep8Naming
