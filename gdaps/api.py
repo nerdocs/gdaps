@@ -98,7 +98,7 @@ class PluginConfig(AppConfig):
     it simplifies the type suggestions and autocompletion of IDEs like PyCharm, as PluginMeta is already declared here.
     """
 
-    PluginMeta: "GdapsPluginMeta" = None
+    PluginMeta: PluginMeta = None
 
 
 logger = logging.getLogger(__name__)
