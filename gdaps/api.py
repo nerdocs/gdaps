@@ -107,7 +107,8 @@ logger = logging.getLogger(__name__)
 class InterfaceMeta(type):
     """Metaclass of Interfaces and Implementations
 
-    This class follows Marty Alchin's principle of MountPoints, thanks for his GREAT piece of software:
+    This class follows Marty Alchin's principle of MountPoints.
+    Thanks for his GREAT piece of software:
     http://martyalchin.com/2008/jan/10/simple-plugin-framework/
     """
 
