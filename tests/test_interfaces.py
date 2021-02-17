@@ -239,3 +239,14 @@ def test_No_I_Interface(caplog):
         pass
 
     assert "Interface names should start with a capital 'I'." in caplog.text
+
+
+def test_Interface_repr():
+    assert str(ICount3Interface) == "<Interface 'ICount3Interface'>"
+
+
+def test_Implementation_repr():
+    assert (
+        str(CountImpl1)
+        == "<Implementation 'CountImpl1' of Interface 'ICount3Interface'>"
+    )

@@ -137,8 +137,6 @@ class InterfaceMeta(type):
                 plugin = cls
 
             for base in bases:
-                # if hasattr(base, "___interface__"):
-                # if getattr(base, "__service__", True) == service:
                 if hasattr(base, "_implementations"):
                     base._implementations.append(plugin)
                 # else:
@@ -179,11 +177,14 @@ class InterfaceMeta(type):
 
     def __repr__(self) -> str:
         """Returns a textual representation of the interface/implementation."""
-        # FIXME: fix repr of Interfaces
-        if getattr(self, "___interface__", False):
-            return f"<Interface '{self.__name__}'>"
-        else:
-            return f"<Implementation '{self.__name__}' of '{self.__class__}'>"
+        interface = True
+        for base in self.__bases__:
+            if type(base) == InterfaceMeta:
+                return (
+                    f"<Implementation '{self.__name__}' of Interface '{base.__name__}'>"
+                )
+
+        return f"<Interface '{self.__name__}'>"
 
 
 # noinspection PyPep8Naming
