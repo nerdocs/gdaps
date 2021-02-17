@@ -158,6 +158,10 @@ class InterfaceMeta(type):
         """Returns all plugins, even if they are not enabled."""
         return cls._implementations
 
+    def plugins(cls) -> typing.Iterable:
+        """Returns all plugins, even if they are not enabled."""
+        return [impl for impl in cls._implementations if getattr(impl, "enabled", True)]
+
     def __len__(self) -> int:
         """Return the number of plugins that implement this interface."""
         return len(
