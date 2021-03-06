@@ -235,11 +235,15 @@ class PluginManager:
                     f" ✓ Added urlpatterns from module '{module.__name__}' to global list."
                 )
                 urlpatterns += root_urlpatterns
-            namespace = getattr(module, "app_name", module.__name__)
+            try:
+                namespace = getattr(module, "app_name")
+            except AttributeError as e:
+                raise ImproperlyConfigured(
+                    "A GDAPS plugin's urls.py must define an 'app_name'. "
+                    f"Please do that for '{module.__name__}'"
+                )
             if getattr(module, "urlpatterns", None):
-                urlpatterns += [
-                    path(namespace + "/", include(module, namespace=namespace))
-                ]
+                urlpatterns += [path(namespace + "/", include(module))]
 
         return urlpatterns
 

@@ -166,13 +166,13 @@ have to add a code fragment to your global urls.py file:
 .. code-block:: python
 
     from gdaps.pluginmanager import PluginManager
-    urlpatterns =  PluginManager.urlpatterns() + [
+    urlpatterns = PluginManager.urlpatterns() + [
         # add your fixed, non-plugin paths here.
     ]
 
 
 GDAPS then loads and imports all available plugins' *urls.py*  files,
-collects their ``urlpatterns`` variables and includes them into merges them into the global urlpattern, using tha namespace defined in the plugin's urls.py:
+collects their ``urlpatterns`` variables and includes them into merges them into the global urlpattern, using the ``app_name`` namespace defined in the plugin's urls.py:
 
 .. code-block:: python
 
@@ -181,27 +181,27 @@ collects their ``urlpatterns`` variables and includes them into merges them into
     # fooplugin/urls.py
 
     app_name = "fooplugin"
-    namespace = "foo"
 
-    # this will be included into the "foo/" namespace
+    # This will be merged into the "fooplugin/" namespace
     urlpatterns = [
-        path("index/", TemplateView("foo/index.html").as_view()),
-        path("/fooplugin/myurl", MyUrlView.as_view()),
+        path("", TemplateView("foo/index.html").as_view(), name="index"),
+        path("detail/", MyUrlView.as_view(), name="detail"),
 
         # ...
     ]
 
-    # this will be merged into the global urlpattern
+
+GDAPS also lets your plugin create global, root URLs (not namespaced) by using ``root_urlpatterns``. This is because some plugins need to create global (e.g. API) URLS for frameworks like DRF, etc.
+
+.. code-block:: python
+
+    # This will be merged into the global urlpattern
     root_urlpatterns = [
-        path("api/foo/", SomeViewSet.as_view())
+        path("api/foo/", SomeViewSet.as_view(), name="api")
     ]
 
-GDAPS lets your plugin create global, root URLs (not namespaced) by using ``root_urlpatterns``. This is because soms plugins need to create URLS for
-frameworks like DRF, etc.
-
-.. warning::
-
-    Plugins are responsible for their URLs, and that they don't collide with others.
+Beware:
+    Plugins are responsible for their URLs and namespaces, and that they don't collide with others.
 
 
 .. _Routers:
