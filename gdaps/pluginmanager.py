@@ -172,7 +172,7 @@ class PluginManager:
                     logger.info(f" i Ignoring missing submodule '{dotted_name}'. {e}")
                 else:
                     # else the importing has another reason, like syntax errors in that module, etc.
-                    logger.info(f" ✘ Error importing submodule '{dotted_name}': {e}")
+                    logger.error(f" ✘ Error importing submodule '{dotted_name}': {e}")
         return modules
 
     @classmethod

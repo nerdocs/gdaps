@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [unreleased]
 - fix URL namespaces
+- log submodule import errors as errors
 
 ## [0.4.20]
 - fix check if class is an Interface or Implementation
