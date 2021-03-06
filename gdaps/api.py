@@ -126,7 +126,7 @@ class InterfaceMeta(type):
                     f"WARNING: <{cls.__name__}>: Interface names should start with a capital 'I'."
                 )
         else:
-            cls.___interface__ = False
+            cls.__interface__ = False
             # This must be a plugin implementation, which should be registered.
             # Simply appending it to the list is all that's needed to keep
             # track of it later.
