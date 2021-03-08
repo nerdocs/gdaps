@@ -35,7 +35,7 @@ IMPORT_STRINGS = (
 REMOVED_SETTINGS = ()
 
 
-{{ app_name }}_settings = PluginSettings(namespace=NAMESPACE, DEFAULTS, import_strings=IMPORT_STRINGS)
+{{ app_name }}_settings = PluginSettings(namespace=NAMESPACE, defaults=DEFAULTS, import_strings=IMPORT_STRINGS)
 
 
 def reload_{{ app_name }}_settings(*args, **kwargs):
