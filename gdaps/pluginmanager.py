@@ -248,7 +248,7 @@ class PluginManager:
         return urlpatterns
 
     ###############################################################
-    #  The following plugins require Django's ORM already setup.  #
+    #  The following methods require Django's ORM already setup.  #
     #  Don't call them during the setup process                   #
     ###############################################################
 
