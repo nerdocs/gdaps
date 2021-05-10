@@ -31,3 +31,8 @@ I was majorly influenced by other plugin systems when writing this code, big tha
 * [Yapsy](http://yapsy.sourceforge.net/)
 * [Django-Rest-Framework](https://www.django-rest-framework.org/)
 * [Graphene-Django](http://docs.graphene-python.org/projects/django/en/latest/)
+
+## License
+
+GDAPS is licensed under the **GNU Public License v3.0 or later**, see [License](LICENSE.md).
+
