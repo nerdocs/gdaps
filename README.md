@@ -11,6 +11,15 @@ The reason you want to use GDAPS is: **you want to create an application that sh
 * Apps can define ``Interfaces``, that other GDAPS apps then can implement
 * Apps can provide Javascript frontends that are found and compiled automatically (WorkInProgress)
 
+## Support
+
+You can support me in various ways.
+
+* Test the code and write bug reports.
+* Write code
+* Write ideas (as bug report)
+* Support this work financially. Feel free to send me a few bucks vie Ethereum at **0xf29f45a3632a1721b9ea3795808337eba06e1814**:
+![Ethereum QR-code](docs/0xf29f45a3632a1721b9ea3795808337eba06e1814.jpeg)
 
 ## Credits
 
