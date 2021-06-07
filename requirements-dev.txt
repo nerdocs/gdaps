@@ -1,14 +1,13 @@
 -r requirements.txt
 
-black
-pytest
-pytest-django
+black>=21.5b2
+pytest>=6
+pytest-django>=4.4
 pytest-cov==2.7.1
-sphinx
-sphinx_rtd_theme
-pytest-mock
-keyring
-setuptools
-wheel
-twine
-pytest-django
+pytest-mock>=3.6
+sphinx>=4
+sphinx_rtd_theme>=0.5
+keyring>=22
+setuptools>=54.0
+wheel>=0.36
+twine>=3.4
