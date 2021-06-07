@@ -1,10 +1,9 @@
-
 GDAPS - Generic Django Apps Plugin System
 =========================================
 
 Welcome to the GDAPS documentation!
 
-GDAPS is a plugin system that can be added to Django, **to make applications that can be extended via plugins later**.
+GDAPS is a plugin system that can be added to Django, **to create applications that can be extended via plugins later**.
 
 .. warning::
     This software is in an early development state. It's not considered to be used in production yet.
