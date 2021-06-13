@@ -87,8 +87,7 @@ It's not obligatory to put all Interface definitions in that module, but it is a
         def do_something(self):
             pass
 
-Interfaces can have a default Meta class that defines Interface options.
-Available options:
+Interfaces can have some attributes that define Interface options. Available options are:
 
 .. _service:
 
