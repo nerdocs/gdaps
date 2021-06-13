@@ -146,6 +146,7 @@ class InterfaceMeta(type):
                 #     )
 
     def __iter__(mcs) -> typing.Iterable:
+        """Returns an object with all enabled plugins, where you can iterate over."""
         return iter(
             # return only enabled plugins
             impl
@@ -155,11 +156,13 @@ class InterfaceMeta(type):
 
     def all_plugins(cls) -> typing.Iterable:
         """Returns all plugins, even if they are not enabled."""
+        logger.warning(f"<Interface>.plugins() is deprecated. You cna iteate directly over {mcs.__name}.")
         return cls._implementations
 
-    def plugins(cls) -> typing.Iterable:
+    def plugins(mcs) -> typing.Iterable:
         """Returns all plugins, even if they are not enabled."""
-        return [impl for impl in cls._implementations if getattr(impl, "enabled", True)]
+        logger.warning(f"<Interface>.plugins() is deprecated and will be removed. Please iterate directly over the {mcs.__name__} class.")
+        return mcs.__iter__()
 
     def __len__(self) -> int:
         """Return the number of plugins that implement this interface."""
