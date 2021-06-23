@@ -13,7 +13,7 @@ from gdaps.api import Interface
 #
 #     Then implement this interface in another, dependent plugin:
 #
-#     from {{ plugin_group }}.{{ app_name }}.api.interfaces import IMySpecial{{ camel_case_app_name }}Interface
+#     from .api.interfaces import IMySpecial{{ camel_case_app_name }}Interface
 #
 #     class OtherPluginClass(IMySpecial{{ camel_case_app_name }}Interface):
 #
