@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.abspath(".."))
 # -- Project information -----------------------------------------------------
 
 project = "GDAPS"
-copyright = "2019-2020, Christian González"
+copyright = "2019-2021, Christian González"
 author = "Christian González"
 
 
