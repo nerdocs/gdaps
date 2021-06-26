@@ -156,12 +156,16 @@ class InterfaceMeta(type):
 
     def all_plugins(cls) -> typing.Iterable:
         """Returns all plugins, even if they are not enabled."""
-        logger.warning(f"<Interface>.plugins() is deprecated. You cna iteate directly over {mcs.__name}.")
+        logger.warning(
+            f"<Interface>.plugins() is deprecated. You cna iteate directly over {mcs.__name}."
+        )
         return cls._implementations
 
     def plugins(mcs) -> typing.Iterable:
         """Returns all plugins, even if they are not enabled."""
-        logger.warning(f"<Interface>.plugins() is deprecated and will be removed. Please iterate directly over the {mcs.__name__} class.")
+        logger.warning(
+            f"<Interface>.plugins() is deprecated and will be removed. Please iterate directly over the {mcs.__name__} class."
+        )
         return mcs.__iter__()
 
     def __len__(self) -> int:
@@ -212,11 +216,12 @@ def Interface(cls):
 
 
 def require_app(app_config: AppConfig, required_app_name: str) -> None:
-    """Helper function for AppConfig.ready - checks if an app is installed.
+    """Helper function for AppConfig.ready() - checks if an app is installed.
 
     An ``ImproperlyConfigured`` Exception is raised if the required app is not present.
 
-    :param app_config: the AppConfig which requires another app. usually use ``self`` here.
+    :param app_config: the AppConfig which requires another app. usually use ``self`` here
+            when called from AppConfig.ready()
     :param required_app_name: the required app name.
     """
     from django.apps import apps
