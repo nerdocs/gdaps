@@ -1,2 +1,2 @@
-__version__ = "0.4.22"
+__version__ = "0.5.0"
 default_app_config = "gdaps.apps.GdapsConfig"
