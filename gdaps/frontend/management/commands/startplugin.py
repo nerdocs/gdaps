@@ -12,7 +12,7 @@ from gdaps.management.commands.startplugin import Command as GdapsStartPluginCom
 
 logger = logging.getLogger(__name__)
 
-
+# FIXME - move change to cookiecutter
 class Command(GdapsStartPluginCommand):
     """Overrides gdaps' startplugin command and adds frontend features to it."""
 

@@ -71,8 +71,8 @@ Interfaces
 ----------
 
 Plugins can define interfaces, which can then be implemented by other
-plugins. The ``startplugin`` command will create a ``<app_name>/api/interfaces.py`` file automatically.
-It's not obligatory to put all Interface definitions in that module, but it is a recommended coding style for GDAPS plugins:
+plugins. The cookiecutter template contains a ``<app_name>/api/interfaces.py`` file automatically.
+It's not obligatory to put all Interface definitions in ``api.interfaces``, but it is a recommended coding style for GDAPS plugins:
 
 .. code-block:: python
 
@@ -83,6 +83,7 @@ It's not obligatory to put all Interface definitions in that module, but it is a
         """Documentation of the interface"""
 
         __service__ = True  # is the default
+        some_attr = "default"
 
         def do_something(self):
             pass

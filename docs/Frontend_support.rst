@@ -75,7 +75,7 @@ So all you have to do is:
 #. Add ``gdaps.frontend`` to ``INSTALLED_APPS`` (before ``gdaps``)
 #. Install a frontend plugin, like `pip install gdaps-frontend-vue`.
 #. Execute ``./manage.py initfrontend``
-#. Call ``./manage.py startplugin fooplugin``
+#. Call ``./manage.py startplugin fooplugin`` or ``cookiecutter gl:nerdocs/gdaps-plugin-cookiecutter``
 #. Call ``./manage.py syncplugins``
 #. start ``yarn serve`` in the *frontend* directory
 #. start Django server using ``./manage.py runserver``

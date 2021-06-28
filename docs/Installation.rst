@@ -1,11 +1,11 @@
 Installation
 ============
 
-Install GDAPS in your Python virtual environment:
+Install GDAPS in your Python virtual environment. If you want to create plugins, install cookiecutter too.
 
 .. code-block:: bash
 
-    pip install gdaps
+    pip install gdaps cookiecutter
 
 
 Create a Django application as usual: ``django-admin startproject myproject``.
@@ -16,11 +16,11 @@ First, set a variable named ``PROJECT_NAME``.
 
     PROJECT_NAME = "myproject"
 
-This is a (machine) name for your project. Django itself does not provide such a name. It ill be used in various places, e.g. when creating frontends for plugins. Must be a valid python identifier.
+This is a (machine) name for your project. Django itself does not provide such a name. It will be used in various places. Must be a valid python identifier.
 
 .. note::
 
-    ``PROJECT_NAME`` is roughly what Django means with ``ROOT_URLCONF[0]``, but it's better to set it explicitly.
+    ``PROJECT_NAME`` is roughly what Django means with ``ROOT_URLCONF[0]``, but GDAPS requires it to be set explicitly.
 
 Now add "gdaps" to the ``INSTALLED_APPS`` section, and add a special line below it:
 
