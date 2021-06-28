@@ -30,15 +30,14 @@ def get_user_data(key, default=""):
 
 
 class Command(BaseCommand):
-    """This is the managemant command to add a plugin from a template to a Django application."""
+    """This is the managemant command to add a plugin from a cookiecutter template to a Django application."""
 
     # absolute path to internal plugins of application
     plugin_path = PluginManager.plugin_path()
-    plugin_name = ""
 
     help = (
-        "Creates a basic GDAPS plugin structure in the "
-        f"'{plugin_path}/' directory from a template."
+        "Creates a basic GDAPS plugin from a cookiecutter template. You can also do a \n"
+        "    cookiecutter gl:nerdocs/gdaps-plugin-cookiecutter"
     )
     missing_args_message = "You must provide a plugin name."
 
