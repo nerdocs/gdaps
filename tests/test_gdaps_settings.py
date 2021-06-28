@@ -4,6 +4,7 @@ from gdaps.api import InterfaceMeta
 from gdaps.conf import PluginSettings
 from .plugins.plugin1.api.interfaces import IFirstInterface
 from .plugins.plugin1.conf import IMPORT_STRINGS, NAMESPACE, plugin1_settings
+from django.conf import settings
 
 
 def test_simple_default_value():
@@ -78,3 +79,11 @@ def test_gdaps_namespaced_integrated_setting():
         namespace="GDAPS",
     )
     assert gdaps_settings.ADMIN == True
+
+
+def test_gdaps_PROJECT_TITLE():
+    gdaps_settings = PluginSettings(
+        namespace="GDAPS",
+    )
+    assert settings.PROJECT_NAME == "foo_bar"
+    assert gdaps_settings.PROJECT_TITLE == "Foo Bar"

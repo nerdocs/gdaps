@@ -5,6 +5,7 @@ import string
 from django.conf import settings
 from django.core.management.base import CommandError, BaseCommand
 
+from gdaps.conf import gdaps_settings
 from gdaps.pluginmanager import PluginManager
 
 logger = logging.getLogger(__name__)
@@ -65,7 +66,7 @@ class Command(BaseCommand):
                 "gl:nerdocs/gdaps-plugin-cookiecutter",
                 extra_context={
                     "project_slug": settings.PROJECT_NAME,
-                    "project_title": settings.PROJECT_TITLE,
+                    "project_title": gdaps_settings.PROJECT_TITLE,
                     "plugin_title": name.capitalize(),
                     "app_name": name,
                     "author": get_user_data("name"),
