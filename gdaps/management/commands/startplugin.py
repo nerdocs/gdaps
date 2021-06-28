@@ -2,14 +2,9 @@ import logging
 import os
 import string
 
-from django.apps import apps
 from django.conf import settings
-from django.core.exceptions import ValidationError
-from django.core.management.base import CommandError
-from nltk import PorterStemmer
+from django.core.management.base import CommandError, BaseCommand
 
-from gdaps.conf import gdaps_settings
-from gdaps.management.templates import TemplateCommand
 from gdaps.pluginmanager import PluginManager
 
 logger = logging.getLogger(__name__)
@@ -22,12 +17,9 @@ try:
 except:
     reader = None
     logger.info(
-        "If you want to take author/email automatically from current git repo, install gitpython using pip."
+        "If you want to take author/email automatically from current git repo, "
+        "install gitpython using pip, and provide your data in the .gitconfig file."
     )
-
-
-def _snake_case_to_spaces(name):
-    return string.capwords(name, "_").replace("_", " ")
 
 
 def get_user_data(key, default=""):
@@ -37,13 +29,11 @@ def get_user_data(key, default=""):
         return ""
 
 
-class Command(TemplateCommand):
+class Command(BaseCommand):
     """This is the managemant command to add a plugin from a template to a Django application."""
 
     # absolute path to internal plugins of application
-    plugin_path = os.path.join(settings.BASE_DIR, *PluginManager.group.split("."))
-    # use singular name for plugin frontend packages,
-    #  e.g. "myproject-plugins" -> "myproject-plugin-foobar" - mind the missing s
+    plugin_path = PluginManager.plugin_path()
     plugin_name = ""
 
     help = (
@@ -55,105 +45,42 @@ class Command(TemplateCommand):
     def add_arguments(self, parser):
         parser.add_argument("name")
 
-    def handle(self, name, **options):
+    def handle(self, name: str, **options):
 
-        from django.core.validators import validate_email
-
-        plugin_path = PluginManager.plugin_path()
-        logger.debug("Using plugin directory: {}".format(self.plugin_path))
-
-        self.rewrite_template_suffixes += (
-            ("py-tpl", "py"),
-            ("md-tpl", "md"),
-            ("in-tpl", "in"),
-            ("cfg-tpl", "cfg"),
-            ("rst-tpl", "rst"),
-        )
-
-        # override target directory
-        self.target_path = os.path.join(*self.plugin_path.split("."), name)
-
-        self.plugin_name = (
-            f"{PorterStemmer().stem(PluginManager.group.replace('.', '-'))}-{name}"
-        )
-
-        if os.path.exists(self.target_path):
-            raise CommandError("'{}' already exists".format(self.target_path))
-
-        # override plugin template directory
-        self.templates.append(
-            os.path.join(
-                apps.get_app_config("gdaps").path, "management", "templates", "plugin"
+        try:
+            from cookiecutter.main import cookiecutter
+        except ImportError:
+            raise CommandError(
+                "You have to install cookiecutter to make this command work."
             )
-        )
 
-        parameters = [
-            # key, value, default, validator/None
-            ("author", "Author", get_user_data("name"), None),
-            ("author_email", "Email", get_user_data("email"), validate_email),
-            (
-                "plugin_version",
-                "Version",
-                get_user_data("plugin_version", "0.0.1"),
-                None,
-            ),
-            (
-                "license",
-                "License (see https://spdx.org/licenses/)",
-                get_user_data("license", "GPL-3.0-or-later"),
-                None,
-            ),
-        ]
-        for key, prompt, default, validator in parameters:
-            s = ""
-            while not s:
-                format_str = "{} [{}]: " if default else "{}: "
-                s = input(format_str.format(prompt, default))
-                # don't let input string contain a "
-                if '"' in s:
-                    self.stderr.write(
-                        "Error: The character '\"' is not allowed within the string.\n"
-                    )
-                if default and not s:
-                    s = default
-                if validator:
-                    try:
-                        validator(s)
-                    except ValidationError as e:
-                        self.stderr.write(e.message + "\n")
-                        s = ""
+        if not name.isidentifier():
+            raise CommandError(
+                "The <name> parameter has to be a valid Python identifier."
+            )
 
-            options[key] = s
-        camel_cased_name = "".join(x for x in name.title() if x != "_")
-        project_title = (
-            gdaps_settings.PROJECT_TITLE
-            or settings.PROJECT_NAME.replace("_", " ").capitalize()
-        )
+        logger.debug(f"Using plugin directory: {self.plugin_path}")
 
-        self.context.update(
-            {
-                **options,
-                "app_name": name,
-                "camel_case_app_name": camel_cased_name,
-                "upper_cased_app_name": name.upper(),
-                "spaced_app_name": _snake_case_to_spaces(name),
-                "project_name": settings.PROJECT_NAME,
-                "project_title": project_title,
-                "plugin_name": self.plugin_name,
-                "plugin_path": plugin_path,
-                "plugin_group": PluginManager.group,
-            }
-        )
+        try:
+            target_path = cookiecutter(
+                "gl:nerdocs/gdaps-plugin-cookiecutter",
+                extra_context={
+                    "project_slug": settings.PROJECT_NAME,
+                    "project_title": settings.PROJECT_TITLE,
+                    "plugin_title": name.capitalize(),
+                    "app_name": name,
+                    "author": get_user_data("name"),
+                    "author_email": get_user_data("email"),
+                },
+                output_dir=self.plugin_path,
+            )
 
-        self.create_directory(self.target_path)
-
-        self.copy_templates()
-
-        logger.info(f"Successfully created plugin: {self.target_path}\n")
-        logger.info(
-            f"Add '{PluginManager.group}.{name}' "
-            "to your INSTALLED_APPS (or install it via pip) and call './manage.py syncplugins'"
-        )
-        logger.info(
-            f"Please adapt '{os.path.join(self.target_path, 'setup.cfg')}' to your needs.\n"
-        )
+            logger.info(
+                f"\nSuccessfully created plugin: {target_path}\n"
+                f"* Please install the plugin locally using 'pip install -e {self.plugin_path}/{name}'\n"
+                f"* Please adapt '{os.path.join(target_path, 'setup.cfg')}' to your needs.\n"
+                f"  Or you can add the plugin directly to your INSTALLED_APPS if you want it bundled with your application.\n"
+                f"* Don't forget to call './manage.py syncplugins' to keep your DB in sync.\n"
+            )
+        except Exception as e:
+            logger.critical(f"There was an error with cookiecutter: \n {e}")
