@@ -74,7 +74,7 @@ class Command(BaseCommand):
                 },
                 output_dir=self.plugin_path,
             )
-
+            # FIXME pip install -e only accepts relative paths (self.plugin_path)
             logger.info(
                 f"\nSuccessfully created plugin: {target_path}\n"
                 f"* Please install the plugin locally using 'pip install -e {self.plugin_path}/{name}'\n"
