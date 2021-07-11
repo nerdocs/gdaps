@@ -67,7 +67,7 @@ class Command(BaseCommand):
                 extra_context={
                     "project_slug": settings.PROJECT_NAME,
                     "project_title": gdaps_settings.PROJECT_TITLE,
-                    "plugin_title": name.capitalize(),
+                    "plugin_title": name.replace("_", " ").capitalize(),
                     "app_name": name,
                     "author": get_user_data("name"),
                     "author_email": get_user_data("email"),
