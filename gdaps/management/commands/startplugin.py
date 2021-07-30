@@ -80,8 +80,8 @@ class Command(BaseCommand):
             # FIXME pip install -e only accepts relative paths (self.plugin_path)
             logger.info(
                 f"\nSuccessfully created plugin: {target_path}\n"
-                f"* Please install the plugin locally using 'pip install -e {self.plugin_path}/{settings.PROJECT_NAME}{name}'\n"
-                f"* Please adapt '{target_path / 'setup.cfg'}' to your needs.\n"
+                f"* Please edit '{target_path / 'setup.cfg'}' to your needs.\n"
+                f"* Install the plugin locally using 'pip install -e {self.plugin_path}/{settings.PROJECT_NAME}-{name}'\n"
                 f"  Or you can add the plugin directly to your INSTALLED_APPS if you want it bundled with your application.\n"
                 f"* Don't forget to call './manage.py syncplugins' to keep your DB in sync.\n"
             )
