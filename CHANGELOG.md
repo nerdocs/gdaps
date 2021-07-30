@@ -3,10 +3,12 @@
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
 ## [unreleased]
+
+## [0.5.1] 2021-07-30
+- create cookiecutter created plugins in CWD now
 - remove unneeded default_app_config
-- better guessing/extracting of project metadata when 
+- better guessing/extracting of project metadata 
 
 ## [0.5.0]
 ### Changed
