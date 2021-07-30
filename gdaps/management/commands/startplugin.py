@@ -1,12 +1,12 @@
 import logging
-import os
-import string
 
+from pathlib import Path
 from django.conf import settings
 from django.core.management.base import CommandError, BaseCommand
 
 from gdaps.conf import gdaps_settings
-from gdaps.pluginmanager import PluginManager
+
+# from gdaps.pluginmanager import PluginManager
 
 logger = logging.getLogger(__name__)
 
@@ -34,10 +34,11 @@ class Command(BaseCommand):
     """This is the managemant command to add a plugin from a cookiecutter template to a Django application."""
 
     # absolute path to internal plugins of application
-    plugin_path = PluginManager.plugin_path()
-
+    # plugin_path = PluginManager.plugin_path()
+    plugin_path = Path.cwd()
     help = (
-        "Creates a basic GDAPS plugin from a cookiecutter template. You can also do a \n"
+        "Creates a basic GDAPS plugin from a cookiecutter template in the current working directory, e.g.\n"
+        "You can also do a \n"
         "    cookiecutter gl:nerdocs/gdaps-plugin-cookiecutter"
     )
     missing_args_message = "You must provide a plugin name."
@@ -62,23 +63,25 @@ class Command(BaseCommand):
         logger.debug(f"Using plugin directory: {self.plugin_path}")
 
         try:
-            target_path = cookiecutter(
-                "gl:nerdocs/gdaps-plugin-cookiecutter",
-                extra_context={
-                    "project_slug": settings.PROJECT_NAME,
-                    "project_title": gdaps_settings.PROJECT_TITLE,
-                    "plugin_title": name.replace("_", " ").capitalize(),
-                    "app_name": name,
-                    "author": get_user_data("name"),
-                    "author_email": get_user_data("email"),
-                },
-                output_dir=self.plugin_path,
+            target_path = Path(
+                cookiecutter(
+                    "gl:nerdocs/gdaps-plugin-cookiecutter",
+                    extra_context={
+                        "project_slug": settings.PROJECT_NAME,
+                        "project_title": gdaps_settings.PROJECT_TITLE,
+                        "plugin_title": name.replace("_", " ").capitalize(),
+                        "app_name": name,
+                        "author": get_user_data("name"),
+                        "author_email": get_user_data("email"),
+                    },
+                    output_dir=self.plugin_path,
+                )
             )
             # FIXME pip install -e only accepts relative paths (self.plugin_path)
             logger.info(
                 f"\nSuccessfully created plugin: {target_path}\n"
-                f"* Please install the plugin locally using 'pip install -e {self.plugin_path}/{name}'\n"
-                f"* Please adapt '{os.path.join(target_path, 'setup.cfg')}' to your needs.\n"
+                f"* Please install the plugin locally using 'pip install -e {self.plugin_path}/{settings.PROJECT_NAME}{name}'\n"
+                f"* Please adapt '{target_path / 'setup.cfg'}' to your needs.\n"
                 f"  Or you can add the plugin directly to your INSTALLED_APPS if you want it bundled with your application.\n"
                 f"* Don't forget to call './manage.py syncplugins' to keep your DB in sync.\n"
             )
