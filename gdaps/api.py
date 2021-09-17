@@ -195,7 +195,7 @@ class InterfaceMeta(type):
 
 
 # noinspection PyPep8Naming
-def Interface(cls):
+def Interface(cls) -> typing.Iterable:
     """Decorator for classes that are interfaces.
 
     Declare an interface using the ``@Interface`` decorator, optionally add add attributes/methods to that class:
