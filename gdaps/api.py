@@ -211,7 +211,9 @@ def Interface(cls) -> typing.Iterable:
         Read more about interfaces in the :ref:`Interfaces` section.
     """
     if not type(cls) == type:
-        raise TypeError(f"@Interface must decorate a class, not {type(cls)}")
+        raise TypeError(
+            f"@Interface must decorate a class without a parent, not '{type(cls)}'"
+        )
     interface_meta = InterfaceMeta(cls.__name__, cls.__bases__, dict(cls.__dict__))
     return interface_meta
 
