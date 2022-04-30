@@ -112,29 +112,29 @@ class InterfaceMeta(type):
     http://martyalchin.com/2008/jan/10/simple-plugin-framework/
     """
 
-    def __init__(cls, name, bases, dct) -> None:
+    def __init__(mcs, name, bases, dct) -> None:
 
-        if not hasattr(cls, "_implementations"):
+        if not hasattr(mcs, "_implementations"):
             # This branch only executes when processing the interface itself.
             # So, since this is a new plugin type, not an implementation, this
             # class shouldn't be registered as a plugin. Instead, it sets up a
             # list where plugins can be registered later.
-            cls._implementations = []
-            cls.__interface__ = True
-            if not cls.__name__.startswith("I"):
+            mcs._implementations = []
+            mcs.__interface__ = True
+            if not mcs.__name__.startswith("I"):
                 logger.warning(
-                    f"WARNING: <{cls.__name__}>: Interface names should start with a capital 'I'."
+                    f"WARNING: <{mcs.__name__}>: Interface names should start with a capital 'I'."
                 )
         else:
-            cls.__interface__ = False
+            mcs.__interface__ = False
             # This must be a plugin implementation, which should be registered.
             # Simply appending it to the list is all that's needed to keep
             # track of it later.
-            service = getattr(cls, "__service__", True)
+            service = getattr(mcs, "__service__", True)
             if service:
-                plugin = cls()
+                plugin = mcs()
             else:
-                plugin = cls
+                plugin = mcs
 
             for base in bases:
                 if hasattr(base, "_implementations"):
@@ -154,12 +154,12 @@ class InterfaceMeta(type):
             if getattr(impl, "enabled", True)
         )
 
-    def all_plugins(cls) -> typing.Iterable:
+    def all_plugins(mcs) -> typing.Iterable:
         """Returns all plugins, even if they are not enabled."""
         logger.warning(
             f"<Interface>.plugins() is deprecated. You cna iteate directly over {mcs.__name}."
         )
-        return cls._implementations
+        return mcs._implementations
 
     def plugins(mcs) -> typing.Iterable:
         """Returns all plugins, even if they are not enabled."""
@@ -168,30 +168,30 @@ class InterfaceMeta(type):
         )
         return mcs.__iter__()
 
-    def __len__(self) -> int:
+    def __len__(mcs) -> int:
         """Return the number of plugins that implement this interface."""
         return len(
-            [impl for impl in self._implementations if getattr(impl, "enabled", True)]
+            [impl for impl in mcs._implementations if getattr(impl, "enabled", True)]
         )
 
-    def __contains__(self, cls: type) -> bool:
+    def __contains__(mcs, cls: type) -> bool:
         """Returns True if there is a plugin implementing this interface."""
         # TODO: test
-        if getattr(self, "__service__", True):
-            return cls in [type(impl) for impl in self._implementations]
+        if getattr(mcs, "__service__", True):
+            return cls in [type(impl) for impl in mcs._implementations]
         else:
-            return cls in self._implementations
+            return cls in mcs._implementations
 
-    def __repr__(self) -> str:
+    def __repr__(mcs) -> str:
         """Returns a textual representation of the interface/implementation."""
         interface = True
-        for base in self.__bases__:
+        for base in mcs.__bases__:
             if type(base) == InterfaceMeta:
                 return (
-                    f"<Implementation '{self.__name__}' of Interface '{base.__name__}'>"
+                    f"<Implementation '{mcs.__name__}' of Interface '{base.__name__}'>"
                 )
 
-        return f"<Interface '{self.__name__}'>"
+        return f"<Interface '{mcs.__name__}'>"
 
 
 # noinspection PyPep8Naming
