@@ -157,7 +157,7 @@ class InterfaceMeta(type):
     def all_plugins(mcs) -> typing.Iterable:
         """Returns all plugins, even if they are not enabled."""
         logger.warning(
-            f"<Interface>.plugins() is deprecated. You cna iteate directly over {mcs.__name}."
+            f"<Interface>.plugins() is deprecated. Please iterate directly over {mcs.__name}."
         )
         return mcs._implementations
 
