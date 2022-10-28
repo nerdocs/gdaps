@@ -198,7 +198,7 @@ class InterfaceMeta(type):
 def Interface(cls) -> typing.Iterable:
     """Decorator for classes that are interfaces.
 
-    Declare an interface using the ``@Interface`` decorator, optionally add add attributes/methods to that class:
+    Declare an interface using the ``@Interface`` decorator, optionally add attributes/methods to that class:
 
         .. code-block:: python
 
