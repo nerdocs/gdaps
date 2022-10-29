@@ -8,7 +8,7 @@ register = template.Library()
 
 
 @register.simple_tag(takes_context=True)
-def render_plugins(context: Context, **kwargs) -> str:
+def render_plugins(context: Context, *args, **kwargs) -> str:
     """A template tag that renders all plugins that implement the given interface.
 
     The plugins must either have a ``template`` str that is rendered directly,
@@ -20,7 +20,7 @@ def render_plugins(context: Context, **kwargs) -> str:
             "Please provide an 'interface' to render as attribute to 'render_plugin'."
         )
     for plugin in InterfaceRegistry.get(kwargs["interface"]):
-        context.update(plugin.get_context())
+        context.update(plugin.get_context(context))
         if hasattr(plugin, "template") and plugin.template:
             content += Template(template_string=plugin.template).render(context)
         else:

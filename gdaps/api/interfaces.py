@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.template import Context
 
 
 class ITemplatePluginMixin:
@@ -12,6 +12,11 @@ class ITemplatePluginMixin:
     template_name: str = ""
     context: dict = {}
 
-    def get_context(self) -> dict:
-        """Override this method to add custom context to the plugin."""
-        return self.context
+    def get_context(self, context: Context) -> Context:
+        """Override this method to add custom context to the plugin.
+
+        :param context: the context that is passed from the template
+            where this plugin is rendered.
+        """
+        context.update(self.context)
+        return context

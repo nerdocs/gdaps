@@ -1,4 +1,5 @@
-from django.template import Context, Template
+import pytest
+from django.template import Context, Template, TemplateSyntaxError
 
 from gdaps.api import Interface
 from gdaps.api.interfaces import ITemplatePluginMixin
@@ -37,8 +38,6 @@ def test_render_plugin_with_file_template():
 
 
 # simple context
-
-
 @Interface
 class IAnyItem2(ITemplatePluginMixin):
     pass
@@ -88,7 +87,7 @@ class IContextMethodItem(ITemplatePluginMixin):
 
 
 class SimpleContextMethodItem(IContextMethodItem):
-    def get_context(self):
+    def get_context(self, context):
         return {"foo": "blubb"}
 
     template = "<div>{{foo}}</div>"
@@ -99,3 +98,19 @@ def test_render_template_with_tag_and_context_method():
         """{% load gdaps %}{% render_plugins interface='IContextMethodItem' %}"""
     ).render(Context())
     assert content == "<div>blubb</div>"
+
+
+# missing interface kwarg, other instead
+def test_render_template_with_wrong_interface_kwarg():
+    with pytest.raises(AttributeError):
+        Template(
+            """{% load gdaps %}{% render_plugins foo='IContextMethodItem' %}"""
+        ).render(Context())
+
+
+# missing interface kwarg, arg instead
+def test_render_template_with_arg_insteadof_kwarg():
+    with pytest.raises(AttributeError):
+        Template(
+            """{% load gdaps %}{% render_plugins 'IContextMethodItem' %}"""
+        ).render(Context())
