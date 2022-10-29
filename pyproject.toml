@@ -24,11 +24,34 @@ classifiers = [
     "Topic :: Internet :: WWW/HTTP :: WSGI",
 ]
 dynamic = ["version", "description"]
-#requires = ["django >=3.2", "nltk >=3.6", "semantic-version >=2.9"]
+dependencies = ["django >=3.2", "nltk >=3.6", "semantic-version >=2.9"]
 keywords = ["django", "plugins"]
-
+requires-python = ">=3.6"
 
 [project.urls]
 Home = "https://gdaps.readthedocs.org"
-repository = "https://gitlab.com/nerdocs/gdaps"
-documentation = "https://gdaps.readthedocs.org"
+Source = "https://gitlab.com/nerdocs/gdaps"
+Documentation = "https://gdaps.readthedocs.org"
+Tracker = "https://gitlab.com/nerdocs/gdaps/issues"
+
+[tool.flit.sdist]
+include = ["docs/"]
+exclude = ["docs/*.html", "scripts/"]
+
+[project.optional-dependencies]
+test = [
+    "pytest >=7.0",
+    "pytest-cov >=2.7",
+    "pytest-django >=4.5",
+]
+doc = ["sphinx"]
+dev = [
+    "black >=22.3",
+    "pytest >=6",
+    "pytest-django >=4.4",
+    "pytest-cov ==2.7.1",
+    "pytest-mock >=3.6",
+    "sphinx >=4",
+    "sphinx_rtd_theme >=0.5",
+    "keyring >=22",
+]
