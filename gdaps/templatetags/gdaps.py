@@ -2,7 +2,7 @@ from django import template
 from django.template import Template, loader, Context
 from django.utils.safestring import mark_safe
 
-from gdaps.api import InterfaceRegistry
+from ..api import InterfaceRegistry
 
 register = template.Library()
 
