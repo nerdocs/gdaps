@@ -121,6 +121,7 @@ class InterfaceMeta(type):
             # list where plugins can be registered later.
             mcs._implementations = []
             mcs.__interface__ = True
+            InterfaceRegistry.append(mcs)
             if not mcs.__name__.startswith("I"):
                 logger.warning(
                     f"WARNING: <{mcs.__name__}>: Interface names should start with a capital 'I'."
@@ -236,3 +237,32 @@ def require_app(app_config: AppConfig, required_app_name: str) -> None:
                 app_config.name, app_config.verbose_name, required_app_name
             )
         )
+
+
+class InterfaceRegistry:
+    """A registry where all interfaces are kept.
+
+    You can get an interface by requesting its name as attribute of this
+    registry, e.g.
+
+        .. code-block:: python
+
+            InterfaceRegistry.get("IMyInterface")
+
+    This is commonly not used directly, but as a convenient way for
+    accessing plugins within Django templates, see
+    :class:`gdaps.templatetags.gdaps`.
+    """
+
+    _interfaces = []
+
+    @classmethod
+    def append(cls, interface) -> None:
+        cls._interfaces.append(interface)
+
+    @classmethod
+    def get(cls, item) -> typing.Iterable:
+        for interface in cls._interfaces:
+            if interface.__name__ == item:
+                return iter(interface)
+        raise IndexError(f"'{item}' is not in list of interfaces.")

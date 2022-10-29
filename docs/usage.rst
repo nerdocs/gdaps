@@ -79,41 +79,41 @@ It's not obligatory to put all Interface definitions in ``api.interfaces``, but 
     from gdaps import Interface
 
     @Interface
-    class IFooInterface:
+    class ITextRenderer:
         """Documentation of the interface"""
 
         __service__ = True  # is the default
-        some_attr = "default"
+        text_type = None
 
-        def do_something(self):
+        def render(self):
             pass
 
-Interfaces can have some attributes that define Interface options. Available options are:
+Predefined attributes are:
 
 .. _service:
 
 __service__
     If ``__service__ = True`` is set (which is the default), then all implementations are
     instantiated directly at loading time, having a full class instance
-    availably at any time. Iterations over Interfaces return **instances**:
+    available. Iterations over Interfaces return **instances**:
 
     .. code-block:: python
 
-        for plugin in IFooInterface:
-            plugin.do_something()
+        for plugin in ITextRenderer:
+            compiled_text = plugin.render()
 
 ..
 
     If you use ``__service__ = False``, the plugins are not instantiated, and
     iterations over Instances will return **classes**, not instances.
-    This may be desired for reducing memory footprint, data classes, or classes that
+    This may be desired for reducing memory footprint, for data classes, or classes that
     just contain static or class methods.
 
     .. code-block:: python
 
         for plugin in INonServiceInterface:
             print(plugin.name)  # class attribute
-            plugin.classmethod()
+            plugin.some_classmethod()
 
             # if you need instances, you have to instantiate the plugin here.
             # this is not recommended.
