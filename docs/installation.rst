@@ -73,6 +73,9 @@ This will output all GDAPS log messages to the console.
 Frontend support
 ----------------
 
+.. warning::
+    **DEPRECATION WARNING**: Frontend support for Javascript frameworks is deprecated and will be removed in near future.
+
 If you want to add frontend support to your project, you need to add ``gdaps.frontend`` (before  ``gdaps``!), and ``webpack_loader`` to Django.
 
 Frontend engines are packed in plugin eggs. You can easily install them using pip, e.g.
