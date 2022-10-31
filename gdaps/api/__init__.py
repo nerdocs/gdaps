@@ -4,7 +4,7 @@ import typing
 
 from django.apps import AppConfig
 
-from gdaps.exceptions import PluginError
+from gdaps.api.interfaces import InterfaceNotFound
 
 
 class PluginMeta:
@@ -261,8 +261,11 @@ class InterfaceRegistry:
         cls._interfaces.append(interface)
 
     @classmethod
-    def get(cls, item) -> typing.Iterable:
+    def get(cls, item: str) -> typing.Iterable:
         for interface in cls._interfaces:
             if interface.__name__ == item:
                 return iter(interface)
-        raise IndexError(f"'{item}' is not in list of interfaces.")
+        raise InterfaceNotFound(
+            f"'{item}' was not found. Did you register it with the '@Interface' "
+            f"decorator?"
+        )

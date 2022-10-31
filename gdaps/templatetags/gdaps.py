@@ -1,29 +1,53 @@
-from django import template
-from django.template import Template, loader, Context
-from django.utils.safestring import mark_safe
+from copy import copy
 
-from ..api import InterfaceRegistry
+from django import template
+from django.template import Template
+from django.template.context import Context
+
+from ..api import InterfaceRegistry, Interface
+from ..api.interfaces import ITemplatePluginMixin
 
 register = template.Library()
 
 
-@register.simple_tag(takes_context=True)
-def render_plugins(context: Context, *args, **kwargs) -> str:
-    """A template tag that renders all plugins that implement the given interface.
-
-    The plugins must either have a ``template`` str that is rendered directly,
-    or a ``template_name`` attribute with the name of the template file.
-    """
-    content = ""
-    if not "interface" in kwargs:
-        raise AttributeError(
-            "Please provide an 'interface' to render as attribute to 'render_plugin'."
+@register.tag(name="render_plugins")
+def do_render_plugins(parser, token):
+    """A template tag that renders all plugins that implement the given interface."""
+    try:
+        tag_name, interface_name = token.split_contents()
+    except ValueError:
+        raise template.TemplateSyntaxError(
+            "%r tag requires exactly one argument: The interface to render"
+            % token.contents.split()[0]
         )
-    for plugin in InterfaceRegistry.get(kwargs["interface"]):
-        context.update(plugin.get_context(context))
-        if hasattr(plugin, "template") and plugin.template:
-            content += Template(template_string=plugin.template).render(context)
-        else:
-            template = loader.get_template(template_name=plugin.template_name).template
-            content += template.render(context)
-    return mark_safe(content)
+    # remove quotes, if there
+    if interface_name[0] == interface_name[-1] and interface_name[0] in ('"', "'"):
+        interface_name = interface_name[1:-1]
+    if not interface_name.isidentifier():
+        raise template.TemplateSyntaxError(
+            f"'{interface_name}' is not a valid Python identifier."
+        )
+    return PluginNode(InterfaceRegistry.get(interface_name))
+
+
+class PluginNode(template.Node):
+    def __init__(self, interface: Interface):
+        self.interface = interface
+
+    def render(self, context: Context) -> str:
+        if self not in context.render_context:
+            context.render_context[self] = self.interface
+
+        interface = context.render_context[self]
+        content = ""
+        for plugin in interface:  # type: ITemplatePluginMixin
+            plugin_context = copy(context)
+            plugin_context.update(plugin.get_plugin_context())
+            if plugin.template:
+                template = Template(plugin.template)
+            else:
+                template = plugin_context.template.engine.get_template(
+                    plugin.template_name
+                )
+            content += template.render(context=plugin_context)
+        return content
