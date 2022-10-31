@@ -101,8 +101,8 @@ class IContextMethodItem(ITemplatePluginMixin):
 
 
 class SimpleContextMethodItem(IContextMethodItem):
-    def get_plugin_context(self):
-        return {"foo": "done with method"}
+    def get_plugin_context(self, context):
+        return Context({"foo": "done with method"})
 
     template = "<div>{{foo}}</div>"
 

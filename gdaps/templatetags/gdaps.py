@@ -41,8 +41,8 @@ class PluginNode(template.Node):
         interface = context.render_context[self]
         content = ""
         for plugin in interface:  # type: ITemplatePluginMixin
-            plugin_context = copy(context)
-            plugin_context.update(plugin.get_plugin_context())
+            # TODO is copy() needed? Test thread-safety!
+            plugin_context = plugin.get_plugin_context(context)
             if plugin.template:
                 template = Template(plugin.template)
             else:

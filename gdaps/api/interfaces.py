@@ -1,5 +1,5 @@
 from django.http import HttpRequest
-from django.template.context import RenderContext
+from django.template.context import RenderContext, Context
 
 
 class InterfaceNotFound(Exception):
@@ -19,8 +19,18 @@ class ITemplatePluginMixin:
     template_name: str = ""
     context: dict = {}
 
-    def get_plugin_context(self):
+    def get_plugin_context(self, context: Context) -> Context:
         """Override this method to add custom context to the plugin.
 
-        Per default, it only returns ``self.context``"""
-        return self.context
+        :param context: the context where the plugin is rendered in.
+            You can update it with own values, and return it.
+            The return variable of this function will be the context
+            of the rendered plugin. So if you don't update the passed
+            context, but just return a new one, the plugin will not get
+            access to the global context.
+
+        Per default, it merges the plugin's ``context`` attribute into
+        the given global context.
+        """
+        context.update(self.context)
+        return context
