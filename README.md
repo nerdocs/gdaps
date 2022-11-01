@@ -9,7 +9,7 @@ The reason you want to use GDAPS is: **you want to create an application that sh
 * Apps are automatically found using setuptools' entry points
 * Apps can provide their own URLs (they are included and merged into urlpatterns automatically)
 * Apps can define ``Interfaces``, that other GDAPS apps then can implement
-* Apps can provide Javascript frontends that are found and compiled automatically (WorkInProgress)
+* Apps can provide template hooks that can be filled with plugins' content
 
 ## Contribute
 

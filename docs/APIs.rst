@@ -22,6 +22,13 @@ PluginManager
 .. automodule:: gdaps.pluginmanager
     :members:
 
+Templates
+---------
+
+.. autoclass:: gdaps.api.interfaces.ITemplatePluginMixin
+    :members:
+    :undoc-members:
+
 Helper functions
 ----------------
 

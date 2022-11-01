@@ -1,10 +1,11 @@
 .. usage:
 
+*****
 Usage
-=====
+*****
 
 Creating plugins
-----------------
+================
 If you use git in your project, install the ``gitpython`` module (``pip install gitpython``). ``startplugin`` will determine your git user/email automatically and use it.
 
 Create a plugin using a Django management command:
@@ -21,7 +22,7 @@ You now have two choices for this plugin:
 * make use of the dynamic loading feature: see `Dynamic plugins <#dynamic-plugins>`_.
 
 Static plugins
-^^^^^^^^^^^^^^
+--------------
 
 In most of the cases, you will ship your application with a few
 "standard" plugins that are statically installed. These plugins must be
@@ -43,7 +44,7 @@ This plugin app is loaded as usual, but your GDAPS enhanced Django application
 can make use of it's GDAPS features.
 
 Dynamic plugins
-^^^^^^^^^^^^^^^
+---------------
 
 By installing a plugin with pip, you can make your application
 aware of that plugin too:
@@ -138,8 +139,7 @@ plugin or in another plugin) by subclassing the interface:
             print('I did something!')
 
 
-Using Implementations
----------------------
+
 You can straight-forwardly use implementations that are bound to an interface by iterating over that interface,
 anywhere in your code.
 
@@ -155,6 +155,96 @@ anywhere in your code.
 
 Depending on the `__service__ <#service>`__ Meta flag, iterating over an Interface
 returns either a **class** (``__service__ = False``) or an **instance** (``__service__ = True``), which is the default.
+
+
+.. _template-support:
+
+Template support
+----------------
+
+Plugins usually provide not only interfaces for the backend, but also for the frontend. GDAPS supports plugin rendering in Django templates, which have to follow a certain pattern. Define your interface in the providing app, e.g. as usually in ``.api.interfaces``, and let it inherit :class:`gdaps.api.interfaces.ITemplatePluginMixin`. Don't forget to document your interface, so that the implementor knows what to expect.
+
+    .. code-block:: python
+
+        # main_app.api.interfaces.py
+
+        from gdaps.api import Interface
+        from gdaps.api.interfaces import ITemplatePluginMixin
+
+        @Interface
+        class AnyItem(ITemplatePluginMixin):
+            """Any list item, must contain a <li> element as root."""
+
+or:
+    .. code-block:: python
+
+     @Interface
+        class AnyItem:
+            """Any list item, must contain a <li> element as root."""
+            context: {"name": "John"}
+            template: "<div>Hello {{ name }}!</div>"
+
+This defines the plugin hook your plugins can implement. You have to follow a certain pattern here, or let your interface inherit from ``ITemplatePluginMixin``, which helps your IDE with auto-suggestions. The interface needs to have
+
+.. _template:
+
+template
+    A string that is rendered as Template. For simple & small templates, e.g. one-liners. If this attribute is present, it is used.
+
+.. _template_name:
+
+template_name
+    The usual django-like template name, where to find the template file within the ``templates`` directory, like "my_app/any_item.html"
+    This attribute is used, if no ``template`` attribute is provided.
+
+.. _context:
+
+context
+    a dict that provides the context for template rendering. It updates the global context.
+
+If you want to customize it further, see :class:`gdaps.api.interfaces.ITemplatePluginMixin`
+
+Now, in your other plugins, create the implementation:
+
+  .. code-block:: python
+
+    # in plugin A
+
+    from gdaps.api import Interface
+    from gdaps.api.interfaces import ITemplatePluginMixin
+
+    class SayFooItem(AnyItem):
+        template = "<li>Foo!</li>
+
+
+    # in plugin B
+    ...
+
+    class SayBarItem(AnyItem):
+        template = "<li>Bar!</li>
+
+render_plugin hook
+^^^^^^^^^^^^^^^^^^
+
+Now in your main app's template, render the plugins using the ``render_plugins`` tag, with the interface name as parameter:
+
+  .. code-block:: django
+
+    {% load gdaps %}
+
+    <h1>Plugin sandbox</h1>
+    <ul>
+        {% render_plugins interface="IAnyItem" %}
+    </ul>
+
+That's all. GDAPS finds any plugins implementing this interface and renders them, one after another, in place. In this example, the resulting HTML code would be:
+
+  .. code-block:: html
+
+    <li>Foo</li><li>Bar!</li>
+
+
+As said before, the plugin templates can contain anything you like, not only ``<li>`` elements. You can use it for select options, cards on a dashboard, or whole page contents - it's up to you.
 
 
 Extending Django's URL patterns
@@ -200,37 +290,10 @@ GDAPS also lets your plugin create global, root URLs (not namespaced) by using `
         path("api/foo/", SomeViewSet.as_view(), name="api")
     ]
 
-Beware:
+.. note::
     Plugins are responsible for their URLs and namespaces, and that they don't collide with others.
 
 
-.. _Routers:
-
-DRF API Routers
----------------
-
-DRF offers great router classes, but implementations always assume that your main urls.py knows about all of your apps. GDAPS lets you define one `SimpleRouter` for each of your apps, and automatically collects them into one global `DefaultRouter`. 
-
-In your global `urls.py` add:
-
-.. code-block:: python
-
-    router = PluginManager.router()
-    urlpatterns = [
-        # ...
-        path("api/", include(router.urls)),
-    ]
-
-In your apps' urls.py, similar to urlpatterns, create a `router` variable:
-
-.. code-block:: python
-
-    from rest_framework.routers import SimpleRouter
-
-    router = SimpleRouter()
-    router.register(r"app", AppListViewSet)
-
-...where AppListViewSet is your DRF ViewSet. That's all, GDAPS takes care of the merging.
 
 .. _Settings:
 
@@ -314,12 +377,12 @@ If you want to disable the built-in admin site for GDAPS, or provide a custom GD
     }
 
 
-.. _usage-frontend-support:
+.. _usage-frontend-plugins:
 
 Frontend plugins
 ^^^^^^^^^^^^^^^^
 
-The GDAPS frontend module can be extended via plugins, each providing a pluggable frontend for your Django application. See
+The GDAPS frontend module can be extended via plugins, each providing a pluggable frontend for your Django application. See :ref:`templates`.
 
 Signals
 ^^^^^^^
