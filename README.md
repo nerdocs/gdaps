@@ -34,5 +34,5 @@ I was majorly influenced by other plugin systems when writing this code, big tha
 
 ## License
 
-GDAPS is licensed under the **GNU Public License v3.0 or later**, see [License](LICENSE.md).
+GDAPS is licensed under the **BSD License**, see [License](LICENSE.md).
 
