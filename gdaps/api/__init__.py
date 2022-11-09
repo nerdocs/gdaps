@@ -269,7 +269,7 @@ class InterfaceRegistry:
     def get(cls, item: str) -> typing.Iterable:
         for interface in cls._interfaces:
             if interface.__name__ == item:
-                return iter(interface)
+                return interface
         raise InterfaceNotFound(
             f"'{item}' was not found. Did you register it with the '@Interface' "
             f"decorator?"
