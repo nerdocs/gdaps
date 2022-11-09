@@ -231,14 +231,12 @@ def test_interface_with_class_as_argument():
             pass
 
 
-def test_No_I_Interface(caplog):
-    caplog.set_level(logging.WARNING)
+def test_No_I_Interface():
+    with pytest.warns(UserWarning, match="Interface names should start with a capital"):
 
-    @Interface
-    class MyInterfaceStartingWithoutI:
-        pass
-
-    assert "Interface names should start with a capital 'I'." in caplog.text
+        @Interface
+        class MyInterfaceStartingWithoutI:
+            pass
 
 
 def test_Interface_repr():
