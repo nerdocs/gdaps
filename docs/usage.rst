@@ -131,27 +131,39 @@ plugin or in another plugin) by subclassing the interface:
 
 .. code-block:: python
 
-    from myproject.plugins.fooplugin.api.interfaces import IFooInterface
-
-    class OtherPluginClass(IFooInterface):
-
-        def do_something(self):
-            print('I did something!')
-
-
+    @Interface
+    class IModifyPersonAfterCreate
+        """Modify persons after creating them in a view"""
+        def modify(self, person: Person):
+            """modify the person"""
 
 You can straight-forwardly use implementations that are bound to an interface by iterating over that interface,
-anywhere in your code.
+anywhere in your code - here in the CreateView of the main app:
 
 .. code-block:: python
 
-    from myproject.plugins.fooplugin.api.interfaces import IFooInterface
+    from django.views.generic import CreateView
+    from myproject.plugins.fooplugin.api.interfaces import IModifyPersonAfterCreate
 
-    class MyPlugin:
+    class CreatePersonView(CreateView):
+        ...
 
-        def foo_method(self):
-            for plugin in IFooInterface:
-                print plugin.do_domething()
+        def form_valid(self, form):
+            for plugin in IModifyPersonAfterCreate:
+                plugin.modify(form.instance)
+
+After defining an interface, any plugin found by GDAPS can implement this interface, let's say we want to capitalize the first name of the person:
+
+.. code-block:: python
+
+    from myproject.plugins.fooplugin.api.interfaces import IModifyPersonAfterCreate
+
+    class PersonFirstnameCapitalizer(IModifyPersonAfterCreate):
+        weight = 10
+
+        def modify(self, person):
+            person.first_name = person.first_name.capitalize()
+
 
 Depending on the `__service__ <#service>`__ Meta flag, iterating over an Interface
 returns either a **class** (``__service__ = False``) or an **instance** (``__service__ = True``), which is the default.
@@ -210,15 +222,15 @@ Now, in your other plugins, create the implementation:
 
     # in plugin A
 
-    from gdaps.api import Interface
-    from gdaps.api.interfaces import ITemplatePluginMixin
+    from main_app.api.interfaces import AnyItem
 
     class SayFooItem(AnyItem):
         template = "<li>Foo!</li>
 
 
     # in plugin B
-    ...
+
+    from main_app.api.interfaces import AnyItem
 
     class SayBarItem(AnyItem):
         template = "<li>Bar!</li>
@@ -234,7 +246,7 @@ Now in your main app's template, render the plugins using the ``render_plugins``
 
     <h1>Plugin sandbox</h1>
     <ul>
-        {% render_plugins interface="IAnyItem" %}
+        {% render_plugins IAnyItem %}
     </ul>
 
 That's all. GDAPS finds any plugins implementing this interface and renders them, one after another, in place. In this example, the resulting HTML code would be:
