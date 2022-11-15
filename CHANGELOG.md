@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - change license from GPL3 to BSD-3-Clause
 - remove traces of old js frontend support
 - fix iterating over interfaces
+- improve documentation
 
 ## [0.6.5] 2022-10-31
 - improve context handling
