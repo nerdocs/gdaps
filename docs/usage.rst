@@ -94,9 +94,7 @@ Predefined attributes are:
 .. _service:
 
 __service__
-    If ``__service__ = True`` is set (which is the default), then all implementations are
-    instantiated directly at loading time, having a full class instance
-    available. Iterations over Interfaces return **instances**:
+    If ``__service__ = True`` is set (which is the default), implementations are **instantiated when registered**. Iterating over the interface directly returns **instances** of the plugin.
 
     .. code-block:: python
 
@@ -105,10 +103,9 @@ __service__
 
 ..
 
-    If you use ``__service__ = False``, the plugins are not instantiated, and
-    iterations over Instances will return **classes**, not instances.
-    This may be desired for reducing memory footprint, for data classes, or classes that
-    just contain static or class methods.
+    If you use ``__service__ = False``, the plugins are not instantiated at registration, and
+    iterations over instances will return **classes**, not instances.
+    This may be desired for reducing memory footprint, for data classes, or plugin classes that just contain static or class methods.
 
     .. code-block:: python
 
@@ -127,7 +124,7 @@ Implementations
 ---------------
 
 You can then easily implement this interface in any other file (in this
-plugin or in another plugin) by subclassing the interface:
+plugin or in another plugin) by subclassing the interface. Let's imagine a simple interface for letting plugins modify persons after creating them in a view:
 
 .. code-block:: python
 
@@ -174,11 +171,15 @@ returns either a **class** (``__service__ = False``) or an **instance** (``__ser
 Template support
 ----------------
 
-Plugins usually provide not only interfaces for the backend, but also for the frontend. GDAPS supports plugin rendering in Django templates, which have to follow a certain pattern. Define your interface in the providing app, e.g. as usually in ``.api.interfaces``, and let it inherit :class:`gdaps.api.interfaces.ITemplatePluginMixin`. Don't forget to document your interface, so that the implementor knows what to expect.
+Plugins usually provide not only interfaces for the backend, but also for the frontend.
+GDAPS supports plugin rendering in Django templates, which have to follow a certain
+pattern. Define your interface in the providing app, e.g. as usually in
+``.api.interfaces``, and let it inherit :class:`gdaps.api.interfaces.ITemplatePluginMixin`.
+Don't forget to document your interface, so that the implementor knows what to expect.
 
     .. code-block:: python
 
-        # main_app.api.interfaces.py
+        # main_app/api/interfaces.py
 
         from gdaps.api import Interface
         from gdaps.api.interfaces import ITemplatePluginMixin
@@ -187,17 +188,12 @@ Plugins usually provide not only interfaces for the backend, but also for the fr
         class AnyItem(ITemplatePluginMixin):
             """Any list item, must contain a <li> element as root."""
 
-or:
-    .. code-block:: python
+This defines the plugin hook your plugins can implement.
+You have to follow a certain pattern here, or let your interface inherit from ``ITemplatePluginMixin``, which helps your IDE with auto-suggestions.
+The mixin defines a few methods and attributes you can make use of:
 
-     @Interface
-        class AnyItem:
-            """Any list item, must contain a <li> element as root."""
-            context: {"name": "John"}
-            template: "<div>Hello {{ name }}!</div>"
-
-This defines the plugin hook your plugins can implement. You have to follow a certain pattern here, or let your interface inherit from ``ITemplatePluginMixin``, which helps your IDE with auto-suggestions. The interface needs to have
-
+ITemplatePluginMixin
+^^^^^^^^^^^^^^^^^^^^
 .. _template:
 
 template
@@ -225,7 +221,7 @@ Now, in your other plugins, create the implementation:
     from main_app.api.interfaces import AnyItem
 
     class SayFooItem(AnyItem):
-        template = "<li>Foo!</li>
+        template = "<li>Foo!</li>"
 
 
     # in plugin B
@@ -233,7 +229,7 @@ Now, in your other plugins, create the implementation:
     from main_app.api.interfaces import AnyItem
 
     class SayBarItem(AnyItem):
-        template = "<li>Bar!</li>
+        template = "<li>Bar!</li>"
 
 render_plugin hook
 ^^^^^^^^^^^^^^^^^^
