@@ -26,7 +26,7 @@ class PluginMeta:
                 verbose_name = _('Foo Plugin')
                 author = 'Me Personally'
                 description = _('A foo plugin')
-                visible = True
+                hidden = false
                 version = '1.0.0'
                 compatibility = "myproject.core>=2.3.0"
 
@@ -54,13 +54,7 @@ class PluginMeta:
     #: This can be used in your application to group plugins.
     category = "GDAPS"
 
-    #: A boolean value whether the plugin should be visible, or hidden.
-    #:
-    #:     .. deprecated:: 0.4.2
-    #:         Use `hidden` instead.
-    visible = True
-
-    #:A boolean value whether the plugin should be hidden, or visible. False by default.
+    #:A boolean value whether the plugin should be hidden. False by default.
     hidden = False
 
     #: A string containing one or more other plugins that this plugin is known being compatible with, e.g.
@@ -259,7 +253,7 @@ class InterfaceRegistry:
     :class:`gdaps.templatetags.gdaps`.
     """
 
-    _interfaces = []
+    _interfaces:list[Interface] = []
 
     @classmethod
     def append(cls, interface) -> None:
