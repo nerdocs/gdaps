@@ -1,5 +1,3 @@
-import os
-
 import django
 from pathlib import Path
 
