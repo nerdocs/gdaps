@@ -11,6 +11,11 @@ The reason you want to use GDAPS is: **you want to create an application that sh
 * Apps can define ``Interfaces``, that other GDAPS apps then can implement
 * Apps can provide template hooks that can be filled with plugins' content
 
+
+## Limitations
+
+* GDAPS interfaces cannot inherit classes that import models (like `PermissionRequiredMixin`), as the declaration is too early in the Django setup process, and apps aren't loaded at that time.
+
 ## Contribute
 
 You can support me in various ways.
