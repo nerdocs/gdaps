@@ -27,11 +27,13 @@ class ITemplatePluginMixin:
     ```
     in your template anywhere, and all of your implementations are rendered,
     one after each other, in a line. Each plugin can come from another app.
+    You can change the order of the rendering using the `weight` attribute.
     """
 
     template: str = ""
     template_name: str = ""
     context: dict = {}
+    weight = 0
 
     def get_plugin_context(self, context: Context) -> Context:
         """Override this method to add custom context to the plugin.
