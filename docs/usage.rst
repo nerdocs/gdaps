@@ -118,6 +118,30 @@ __service__
             p = plugin()
             p.do_something()
 
+Interfaces can not be inherited to create other interfaces. If you inherit from an interface, you create an :ref:`Implementation <Implementations>`.
+
+If you want to create some similar interfaces, use Mixins:
+
+.. code-block:: python
+
+    class IQuackWalkMixin:
+        def do_something(self):
+            pass
+
+        def walk(self):
+            pass
+
+    @Interface
+    class IDuck(IQuackWalkMixin):
+        name = "Duck"
+
+    @Interface
+    class IGoose(IQuackWalkMixin)
+        name = "Goose"
+
+This way you can create interfaces that inherit from one or more mixins.
+
+
 .. _Implementations:
 
 Implementations
