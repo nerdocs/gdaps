@@ -1,3 +1,4 @@
+from crispy_forms.layout import Layout
 from django.http import HttpRequest
 from django.template.context import RenderContext, Context
 
@@ -50,3 +51,58 @@ class ITemplatePluginMixin:
         """
         context.update(self.context)
         return context
+
+
+class IFormExtensionMixin:
+    """A mixin to create interfaces from, to extend Django forms."""
+
+    field_names = []
+
+    def alter_fields(self, fields: dict):
+        """plugin hook for altering form fields.
+
+        Attributes:
+            fields: the form fields to alter. Can be changed in the method.
+        """
+
+    def alter_layout(self, layout: Layout):
+        """plugin hook for altering a crispy form Layout() object.
+
+        Call this method from your Form's  `__init__()` method.
+        Attributes:
+            layout: the crispy Layout object of the extended form.
+                Modify to your needs.
+        """
+
+    def pre_save(self, instance, commit: bool):
+        """Plugin hook to be called from a ModelForm's save() method before saving the instance."""
+
+    def post_save(self, instance, commit: bool):
+        """Plugin hook to be called from a ModelForm's save() method after saving the instance."""
+
+    def clean(self, cleaned_data):
+        """Plugin hook to be called from within the extended Form's `clean()` method.
+
+        Attributes:
+            cleaned_data: the cleaned_data of the form's `clean()` method. Can be modified further.
+        """
+
+
+class IViewExtensionMixin:
+    """A mixin to create Interfaces from, which extend Django views."""
+
+    def alter_context_data(self, **kwargs) -> dict:
+        """hook to alter context data of a view."""
+        return {}
+
+    def alter_response(self, request, response, *args, **kwargs) -> None:
+        """hook to alter a response during a post/get/delete etc. request.
+
+        Attributes:
+            request: the current request
+            response: the response, as the post method created it so far.
+                Feel free to modify it.
+        """
+
+    def form_valid(self, form, response) -> None:
+        """hook that should be called by form_valid() to add plugin functionality."""
