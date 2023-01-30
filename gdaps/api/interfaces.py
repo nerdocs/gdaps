@@ -1,6 +1,4 @@
-from crispy_forms.layout import Layout
-from django.http import HttpRequest
-from django.template.context import RenderContext, Context
+from django.template.context import Context
 
 
 class InterfaceNotFound(Exception):
@@ -55,6 +53,9 @@ class ITemplatePluginMixin:
 
 class IFormExtensionMixin:
     """A mixin to create interfaces from, to extend Django forms."""
+    class Media:
+        js = ()
+        css = {}
 
     field_names = []
 
@@ -65,22 +66,22 @@ class IFormExtensionMixin:
             fields: the form fields to alter. Can be changed in the method.
         """
 
-    def alter_layout(self, layout: Layout):
+    def alter_layout(self, layout):
         """plugin hook for altering a crispy form Layout() object.
 
         Call this method from your Form's  `__init__()` method.
         Attributes:
             layout: the crispy Layout object of the extended form.
-                Modify to your needs.
+                Modify it to your needs in this method.
         """
 
-    def pre_save(self, instance, commit: bool):
+    def pre_save(self, instance, commit: bool) -> None:
         """Plugin hook to be called from a ModelForm's save() method before saving the instance."""
 
-    def post_save(self, instance, commit: bool):
+    def post_save(self, instance, commit: bool) -> None:
         """Plugin hook to be called from a ModelForm's save() method after saving the instance."""
 
-    def clean(self, cleaned_data):
+    def clean(self, cleaned_data) -> dict:
         """Plugin hook to be called from within the extended Form's `clean()` method.
 
         Attributes:
@@ -92,11 +93,16 @@ class IViewExtensionMixin:
     """A mixin to create Interfaces from, which extend Django views."""
 
     def alter_context_data(self, **kwargs) -> dict:
-        """hook to alter context data of a view."""
+        """hook to alter context data of a view.
+
+        Call this hook from get_context_data().
+        """
         return {}
 
     def alter_response(self, request, response, *args, **kwargs) -> None:
         """hook to alter a response during a post/get/delete etc. request.
+
+        Call this hook from get/post/delete().
 
         Attributes:
             request: the current request
