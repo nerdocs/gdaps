@@ -2,6 +2,7 @@ import os
 
 import logging
 import importlib
+import warnings
 
 from django.apps import apps
 from django.conf import settings
@@ -93,6 +94,11 @@ class PluginManager:
         :returns: A list of dotted app_names, which can be appended to
             INSTALLED_APPS.
         """
+
+        warnings.warn(
+            "The find_plugins() method is deprecated. Use alter_installed_apps() instead.",
+            DeprecationWarning,
+        )
         if not group:
             raise PluginError(
                 "You have to specify an entry points group "
@@ -112,6 +118,48 @@ class PluginManager:
             logger.info("Found plugin '{}'.".format(appname))
 
         return installed_plugin_apps
+
+    @classmethod
+    def alter_installed_apps(cls, installed_apps: list[str], group: str) -> list[str]:
+        """Lets plugins update INSTALLED_APPS and add their own apps to it, in arbitrary order.
+
+        Call this method directly after your settings.INSTALLED_APPS declaration.
+        """
+        if not group:
+            raise PluginError(
+                "You have to specify an entry points group "
+                "where GDAPS can look for plugins."
+            )
+
+        cls.group = group
+
+        for entry_point in iter_entry_points(group=group, name=None):
+            appname = entry_point.module_name
+            if entry_point.attrs:
+                # FIXME: adding an AppConfig does not work yet
+                module = importlib.import_module(appname)
+
+                # if there is a function, call it
+                if hasattr(module, "alter_installed_apps") and callable(
+                    module.alter_installed_apps
+                ):
+                    module.alter_installed_apps(installed_apps)
+
+                # if there is only a variable, append it
+                elif hasattr(module, "INSTALLED_APPS"):
+                    installed_apps += module.INSTALLED_APPS
+                    appname += "." + ".".join(entry_point.attrs)
+                    installed_apps.append(appname)
+                    logger.info(
+                        f"Found plugin '{appname}': {', '.join([app for app in module.INSTALLED_APPS])}"
+                    )
+
+                # legacy: if there is nothing, append the module name.
+                else:
+                    appname += "." + ".".join(entry_point.attrs)
+                    if not appname in installed_apps:
+                        installed_apps.append(appname)
+                    logger.info(f"Found plugin '{appname}'.")
 
     @staticmethod
     def plugins(skip_disabled: bool = False) -> List[PluginConfig]:
