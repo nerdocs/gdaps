@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.2] - 2023-03-26
+- let clean() form hooks add form errors
+
+## [0.8.1] - 2023-03-07
+- maintainance release
+
+## [0.8.0] - 2023-03-07
+- let plugins alter INSTALLED_APPS, instead of just appending to them
+- 
 ## [0.7.3] - 2023-01-30
 - add experimental form and view extension hooks
 

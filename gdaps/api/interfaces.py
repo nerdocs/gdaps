@@ -51,8 +51,11 @@ class ITemplatePluginMixin:
         return context
 
 
+# These hooks are highly experimental and likely to change in the future.
+# don't take them as stable API.
 class IFormExtensionMixin:
     """A mixin to create interfaces from, to extend Django forms."""
+
     class Media:
         js = ()
         css = {}
@@ -81,11 +84,27 @@ class IFormExtensionMixin:
     def post_save(self, instance, commit: bool) -> None:
         """Plugin hook to be called from a ModelForm's save() method after saving the instance."""
 
-    def clean(self, cleaned_data) -> dict:
+    def clean(self, host_form) -> dict:
         """Plugin hook to be called from within the extended Form's `clean()` method.
 
+        Call this method and return its result at the end of your form's clean() method.
+        '''python
+        for plugin in MyFormExtension:
+            cleaned_data = plugin.clean(self)
+        return cleaned_data
+        ```
+        You can then add some errors to the form via
+        ```python
+        form.add_error(field_name, ValidationError("Error message", code="invalid"))
+        ```
+        and the host form will display the error at the specified field.
+
         Attributes:
-            cleaned_data: the cleaned_data of the form's `clean()` method. Can be modified further.
+            form: the main form where this plugin hooks into.
+                the cleaned_data of the form can be obtained via form.cleaned_data.
+
+        Return:
+            the (possibly modified) cleaned_data of the plugin form.
         """
 
 
