@@ -200,16 +200,16 @@ pattern. Define your interface in the providing app, e.g. as usually in
 ``.api.interfaces``, and let it inherit :class:`gdaps.api.interfaces.ITemplatePluginMixin`.
 Don't forget to document your interface, so that the implementor knows what to expect.
 
-    .. code-block:: python
+.. code-block:: python
 
-        # main_app/api/interfaces.py
+    # main_app/api/interfaces.py
 
-        from gdaps.api import Interface
-        from gdaps.api.interfaces import ITemplatePluginMixin
+    from gdaps.api import Interface
+    from gdaps.api.interfaces import ITemplatePluginMixin
 
-        @Interface
-        class AnyItem(ITemplatePluginMixin):
-            """Any list item, must contain a <li> element as root."""
+    @Interface
+    class AnyItem(ITemplatePluginMixin):
+        """Any list item, must contain a <li> element as root."""
 
 This defines the plugin hook your plugins can implement.
 You have to follow a certain pattern here, or let your interface inherit from ``ITemplatePluginMixin``, which helps your IDE with auto-suggestions.
@@ -237,7 +237,7 @@ If you want to customize it further, see :class:`gdaps.api.interfaces.ITemplateP
 
 Now, in your other plugins, create the implementation:
 
-  .. code-block:: python
+.. code-block:: python
 
     # in plugin A
 
@@ -259,7 +259,7 @@ render_plugin hook
 
 Now in your main app's template, render the plugins using the ``render_plugins`` tag, with the interface name as parameter:
 
-  .. code-block:: django
+.. code-block:: django
 
     {% load gdaps %}
 
@@ -270,7 +270,7 @@ Now in your main app's template, render the plugins using the ``render_plugins``
 
 That's all. GDAPS finds any plugins implementing this interface and renders them, one after another, in place. In this example, the resulting HTML code would be:
 
-  .. code-block:: html
+.. code-block:: html
 
     <li>Foo</li><li>Bar!</li>
 
@@ -281,19 +281,21 @@ As said before, the plugin templates can contain anything you like, not only ``<
 Extending Django's URL patterns
 -------------------------------
 
-To let your plugin define some URLs that are automatically detected by your Django application, you
-have to add a code fragment to your global urls.py file:
+App URLs
+^^^^^^^^
+
+App URLs are automatically detected by GDAPS/Django and put into your app's namespace. First, you have to add a code fragment to your global urls.py file:
 
 .. code-block:: python
 
     from gdaps.pluginmanager import PluginManager
     urlpatterns = PluginManager.urlpatterns() + [
-        # add your fixed, non-plugin paths here.
+        # add your usual, fixed, non-plugin paths here.
     ]
 
 
 GDAPS then loads and imports all available plugins' *urls.py*  files,
-collects their ``urlpatterns`` variables and includes them into merges them into the global urlpattern, using the ``app_name`` namespace defined in the plugin's urls.py:
+collects their ``urlpatterns`` variables and merges them into your application's global urlpattern, using your plugin's ``app_name`` as namespace:
 
 .. code-block:: python
 
@@ -301,9 +303,9 @@ collects their ``urlpatterns`` variables and includes them into merges them into
     from django.views.generic import TemplateView
     # fooplugin/urls.py
 
-    app_name = "fooplugin"
+    app_name = "foo"
 
-    # This will be merged into the "fooplugin/" namespace
+    # This will be included under the "foo/" namespace
     urlpatterns = [
         path("", TemplateView("foo/index.html").as_view(), name="index"),
         path("detail/", MyUrlView.as_view(), name="detail"),
@@ -312,20 +314,67 @@ collects their ``urlpatterns`` variables and includes them into merges them into
     ]
 
 
-GDAPS also lets your plugin create global, root URLs (not namespaced) by using ``root_urlpatterns``. This is because some plugins need to create global (e.g. API) URLS for frameworks like DRF, etc.
+Global URLs
+^^^^^^^^^^^
+
+Sometimes, plugins need to provide top level URLs like `/about`
+GDAPS also lets your plugin create those global, not namespaced URLs easily by using the ``root_urlpatterns`` attribute in your plugin's urls.py.
 
 .. code-block:: python
 
-    # This will be merged into the global urlpattern
+    app_name = "about"
+
+    # This will be merged into the global "/" urlpattern
     root_urlpatterns = [
-        path("api/foo/", SomeViewSet.as_view(), name="api")
+        path("about/", SomeViewSet.as_view(), name="api")
     ]
 
+    # and the ones under "/about/..."
+    urlpatterns =  [...]
+
 .. note::
-    Plugins are responsible for their URLs and namespaces, and that they don't collide with others.
+    Plugins are self-responsible for their URLs and namespaces, and that they don't collide with others.
+
+URL hooks
+^^^^^^^^^
+
+A third option which is a common pattern is that a plugin provides a "hook" under which *other* plugins can create sub-URLs. This is needed when you e.g. create an API, or a dashboard, or administration sites that should be pluggable.
+This is easy too with GDAPS. In `your_app/api/interfaces`, create a plugin interface:
+
+.. code-block:: python
+
+    @Interface
+    class IDashboardURL:
+        urlpatterns = []
+
+This interface offers a urlpattern that is included dynamically into the dashboard.
+
+In your `global urls.py` file, you can include the interface as `dashboard/`:
+
+.. code-block:: python
+
+    urlpatterns = [
+        ...
+    ]
+    for plugin in IDashboardURL:
+        urlpatterns += plugin.urlpattern
 
 
+Add an IDashBoardURL implementation to your plugin's urls.py, and its
+urlpatterns will show up in the dashboard automatically:
 
+.. code-block:: python
+
+    # in myplugin
+    from your_app.api.interfaces import IDashboardURL
+    from . import views
+
+    class MyPluginDashboardURL(IDashboardURL):  # class name doesn't matter.
+        urlpatterns = [
+            path("about/", views.DashboardIndexView.as_view(), name="index/")
+        ]
+
+All patterns that are listed here are merged into the global
 .. _Settings:
 
 Per-plugin Settings
