@@ -55,10 +55,9 @@ aware of that plugin too:
 
 This installs the plugin as python module into the site-packages and
 makes it discoverable using setuptools. From this moment on it should be
-already registered and loaded after a Django server restart. Of course
-this also works when plugins are installed from PyPi, they don't have to
-be in the project's ``plugins`` folder. You can conveniently start
-developing plugins in there, and later move them to the PyPi repository.
+already registered and loaded after a Django server restart.
+
+Of course this also works when plugins are installed from PyPi or from other directories, they don't have to be in the project's ``plugins`` folder. You can conveniently start developing plugins in there, and later move them into their own repository.
 
 
 The plugin AppConfig
@@ -72,7 +71,7 @@ Interfaces
 ----------
 
 Plugins can define interfaces, which can then be implemented by other
-plugins. The cookiecutter template contains a ``<app_name>/api/interfaces.py`` file automatically.
+plugins. The cookiecutter template contains an ``<app_name>/api/interfaces.py`` file automatically.
 It's not obligatory to put all Interface definitions in ``api.interfaces``, but it is a recommended coding style for GDAPS plugins:
 
 .. code-block:: python
@@ -420,4 +419,4 @@ If you are using Django signals in your plugin, we recommend to put them into a 
             from . import signals  # NOQA
 
 .. seealso::
-    Don't overuse the ``ready`` method. Have a look at the `Django documentation of ready() <https://docs.djangoproject.com/en/2.2/ref/applications/#django.apps.AppConfig.ready>`_.
+    Don't overuse the ``ready`` method. Have a look at the `Django documentation of ready() <https://docs.djangoproject.com/en/stable/ref/applications/#django.apps.AppConfig.ready>`_.
