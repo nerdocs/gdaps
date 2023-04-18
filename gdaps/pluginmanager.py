@@ -1,8 +1,8 @@
-import os
-
-import logging
 import importlib
+import logging
+import os
 import warnings
+from typing import List, Union
 
 from django.apps import apps
 from django.conf import settings
@@ -10,7 +10,6 @@ from django.core.exceptions import ImproperlyConfigured
 from django.db.models import QuerySet
 from django.urls import include, path
 from pkg_resources import iter_entry_points
-from typing import List, Union
 
 from gdaps.api import PluginConfig
 from gdaps.exceptions import PluginError
@@ -120,7 +119,7 @@ class PluginManager:
         return installed_plugin_apps
 
     @classmethod
-    def alter_installed_apps(cls, installed_apps: list[str], group: str) -> list[str]:
+    def alter_installed_apps(cls, installed_apps: list[str], group: str) -> None:
         """Lets plugins update INSTALLED_APPS and add their own apps to it, in arbitrary order.
 
         Call this method directly after your settings.INSTALLED_APPS declaration.
