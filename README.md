@@ -16,6 +16,7 @@ The reason you want to use GDAPS is: **you want to create an application that sh
 
 * GDAPS interfaces cannot inherit classes that import models (like `PermissionRequiredMixin`), as the declaration is too early in the Django setup process, and apps aren't loaded at that time.
 
+
 ## Contribute
 
 You can support me in various ways.
@@ -23,8 +24,7 @@ You can support me in various ways.
 * Test the code and write bug reports.
 * Write code
 * Suggest ideas (as bug report)
-* Support this work financially. Feel free to send me a few bucks vie Ethereum at **0xf29f45a3632a1721b9ea3795808337eba06e1814**:
-![Ethereum QR-code](docs/0xf29f45a3632a1721b9ea3795808337eba06e1814.jpeg)
+
 
 ## Credits
 
