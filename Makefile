@@ -1,6 +1,3 @@
-all: init locale staticfiles
-MANAGE:="src/manage.py"
-
 test:
 	pytest
 
@@ -9,6 +6,9 @@ coverage:
 
 livedocs:
 	cd docs && make livehtml
+
+build:
+	flit build
 
 publish:
 	flit publish
