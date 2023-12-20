@@ -42,8 +42,12 @@ class GdapsConfig(PluginConfig):
 
                     sys.exit(1)
 
-        if not settings.PROJECT_NAME:
-            raise ImproperlyConfigured("GDAPS needs a PROJECT_NAME settings variable.")
+        try:
+            settings.PROJECT_NAME
+        except AttributeError:
+            raise ImproperlyConfigured(
+                "Please define a PROJECT_NAME in your settings.py"
+            )
 
         # load all generic gdaps.plugins - they must be implementations of GDAPS Interfaces
         logger.info("Loading gdaps plugins...")

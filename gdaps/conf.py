@@ -15,11 +15,10 @@ NAMESPACE = "GDAPS"
 DEFAULTS = {
     # enable the automatically configured admin for all models
     "ADMIN": True,
-    # the project's name. Mostly, it's the first part of ROOT_URLPATH, but it can differ.
-    # It is used for template variables and file names in plugins. Must be a valid identifier.
-    "PROJECT_TITLE": " ".join(
-        [s.capitalize() for s in settings.PROJECT_NAME.split("_")]
-    ),
+    # the project's title. If not present, create it from settings.PROJECT_NAME.
+    # "PROJECT_TITLE": " ".join(
+    #     [s.capitalize() for s in settings.PROJECT_NAME.split("_")]
+    # ),
 }
 
 # List of settings that may be in string import notation.
@@ -81,7 +80,6 @@ class PluginSettings:
         import_strings=None,
         removed_settings=None,
     ):
-
         if user_settings:
             self._user_settings = user_settings
         self.defaults = defaults or DEFAULTS
