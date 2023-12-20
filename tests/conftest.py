@@ -16,6 +16,7 @@ def pytest_configure(config):
         INSTALLED_APPS=["gdaps", "tests.plugins.plugin1"],
         PLUGIN1={"OVERRIDE": 20},
         PROJECT_NAME="foo_bar",
+        PROJECT_TITLE="Foo Bar",
         GDAPS={"FRONTEND_ENGINE": "unknown"},
         TEMPLATES=[
             {

@@ -78,12 +78,9 @@ def test_gdaps_namespaced_integrated_setting():
     gdaps_settings = PluginSettings(
         namespace="GDAPS",
     )
-    assert gdaps_settings.ADMIN == True
+    assert gdaps_settings.ADMIN is True
 
 
-def test_gdaps_PROJECT_TITLE():
-    gdaps_settings = PluginSettings(
-        namespace="GDAPS",
-    )
+def test_PROJECT_TITLE():
     assert settings.PROJECT_NAME == "foo_bar"
-    assert gdaps_settings.PROJECT_TITLE == "Foo Bar"
+    assert settings.PROJECT_TITLE == "Foo Bar"
