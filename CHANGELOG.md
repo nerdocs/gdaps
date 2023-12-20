@@ -2,12 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.8.4]
+### Changed
+- make settings.PROJECT_TITLE obligatory in projects
+- support markdown in documentation
+- cleanup
 
 ## [0.8.3] 2023-04-18
 - improve docs regarding URLs
 - typos
-- 
+
 ## [0.8.2] - 2023-03-26
 - let clean() form hooks add form errors
 
