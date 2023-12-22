@@ -19,8 +19,8 @@ PROJECT_NAME = "myproject"
 
 This is a (machine) name for your project. Django itself does not provide such a name. It will be used in various places. Must be a valid python identifier.
 
-**Note:**
-`PROJECT_NAME` is roughly what Django means with `ROOT_URLCONF[0]`, but GDAPS requires it to be set explicitly.
+!!! note
+    `PROJECT_NAME` is roughly what Django means with `ROOT_URLCONF[0]`, but GDAPS requires it to be set explicitly.
 
 Now add "gdaps" to the `INSTALLED_APPS` section, and add a special line below it:
 
