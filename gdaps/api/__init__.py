@@ -104,7 +104,6 @@ class InterfaceMeta(type):
     """
 
     def __init__(mcs, name, bases, dct) -> None:
-
         if not hasattr(mcs, "_implementations"):
             # This branch only executes when processing the interface itself.
             # So, since this is a new plugin type, not an implementation, this
@@ -140,16 +139,20 @@ class InterfaceMeta(type):
     def __iter__(mcs) -> typing.Iterable:
         """Returns an object with all enabled plugins, where you can iterate over."""
 
-        def by_weight(element):
-            return getattr(element, "weight", 0)
+        def get_sort_attr(element):
+            sort_attr = getattr(mcs, "__sort_attribute__", "weight")
+            return getattr(element, sort_attr, 0)
 
         # return only enabled plugins
         plugin_list = [
             impl for impl in mcs._implementations if getattr(impl, "enabled", True)
         ]
-        # if weight attribute is available, sort list by weight
-        plugin_list.sort(key=by_weight)
+        # if __sort_attribute__ attribute is available, sort list by given attribute
+        # else use "weight" as default
+
+        plugin_list.sort(key=get_sort_attr)
         return iter(plugin_list)
+        # return iter(sorted(plugin_list, key=get_sort_attr))
 
     def all_plugins(mcs) -> typing.Iterable:
         """Returns all plugins, even if they are not enabled."""
@@ -253,7 +256,7 @@ class InterfaceRegistry:
     :class:`gdaps.templatetags.gdaps`.
     """
 
-    _interfaces:list[Interface] = []
+    _interfaces: list[Interface] = []
 
     @classmethod
     def append(cls, interface) -> None:
