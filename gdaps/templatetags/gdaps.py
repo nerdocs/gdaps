@@ -12,7 +12,18 @@ register = template.Library()
 
 @register.tag(name="render_plugins")
 def do_render_plugins(parser, token):
-    """A template tag that renders all plugins that implement the given interface."""
+    """A template tag that renders all plugins that implement the given interface.
+
+    Args:
+        parser (Parser): The template parser.
+        token (Token): The tag token.
+
+    Returns:
+        PluginNode: The node that does the rendering.
+
+    Raises:
+        TemplateSyntaxError: If the tag is no valid identifier.
+    """
     try:
         tag_name, interface_name = token.split_contents()
     except ValueError:
@@ -31,6 +42,13 @@ def do_render_plugins(parser, token):
 
 
 class PluginNode(template.Node):
+    """
+    A node that renders all plugins that implement a given interface.
+
+    Args:
+        interface (Interface): The interface to render.
+    """
+
     def __init__(self, interface: Interface):
         self.interface = interface
 
