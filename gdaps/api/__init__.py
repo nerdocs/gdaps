@@ -17,16 +17,16 @@ class PluginMeta:
     .. code-block:: python
 
         from django.utils.translation import gettext_lazy as _
-        from django.apps import AppConfig
+        from gdaps.api import PluginConfig
 
-        class FooPluginConfig(AppConfig):
+        class FooPluginConfig(PluginConfig):
 
             class PluginMeta:
                 # the plugin machine "name" is taken from the Appconfig, so no name here
                 verbose_name = _('Foo Plugin')
                 author = 'Me Personally'
                 description = _('A foo plugin')
-                hidden = false
+                hidden = False
                 version = '1.0.0'
                 compatibility = "myproject.core>=2.3.0"
 
