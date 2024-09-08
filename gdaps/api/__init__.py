@@ -154,6 +154,12 @@ class InterfaceMeta(type):
         return iter(plugin_list)
         # return iter(sorted(plugin_list, key=get_sort_attr))
 
+    def __lt__(self, other):
+        """Allows plugins to be sorted by their weight attribute."""
+        return getattr(self, "__sort_attribute__", "weight") < getattr(
+            other, "__sort_attribute__", "weight"
+        )
+
     def all_plugins(mcs) -> typing.Iterable:
         """Returns all plugins, even if they are not enabled."""
         warnings.warn(
