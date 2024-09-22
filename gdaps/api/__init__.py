@@ -125,7 +125,7 @@ class InterfaceMeta(type):
     http://martyalchin.com/2008/jan/10/simple-plugin-framework/
     """
 
-    def __init__(mcs, name, bases, dct) -> None:
+    def __init__(mcs, name, bases, dct) -> None:  # noqa
         if not hasattr(mcs, "_implementations"):
             # This branch only executes when processing the interface itself.
             # So, since this is a new plugin type, not an implementation, this
