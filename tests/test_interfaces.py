@@ -1,4 +1,3 @@
-import logging
 import pytest
 
 from gdaps.api import Interface
