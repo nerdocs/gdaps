@@ -99,16 +99,22 @@ def _get_sort_attr(mcs):
     return getattr(mcs, "__sort_attribute__", "weight")
 
 
-def is_enabled(instance_or_cls):
+def is_enabled(plugin_cls_or_instance):
     """Helper class to determine if a plugin is enabled or not.
 
     Returns True if plugin is enabled, False otherwise.
     It tries to get the `enabled` attribute, which can be either a boolean or a callable.
     """
-    enabled = getattr(instance_or_cls, "enabled", True)
-    if callable(enabled):
-        enabled = instance_or_cls.enabled()
-    return enabled
+    enabled_method = getattr(plugin_cls_or_instance, "enabled", None)
+    if not enabled_method:
+        return True
+    if not callable(enabled_method):
+        # this is usually an error, as enabled must be a callable.
+        raise TypeError(
+            f"Expected '{plugin_cls_or_instance.__name__}.enabled' to be a callable, got"
+            f" {type(enabled_method).__name__}."
+        )
+    return plugin_cls_or_instance.enabled()
 
 
 class InterfaceMeta(type):
