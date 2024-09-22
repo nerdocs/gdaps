@@ -234,7 +234,8 @@ def Interface(cls) -> typing.Iterable:
     """
     if not type(cls) == type:
         raise TypeError(
-            f"@Interface must decorate a class without a parent, not '{type(cls)}'"
+            f"{cls}: @Interface must decorate a class without a parent, "
+            f"not '{type(cls)}'"
         )
     interface_meta = InterfaceMeta(cls.__name__, cls.__bases__, dict(cls.__dict__))
     return interface_meta
