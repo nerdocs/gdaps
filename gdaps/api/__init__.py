@@ -95,6 +95,10 @@ class PluginConfig(AppConfig):
     PluginMeta: PluginMeta = None
 
 
+def _get_sort_attr(mcs):
+    return getattr(mcs, "__sort_attribute__", "weight")
+
+
 class InterfaceMeta(type):
     """Metaclass of Interfaces and Implementations
 
@@ -139,8 +143,8 @@ class InterfaceMeta(type):
     def __iter__(mcs) -> typing.Iterable:
         """Returns an object with all enabled plugins, where you can iterate over."""
 
-        def get_sort_attr(element):
-            sort_attr = getattr(mcs, "__sort_attribute__", "weight")
+        def _get_sort_attr_value(element):
+            sort_attr = _get_sort_attr(mcs)
             return getattr(element, sort_attr, 0)
 
         # return only enabled plugins
@@ -150,14 +154,14 @@ class InterfaceMeta(type):
         # if __sort_attribute__ attribute is available, sort list by given attribute
         # else use "weight" as default
 
-        plugin_list.sort(key=get_sort_attr)
+        plugin_list.sort(key=_get_sort_attr_value)
         return iter(plugin_list)
         # return iter(sorted(plugin_list, key=get_sort_attr))
 
-    def __lt__(self, other):
+    def __lt__(mcs, other):
         """Allows plugins to be sorted by their weight attribute."""
-        return getattr(self, "__sort_attribute__", "weight") < getattr(
-            other, "__sort_attribute__", "weight"
+        return getattr(mcs, _get_sort_attr(mcs), 0) < getattr(
+            other, _get_sort_attr(other), 0
         )
 
     def all_plugins(mcs) -> typing.Iterable:
