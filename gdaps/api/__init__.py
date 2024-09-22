@@ -99,6 +99,18 @@ def _get_sort_attr(mcs):
     return getattr(mcs, "__sort_attribute__", "weight")
 
 
+def is_enabled(instance):
+    """Helper class to determine if a plugin is enabled or not.
+
+    Returns True if plugin is enabled, False otherwise.
+    It tries to get the `enabled` attribute, which can be either a boolean or a callable.
+    """
+    enabled = getattr(instance, "enabled", True)
+    if callable(enabled):
+        enabled = enabled(instance)
+    return enabled
+
+
 class InterfaceMeta(type):
     """Metaclass of Interfaces and Implementations
 
@@ -148,9 +160,7 @@ class InterfaceMeta(type):
             return getattr(element, sort_attr, 0)
 
         # return only enabled plugins
-        plugin_list = [
-            impl for impl in mcs._implementations if getattr(impl, "enabled", True)
-        ]
+        plugin_list = [impl for impl in mcs._implementations if is_enabled(impl)]
         # if __sort_attribute__ attribute is available, sort list by given attribute
         # else use "weight" as default
 
@@ -167,7 +177,8 @@ class InterfaceMeta(type):
     def all_plugins(mcs) -> typing.Iterable:
         """Returns all plugins, even if they are not enabled."""
         warnings.warn(
-            f"<Interface>.plugins() is deprecated. Please iterate directly over {mcs.__name}.",
+            f"<Interface>.all_plugins() is deprecated. Please iterate directly over"
+            f" {mcs.__name}.",
             DeprecationWarning,
         )
         return mcs._implementations
@@ -183,9 +194,7 @@ class InterfaceMeta(type):
 
     def __len__(mcs) -> int:
         """Return the number of plugins that implement this interface."""
-        return len(
-            [impl for impl in mcs._implementations if getattr(impl, "enabled", True)]
-        )
+        return len([impl for impl in mcs._implementations if is_enabled(impl)])
 
     def __contains__(mcs, cls: type) -> bool:
         """Returns True if there is a plugin implementing this interface."""
