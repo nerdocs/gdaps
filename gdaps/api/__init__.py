@@ -99,15 +99,15 @@ def _get_sort_attr(mcs):
     return getattr(mcs, "__sort_attribute__", "weight")
 
 
-def is_enabled(instance):
+def is_enabled(instance_or_cls):
     """Helper class to determine if a plugin is enabled or not.
 
     Returns True if plugin is enabled, False otherwise.
     It tries to get the `enabled` attribute, which can be either a boolean or a callable.
     """
-    enabled = getattr(instance, "enabled", True)
+    enabled = getattr(instance_or_cls, "enabled", True)
     if callable(enabled):
-        enabled = enabled(instance)
+        enabled = instance_or_cls.enabled()
     return enabled
 
 
