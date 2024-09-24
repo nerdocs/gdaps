@@ -17,7 +17,7 @@ classifiers = [
     "Operating System :: OS Independent",
     "Programming Language :: JavaScript",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.6",
+    "Programming Language :: Python :: 3.11",
     "Topic :: Internet :: WWW/HTTP",
     "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
     "Topic :: Internet :: WWW/HTTP :: WSGI",
@@ -25,7 +25,7 @@ classifiers = [
 dynamic = ["version", "description"]
 dependencies = ["django >=3.2", "nltk >=3.6", "semantic-version >=2.9"]
 keywords = ["django", "plugins"]
-requires-python = ">=3.6"
+requires-python = ">=3.11"
 
 [project.urls]
 Home = "https://gdaps.readthedocs.org"
