@@ -9,7 +9,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import QuerySet
 from django.urls import include, path
-from pkg_resources import iter_entry_points
+import importlib.metadata
 
 from gdaps.api import PluginConfig
 from gdaps.exceptions import PluginError
@@ -54,8 +54,7 @@ logger = logging.getLogger(__name__)
 class PluginManager:
     """A Generic Django Plugin Manager that finds Django app plugins in a
     plugins folder or setuptools entry points and loads them dynamically.
-
-    It provides a couple of methods to interaft with plugins, load submodules of all available plugins
+    It provides a couple of methods to interact with plugins, load submodules of all available plugins
     dynamically, or get a list of enabled plugins.
     Don't instantiate a ``PluginManager`` directly, just use its static and class methods directly.
     """
@@ -82,14 +81,13 @@ class PluginManager:
 
     @classmethod
     def find_plugins(cls, group: str) -> List[str]:
-        """Finds plugins from setuptools entry points.
-
+        """Finds plugins from entry points.
         This function is supposed to be called in settings.py after the
         INSTALLED_APPS variable. Therefore it can not use global variables from
         settings, to prevent circle imports.
 
         :param group: a dotted path where to find plugin apps. This is used as
-            'group' for setuptools' entry points.
+            'group' for entry points.
         :returns: A list of dotted app_names, which can be appended to
             INSTALLED_APPS.
         """
@@ -107,12 +105,11 @@ class PluginManager:
         cls.group = group
 
         installed_plugin_apps = []
-        for entry_point in iter_entry_points(group=group, name=None):
-            appname = entry_point.module_name
-            if entry_point.attrs:
-                # FIXME: adding an AppConfig does not work yet
-                appname += "." + ".".join(entry_point.attrs)
-
+        entry_points = importlib.metadata.entry_points(group=group)
+        for entry_point in entry_points:
+            appname = entry_point.value
+            if entry_point.attr:
+                appname += "." + entry_point.attr
             installed_plugin_apps.append(appname)
             logger.info("Found plugin '{}'.".format(appname))
 
@@ -131,11 +128,10 @@ class PluginManager:
             )
 
         cls.group = group
-
-        for entry_point in iter_entry_points(group=group, name=None):
-            appname = entry_point.module_name
-            if entry_point.attrs:
-                # FIXME: adding an AppConfig does not work yet
+        entry_points = importlib.metadata.entry_points(group=group)
+        for entry_point in entry_points:
+            appname = entry_point.module
+            if entry_point.attr:
                 module = importlib.import_module(appname)
 
                 # if there is a function, call it
@@ -147,7 +143,7 @@ class PluginManager:
                 # if there is only a variable, append it
                 elif hasattr(module, "INSTALLED_APPS"):
                     installed_apps += module.INSTALLED_APPS
-                    appname += "." + ".".join(entry_point.attrs)
+                    appname += "." + entry_point.attr
                     installed_apps.append(appname)
                     logger.info(
                         f"Found plugin '{appname}': {', '.join([app for app in module.INSTALLED_APPS])}"
@@ -155,8 +151,8 @@ class PluginManager:
 
                 # legacy: if there is nothing, append the module name.
                 else:
-                    appname += "." + ".".join(entry_point.attrs)
-                    if not appname in installed_apps:
+                    appname += "." + entry_point.attr
+                    if appname not in installed_apps:
                         installed_apps.append(appname)
                     logger.info(f"Found plugin '{appname}'.")
 
