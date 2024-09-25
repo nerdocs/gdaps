@@ -105,13 +105,13 @@ def is_enabled(plugin_cls_or_instance):
     Returns True if plugin is enabled, False otherwise.
     It tries to get the `enabled` attribute, which can be either a boolean or a callable.
     """
-    enabled_method = getattr(plugin_cls_or_instance, "enabled", None)
-    if not enabled_method:
+    if not hasattr(plugin_cls_or_instance, "enabled"):
         return True
+    enabled_method = getattr(plugin_cls_or_instance, "enabled")
     if not callable(enabled_method):
         # this is usually an error, as enabled must be a callable.
         raise TypeError(
-            f"Expected '{plugin_cls_or_instance.__name__}.enabled' to be a callable, got"
+            f"Expected '{enabled_method}.enabled()' to be a callable, got"
             f" {type(enabled_method).__name__}."
         )
     return plugin_cls_or_instance.enabled()

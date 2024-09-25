@@ -8,7 +8,8 @@ class ITestInterface:
 
 
 class EnabledPlugin(ITestInterface):
-    enabled = True
+    def enabled(self):
+        return True
 
 
 class AutoEnabledPlugin(ITestInterface):
@@ -16,15 +17,16 @@ class AutoEnabledPlugin(ITestInterface):
 
 
 class DisabledPlugin(ITestInterface):
-    enabled = False
+    def enabled(self):
+        return False
 
 
 def test_enabled_implementations():
 
     assert len(ITestInterface) == 2
     for i in ITestInterface:
-        # either plugins have .enabled=True, or (per default) are enabled by
-        # not having this attr.
+        # either plugins have a .enabled() method which returns True, or (per default) are enabled by
+        # not having this method.
         # There may not be any disabled plugin in the list!
         assert not hasattr(i, "enabled") or i.enabled
 
@@ -33,8 +35,6 @@ def test_disabled_implementations():
 
     assert len(ITestInterface) == 3
     for i in ITestInterface.all_plugins():
-        # either plugins have .enabled=True, or (per default) are enabled by
-        # not having this attr.
         # There may not be any disabled plugin in the list!
         assert hasattr(i, "enabled") and not i.enabled
 
@@ -48,7 +48,8 @@ class INoop2:
 
 
 class Baz2(INoop2):
-    enabled = False
+    def enabled(self):
+        return False
 
 
 def test_disabled_implementations():
