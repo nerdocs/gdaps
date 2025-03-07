@@ -11,7 +11,7 @@ plugin_required_directories = [
 
 
 def validate_plugin_directory(file_path):
-    file_path += "/" if file_path[-1] is not "/" else ""
+    file_path += "/" if file_path[-1] != "/" else ""
 
     # check if all required directories exist
     for dir in plugin_required_directories:
@@ -36,5 +36,5 @@ def validate_plugin_directory(file_path):
 def validate_plugin_archive_fileextension(value):
     ext = os.path.splitext(value.name)[1]  # [0] returns path+filename
     valid_extensions = [".zip"]
-    if not ext.lower() in valid_extensions:
+    if ext.lower() not in valid_extensions:
         raise ValidationError("Unsupported file extension.")
