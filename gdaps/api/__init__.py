@@ -214,7 +214,7 @@ class InterfaceMeta(type):
         """Returns a textual representation of the interface/implementation."""
         interface = True
         for base in mcs.__bases__:
-            if type(base) == InterfaceMeta:
+            if type(base) is InterfaceMeta:
                 return (
                     f"<Implementation '{mcs.__name__}' of Interface '{base.__name__}'>"
                 )
@@ -238,7 +238,7 @@ def Interface(cls) -> typing.Iterable:
         You can choose whatever name you want for your interfaces, but we recommend you start the name with a capital "I".
         Read more about interfaces in the :ref:`Interfaces` section.
     """
-    if not type(cls) == type:
+    if type(cls) is not type:
         raise TypeError(
             f"{cls}: @Interface must decorate a class without a parent, "
             f"not '{type(cls)}'"
