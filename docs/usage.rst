@@ -254,7 +254,7 @@ Now, in your other plugins, create the implementation:
     class SayBarItem(AnyItem):
         template = "<li>Bar!</li>"
 
-render_plugin hook
+render_plugins hook
 ^^^^^^^^^^^^^^^^^^
 
 Now in your main app's template, render the plugins using the ``render_plugins`` tag, with the interface name as parameter:
