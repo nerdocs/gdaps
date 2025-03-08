@@ -143,8 +143,8 @@ class InterfaceMeta(type):
             # This must be a plugin implementation, which should be registered.
             # Simply appending it to the list is all that's needed to keep
             # track of it later.
-            service = getattr(mcs, "__service__", True)
-            if service:
+            instanciate = getattr(mcs, "__instantiate_plugins__", True)
+            if instanciate:
                 plugin = mcs()
             else:
                 plugin = mcs
@@ -152,11 +152,6 @@ class InterfaceMeta(type):
             for base in bases:
                 if hasattr(base, "_implementations"):
                     base._implementations.append(plugin)
-                # else:
-                #     raise PluginError(
-                #         "A Plugin can't implement service AND non-service "
-                #         "interfaces at the same time. "
-                #     )
 
     def __iter__(mcs) -> typing.Iterable:
         """Returns an object with all enabled plugins, where you can iterate over."""
@@ -205,7 +200,7 @@ class InterfaceMeta(type):
     def __contains__(mcs, cls: type) -> bool:
         """Returns True if there is a plugin implementing this interface."""
         # TODO: test
-        if getattr(mcs, "__service__", True):
+        if getattr(mcs, "__instantiate_plugins__", True):
             return cls in [type(impl) for impl in mcs._implementations]
         else:
             return cls in mcs._implementations
@@ -243,7 +238,19 @@ def Interface(cls) -> typing.Iterable:
             f"{cls}: @Interface must decorate a class without a parent, "
             f"not '{type(cls)}'"
         )
-    interface_meta = InterfaceMeta(cls.__name__, cls.__bases__, dict(cls.__dict__))
+    if "__service__" in dir(cls):
+        warnings.warn(
+            f"The __service__ attribute in `{cls}` is deprecated and will be removed "
+            f"int the next versions. Use `__instantiate_plugins__` instead. ",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        setattr(cls, "__instantiate_plugins__", cls.__service__)
+    interface_meta = InterfaceMeta(
+        cls.__name__,
+        cls.__bases__,
+        dict(cls.__dict__),
+    )
     return interface_meta
 
 

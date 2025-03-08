@@ -82,7 +82,7 @@ It's not obligatory to put all Interface definitions in ``api.interfaces``, but 
     class ITextRenderer:
         """Documentation of the interface"""
 
-        __service__ = True  # is the default
+        __instantiate_plugins__ = True  # is the default
         text_type = None
 
         def render(self):
@@ -90,10 +90,10 @@ It's not obligatory to put all Interface definitions in ``api.interfaces``, but 
 
 Predefined attributes are:
 
-.. _service:
+.. _instances:
 
-__service__
-    If ``__service__ = True`` is set (which is the default), implementations are **instantiated when registered**. Iterating over the interface directly returns **instances** of the plugin.
+__instantiate_plugins__
+    If ``__instantiate_plugins__ = True`` is set (which is the default), implementations are **instantiated when registered**. Iterating over the interface directly returns **instances** of the plugin.
 
     .. code-block:: python
 
@@ -102,7 +102,7 @@ __service__
 
 ..
 
-    If you use ``__service__ = False``, the plugins are not instantiated at registration, and
+    If you use ``__instantiate_plugins__ = False``, the plugins are not instantiated at registration, and
     iterations over instances will return **classes**, not instances.
     This may be desired for reducing memory footprint, for data classes, or plugin classes that just contain static or class methods.
 
@@ -185,8 +185,8 @@ After defining an interface, any plugin found by GDAPS can implement this interf
             person.first_name = person.first_name.capitalize()
 
 
-Depending on the `__service__ <#service>`__ Meta flag, iterating over an Interface
-returns either a **class** (``__service__ = False``) or an **instance** (``__service__ = True``), which is the default.
+Depending on the `__instantiate_plugins__ <#instances>`__ Meta flag, iterating over an Interface
+returns either a **class** (``__instantiate_plugins__ = False``) or an **instance** (``__instantiate_plugins__ = True``), which is the default.
 
 
 .. _template-support:

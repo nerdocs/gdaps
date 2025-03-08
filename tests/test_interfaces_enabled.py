@@ -33,7 +33,7 @@ def test_enabled_nonservice_interface():
 class IEnabledServiceInterface:
     """plugins are instances"""
 
-    __service__ = True
+    __instantiate_plugins__ = True
 
 
 class DynamicServiceEnabled(IEnabledServiceInterface):

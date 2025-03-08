@@ -15,7 +15,7 @@ def render_template(string: str, context: dict = None):
 
 @Interface
 class Interface1:
-    __service__ = False
+    __instantiate_plugins__ = False
 
 
 # classes in reverse declaration order, but correct "weight" attrs
@@ -37,7 +37,7 @@ def test_interface_list_weights_reverse_declaration():
 
 @Interface
 class Interface2:
-    __service__ = False
+    __instantiate_plugins__ = False
 
 
 class Impl3(Interface2):
@@ -59,7 +59,7 @@ def test_interface_list_with_one_impl_without_weight():
 
 @Interface
 class I3:
-    __service__ = False
+    __instantiate_plugins__ = False
 
 
 def test_interface_list_without_weight():

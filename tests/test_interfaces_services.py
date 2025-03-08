@@ -5,7 +5,7 @@ from gdaps.api import InterfaceMeta, Interface
 
 @Interface
 class IService:
-    __service__ = True
+    __instantiate_plugins__ = True
 
     def foo(self):
         pass
@@ -13,7 +13,7 @@ class IService:
 
 @Interface
 class INonService:
-    __service__ = False
+    __instantiate_plugins__ = False
 
     def foo(self):
         pass
@@ -21,7 +21,7 @@ class INonService:
 
 @Interface
 class INonService2:
-    __service__ = False
+    __instantiate_plugins__ = False
 
 
 # Classes/Plugins

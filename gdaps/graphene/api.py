@@ -14,6 +14,6 @@ class IGrapheneSchema:
     and they are included into the global GraphQL API automatically.
     """
 
-    __service__ = False
+    __instantiate_plugins__ = False
     query: type(graphene.ObjectType) = None
     mutation: type(graphene.ObjectType) = None
