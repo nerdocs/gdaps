@@ -28,13 +28,15 @@ author = "Christian González"
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom
 # ones.
 extensions = [
-    "sphinx.ext.autodoc",
     "sphinx.ext.coverage",
     "sphinx_rtd_theme",
     "sphinx.ext.intersphinx",
+    "autodoc2",
     "myst_parser",
 ]
-
+autodoc2_packages = [
+    "../gdaps",
+]
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ["_templates"]
 
@@ -53,7 +55,7 @@ html_theme = "sphinx_rtd_theme"
 
 html_theme_options = {
     # "logo_only": False,
-    "display_version": True,
+    # "display_version": True,
     "prev_next_buttons_location": "both",
     # Toc options
     # "collapse_navigation": True,
