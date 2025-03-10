@@ -5,9 +5,8 @@ Welcome to the GDAPS documentation!
 
 GDAPS is a plugin system that can be added to Django, **to create applications that can be extended via plugins later**.
 
-.. note::
-    As of v0.7.0, Vue.js support was dropped, in favour of the :ref:`new template rendering plugin system <template-support>`.
-
+.. warning::
+    As GDAPS is <v1.0.0, while the API is considerably stable, it may still change.
 
 
 .. toctree::
@@ -18,7 +17,7 @@ GDAPS is a plugin system that can be added to Django, **to create applications t
     installation
     usage
     drf
-    APIs
+    apidocs/gdaps/index
     contributing
 
 
