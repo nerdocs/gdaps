@@ -157,6 +157,8 @@ class InterfaceMeta(type):
     def __getitem__(mcs, item) -> typing.Self:
         """Allow the Interface class to be accessed like a dictionary, where the keys represent the names of the interfaces, and the values are the corresponding interfaces."""
         # FIXME: only respond if called from an interface, not from an implementation.
+        if item not in mcs._interfaces:
+            raise KeyError(f"Interface '{item}' not registered.")
         return mcs._interfaces[item]
 
     def __len__(mcs) -> int:

@@ -271,3 +271,8 @@ def test_2_interfaces_repr():
         repr(Dummy)
         == "<Implementation 'Dummy' of Interfaces 'ITestInterface3', 'ITestInterface4'>"
     )
+
+
+def test_get_unknown_interface():
+    with pytest.raises(KeyError):
+        _interface = Interface["not_registered_interface_name"]
