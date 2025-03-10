@@ -24,8 +24,6 @@ wheels/
 .installed.cfg
 *.egg
 MANIFEST
-venv
-.venv
 
 # PyInstaller
 #  Usually these files are written by a python script from a template
@@ -71,6 +69,7 @@ instance/
 
 # Sphinx documentation
 docs/_build/
+docs/apidocs/
 
 # PyBuilder
 target/
