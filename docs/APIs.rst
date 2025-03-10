@@ -4,7 +4,7 @@ API
 Interfaces/Implementations
 --------------------------
 
-.. autofunction:: gdaps.api.Interface
+.. autoclass:: gdaps.api.Interface
 
 
 Plugin configuration and metadata
