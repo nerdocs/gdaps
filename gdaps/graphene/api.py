@@ -3,8 +3,7 @@ import graphene
 from gdaps.api import Interface
 
 
-@Interface
-class IGrapheneSchema:
+class IGrapheneSchema(Interface):
     """Interface class to collect all graphene queries/mutations
 
     Any GDAPS plugin that exposes data to the GraphQL API must implement this

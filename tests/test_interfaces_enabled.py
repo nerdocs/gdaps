@@ -2,8 +2,7 @@ from gdaps.api import Interface
 import pytest
 
 
-@Interface
-class IEnabledNonServiceInterface:
+class IEnabledNonServiceInterface(Interface):
     """plugins are classes"""
 
 
@@ -29,8 +28,7 @@ def test_enabled_nonservice_interface():
         assert plugin.enabled()
 
 
-@Interface
-class IEnabledServiceInterface:
+class IEnabledServiceInterface(Interface):
     """plugins are instances"""
 
     __instantiate_plugins__ = True

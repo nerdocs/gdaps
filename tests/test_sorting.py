@@ -13,8 +13,7 @@ def render_template(string: str, context: dict = None):
     return Template(string).render(context)
 
 
-@Interface
-class Interface1:
+class Interface1(Interface):
     __instantiate_plugins__ = False
 
 
@@ -35,8 +34,7 @@ def test_interface_list_weights_reverse_declaration():
     assert implementations_list[1] is Impl2
 
 
-@Interface
-class Interface2:
+class Interface2(Interface):
     __instantiate_plugins__ = False
 
 
@@ -57,8 +55,7 @@ def test_interface_list_with_one_impl_without_weight():
     assert implementations_list[1] is Impl3
 
 
-@Interface
-class I3:
+class I3(Interface):
     __instantiate_plugins__ = False
 
 

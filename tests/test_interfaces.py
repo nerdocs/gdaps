@@ -3,18 +3,15 @@ import pytest
 from gdaps.api import Interface
 
 
-@Interface
-class IEmptyInterface:
+class IEmptyInterface(Interface):
     pass
 
 
-@Interface
-class IEmptyInterface2:
+class IEmptyInterface2(Interface):
     pass
 
 
-@Interface
-class ICount3Interface:
+class ICount3Interface(Interface):
     pass
 
 
@@ -30,8 +27,7 @@ class CountImpl3(ICount3Interface):
     pass
 
 
-@Interface
-class ITestInterfacwWith2Methods:
+class ITestInterfacwWith2Methods(Interface):
     def required_method(self):
         pass
 
@@ -40,29 +36,25 @@ class ITestInterfacwWith2Methods:
 
 
 # Test classes for interfaces and their implementations
-@Interface
-class ITestInterface3:
+class ITestInterface3(Interface):
     pass
 
 
-@Interface
-class ITestInterface4:
+class ITestInterface4(Interface):
     pass
 
 
-@Interface
-class ITestInterface5:
+class ITestInterface5(Interface):
     pass
 
 
-@Interface
-class IAttribute1Interface:
+class IAttribute1Interface(Interface):
     """Implementations should contain a 'foo' attribute: list of str"""
 
     foo = []
 
 
-class TestPlugin:
+class TestMixin:
     pass
 
 
@@ -82,11 +74,11 @@ class Attribute2Class(IAttribute1Interface):
     foo = ["first", "second"]
 
 
-class ChildClassPlugin1(TestPlugin, IEmptyInterface):
+class ChildClassPlugin1(TestMixin, IEmptyInterface):
     pass
 
 
-class ChildClassPlugin2(TestPlugin, IEmptyInterface2):
+class ChildClassPlugin2(TestMixin, IEmptyInterface2):
     pass
 
 
@@ -106,11 +98,12 @@ class ChildClassPlugin2(TestPlugin, IEmptyInterface2):
 #                 return "something"
 
 
-def test_dont_implement_interface_directly():
-    """Try to implement an "Interface" directly. Should be forbidden"""
+def test_dont_use_interface_decorator():
+    """Try to use "Interface" as decorator. Is forbidden since v.0.9"""
     with pytest.raises(TypeError):
 
-        class Dummy(Interface):
+        @Interface
+        class Dummy:
             pass
 
 
@@ -165,6 +158,13 @@ def test_iterable_interface():
     iter(IEmptyInterface)
 
 
+def test_iter_over_interface_directly():
+    """Direct iteration over `Interface` must fail"""
+    with pytest.raises(TypeError):
+        for _plugin in Interface:
+            pass
+
+
 def test_call_method():
     """Raises an error if an implemented method is not callable"""
 
@@ -172,7 +172,7 @@ def test_call_method():
         _dummy = i.get_item()
 
 
-def test_direct_interface_extension():
+def test_direct_interface_iter():
     """Tests if direct implementation of "Interface" fails"""
 
     with pytest.raises(TypeError):
@@ -185,7 +185,7 @@ def test_direct_interface_extension():
 
 
 def test_count_implementations():
-    assert len(ICount3Interface._implementations) == 3
+    assert len(ICount3Interface) == 3
 
 
 def test_ep_len():
@@ -206,16 +206,16 @@ def test_attribute():
 def test_interface_called():
     with pytest.raises(TypeError):
 
-        @Interface()  # Interface must not be "called"
-        class Foo:
+        # Interface must not be "called"
+        class Foo(Interface()):
             pass
 
 
 def test_interface_with_str_argument():
     with pytest.raises(TypeError):
 
-        @Interface("baz")  # Interface must not have an argument
-        class Foo:
+        # Interface must not have an argument
+        class Foo(Interface("baz")):
             pass
 
 
@@ -225,16 +225,15 @@ def test_interface_with_class_as_argument():
         class IBaz:
             pass
 
-        @Interface(IBaz)  # Interface must not have an argument
-        class Foo:
+        # Interface must not have an argument
+        class Foo(Interface(IBaz)):
             pass
 
 
 def test_No_I_Interface():
     with pytest.warns(UserWarning, match="Interface names should start with a capital"):
 
-        @Interface
-        class MyInterfaceStartingWithoutI:
+        class MyInterfaceStartingWithoutI(Interface):
             pass
 
 
@@ -246,4 +245,29 @@ def test_Implementation_repr():
     assert (
         str(CountImpl1)
         == "<Implementation 'CountImpl1' of Interface 'ICount3Interface'>"
+    )
+
+
+def test_interface_repr():
+    assert repr(ICount3Interface) == "<Interface 'ICount3Interface'>"
+
+
+def test_implementation_repr():
+    assert repr(Foo) == "<Implementation 'Foo' of Interface 'ITestInterface3'>"
+
+
+def test_impl_interface_and_mixin_repr():
+    assert (
+        repr(ChildClassPlugin1)
+        == "<Implementation 'ChildClassPlugin1' of Interface 'IEmptyInterface'>"
+    )
+
+
+def test_2_interfaces_repr():
+    class Dummy(ITestInterface3, ITestInterface4):
+        pass
+
+    assert (
+        repr(Dummy)
+        == "<Implementation 'Dummy' of Interfaces 'ITestInterface3', 'ITestInterface4'>"
     )

@@ -3,40 +3,37 @@ import pytest
 from gdaps.api import InterfaceMeta, Interface
 
 
-@Interface
-class IService:
+class IInstantiate(Interface):
     __instantiate_plugins__ = True
 
     def foo(self):
         pass
 
 
-@Interface
-class INonService:
+class INonInstanciate(Interface):
     __instantiate_plugins__ = False
 
     def foo(self):
         pass
 
 
-@Interface
-class INonService2:
+class INonService2(Interface):
     __instantiate_plugins__ = False
 
 
 # Classes/Plugins
 
 
-class Service(IService):
+class Service(IInstantiate):
     pass
 
 
-class NonService1(INonService):
+class ClassPlugin1(INonInstanciate):
     def foo(self):
         pass
 
 
-class NonService2(INonService):
+class ClassPlugin2(INonInstanciate):
     def foo(self):
         pass
 
@@ -54,36 +51,37 @@ def test_nonservice_is_not_instantiated():
 
 
 def test_service_is_instantiated():
-    assert len(IService) > 0
-    for i in IService:
-        assert isinstance(i, IService)
+    assert len(IInstantiate) > 0
+    for i in IInstantiate:
+        assert isinstance(i, IInstantiate)
 
 
 def test_service_has_attr_or_method():
-    for i in IService:
+    for i in IInstantiate:
         assert hasattr(i, "foo")
 
 
 def test_service_method_callable():
-    for i in IService:
+    for i in IInstantiate:
         assert callable(i.foo)
 
 
 def test_service_method_call():
-    for i in IService:
+    for i in IInstantiate:
         i.foo()
 
 
 def test_nonservice_plugins():
-    for i in INonService:
+    assert len(IInstantiate) > 0
+    for i in INonInstanciate:
         # compare classes, not instances
-        assert NonService1 in INonService
-        assert NonService2 in INonService
+        assert ClassPlugin1 in INonInstanciate
+        assert ClassPlugin2 in INonInstanciate
 
         # make sure that there is no instance in the list of plugins, just classes
-        for cls in INonService:
-            assert type(cls) == InterfaceMeta
-            assert not isinstance(cls, INonService)
+        for cls in INonInstanciate:
+            assert type(cls) is InterfaceMeta
+            assert not isinstance(cls, INonInstanciate)
 
         # methods cannot be called, as there is no instance yet
         with pytest.raises(TypeError):
@@ -92,20 +90,11 @@ def test_nonservice_plugins():
         i().foo()
 
 
-def test_service_plugins():
-    assert len(IService) > 0
-    for i in IService:
-        # compare classes, not instances
-        assert NonService1 in INonService
-        assert NonService2 in INonService
+def test_instantiate_plugins():
+    assert len(IInstantiate) > 0
 
-        # make sure that there is no instance in the list of plugins, just classes
-        for cls in IService:
-            assert type(cls) != InterfaceMeta
-            assert isinstance(cls, IService)
+    # make sure that there is no instance in the list of plugins, just classes
+    for plugin in IInstantiate:
+        assert isinstance(plugin, IInstantiate)
 
-        # methods cannot be called, as there is no instance yet
-        with pytest.raises(TypeError):
-            i().foo()
-
-        i.foo()
+        plugin.foo()

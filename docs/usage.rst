@@ -78,8 +78,7 @@ It's not obligatory to put all Interface definitions in ``api.interfaces``, but 
 
     from gdaps import Interface
 
-    @Interface
-    class ITextRenderer:
+    class ITextRenderer(Interface):
         """Documentation of the interface"""
 
         __instantiate_plugins__ = True  # is the default
@@ -130,12 +129,10 @@ If you want to create some similar interfaces, use Mixins:
         def walk(self):
             pass
 
-    @Interface
-    class IDuck(IQuackWalkMixin):
+     class IDuck(IQuackWalkMixin, Interface):
         name = "Duck"
 
-    @Interface
-    class IGoose(IQuackWalkMixin)
+    class IGoose(IQuackWalkMixin, Interface)
         name = "Goose"
 
 This way you can create interfaces that inherit from one or more mixins.
@@ -151,8 +148,7 @@ plugin or in another plugin) by subclassing the interface. Let's imagine a simpl
 
 .. code-block:: python
 
-    @Interface
-    class IModifyPersonAfterCreate
+    class IModifyPersonAfterCreate(Interface)
         """Modify persons after creating them in a view"""
         def modify(self, person: Person):
             """modify the person"""
@@ -207,8 +203,7 @@ Don't forget to document your interface, so that the implementor knows what to e
     from gdaps.api import Interface
     from gdaps.api.interfaces import ITemplatePluginMixin
 
-    @Interface
-    class AnyItem(ITemplatePluginMixin):
+    class AnyItem(ITemplatePluginMixin, Interface):
         """Any list item, must contain a <li> element as root."""
 
 This defines the plugin hook your plugins can implement.
@@ -343,8 +338,7 @@ This is easy too with GDAPS. In `your_app/api/interfaces`, create a plugin inter
 
 .. code-block:: python
 
-    @Interface
-    class IDashboardURL:
+    class IDashboardURL(Interface):
         urlpatterns = []
 
 This interface offers a urlpattern that is included dynamically into the dashboard.

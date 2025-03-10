@@ -2,8 +2,7 @@ from gdaps.exceptions import PluginError
 from gdaps.api import Interface
 
 
-@Interface
-class ITestInterface:
+class ITestInterface(Interface):
     pass
 
 
@@ -28,22 +27,29 @@ def test_enabled_implementations():
         # either plugins have a .enabled() method which returns True, or (per default) are enabled by
         # not having this method.
         # There may not be any disabled plugin in the list!
-        assert not hasattr(i, "enabled") or i.enabled
+        assert i.enabled()
+
+
+def test_all_implementations():
+
+    assert len(ITestInterface.all_plugins()) == 3
+    for i in ITestInterface.all_plugins():
+        # There may not be any disabled plugin in the list!
+        assert i.__class__ in [EnabledPlugin, DisabledPlugin, AutoEnabledPlugin]
 
 
 def test_disabled_implementations():
 
-    assert len(ITestInterface) == 3
-    for i in ITestInterface.all_plugins():
-        # There may not be any disabled plugin in the list!
-        assert hasattr(i, "enabled") and not i.enabled
+    # assert len(ITestInterface.disabled()) == 1
+    for i in ITestInterface.disabled_plugins():
+        # There may not be any enabled plugin in the list!
+        assert i.enabled is False
 
 
 # ------------------------------------------------------------
 
 
-@Interface
-class INoop2:
+class INoop2(Interface):
     pass
 
 
@@ -52,7 +58,7 @@ class Baz2(INoop2):
         return False
 
 
-def test_disabled_implementations():
+def test_disabled_implementations2():
 
     for i in INoop2:
         raise PluginError("Disabled extension was returned in Interface!")

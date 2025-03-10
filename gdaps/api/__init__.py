@@ -1,6 +1,7 @@
 # this is the API of GDAPS itself.
 import typing
 import warnings
+from typing import Sized
 
 from django.apps import AppConfig
 
@@ -103,13 +104,15 @@ def is_enabled(plugin_cls_or_instance):
     """Helper class to determine if a plugin is enabled or not.
 
     Returns True if plugin is enabled, False otherwise.
-    It tries to get the `enabled` attribute, which can be either a boolean or a callable.
+    It tries to get the `enabled` attribute, which must be a callable, but it can be
+    defined in the implementation as instance method or in the interface as class
+    method.
     """
     if not hasattr(plugin_cls_or_instance, "enabled"):
         return True
     enabled_method = getattr(plugin_cls_or_instance, "enabled")
     if not callable(enabled_method):
-        # this is usually an error, as enabled must be a callable.
+        # this is an error, as enabled must be a callable.
         raise TypeError(
             f"Expected '{enabled_method}.enabled()' to be a callable, got"
             f" {type(enabled_method).__name__}."
@@ -125,33 +128,7 @@ class InterfaceMeta(type):
     http://martyalchin.com/2008/jan/10/simple-plugin-framework/
     """
 
-    def __init__(mcs, name, bases, dct) -> None:  # noqa
-        if not hasattr(mcs, "_implementations"):
-            # This branch only executes when processing the interface itself.
-            # So, since this is a new plugin type, not an implementation, this
-            # class shouldn't be registered as a plugin. Instead, it sets up a
-            # list where plugins can be registered later.
-            mcs._implementations = []
-            mcs.__interface__ = True
-            InterfaceRegistry.append(mcs)
-            if not mcs.__name__.startswith("I"):
-                warnings.warn(
-                    f"WARNING: <{mcs.__name__}>: Interface names should start with a capital 'I'."
-                )
-        else:
-            mcs.__interface__ = False
-            # This must be a plugin implementation, which should be registered.
-            # Simply appending it to the list is all that's needed to keep
-            # track of it later.
-            instanciate = getattr(mcs, "__instantiate_plugins__", True)
-            if instanciate:
-                plugin = mcs()
-            else:
-                plugin = mcs
-
-            for base in bases:
-                if hasattr(base, "_implementations"):
-                    base._implementations.append(plugin)
+    _interfaces = {}
 
     def __iter__(mcs) -> typing.Iterable:
         """Returns an object with all enabled plugins, where you can iterate over."""
@@ -160,8 +137,10 @@ class InterfaceMeta(type):
             sort_attr = _get_sort_attr(mcs)
             return getattr(element, sort_attr, 0)
 
+        if mcs is Interface:
+            raise TypeError("Interface cannot be iterated over directly.")
         # return only enabled plugins
-        plugin_list = [impl for impl in mcs._implementations if is_enabled(impl)]
+        plugin_list = [impl for impl in mcs._implementations if impl.enabled()]
         # if __sort_attribute__ attribute is available, sort list by given attribute
         # else use "weight" as default
 
@@ -175,27 +154,14 @@ class InterfaceMeta(type):
             other, _get_sort_attr(other), 0
         )
 
-    def all_plugins(mcs) -> typing.Iterable:
-        """Returns all plugins, even if they are not enabled."""
-        warnings.warn(
-            f"<Interface>.all_plugins() is deprecated. Please iterate directly over"
-            f" {mcs.__name}.",
-            DeprecationWarning,
-        )
-        return mcs._implementations
-
-    def plugins(mcs) -> typing.Iterable:
-        """Returns all plugins, even if they are not enabled."""
-        warnings.warn(
-            f"<Interface>.plugins() is deprecated and will be removed. Please iterate directly over the "
-            f"{mcs.__name__} class.",
-            DeprecationWarning,
-        )
-        return mcs.__iter__()
+    def __getitem__(mcs, item) -> typing.Self:
+        """Allow the Interface class to be accessed like a dictionary, where the keys represent the names of the interfaces, and the values are the corresponding interfaces."""
+        # FIXME: only respond if called from an interface, not from an implementation.
+        return mcs._interfaces[item]
 
     def __len__(mcs) -> int:
         """Return the number of plugins that implement this interface."""
-        return len([impl for impl in mcs._implementations if is_enabled(impl)])
+        return len(mcs.enabled_plugins())
 
     def __contains__(mcs, cls: type) -> bool:
         """Returns True if there is a plugin implementing this interface."""
@@ -207,51 +173,133 @@ class InterfaceMeta(type):
 
     def __repr__(mcs) -> str:
         """Returns a textual representation of the interface/implementation."""
-        interface = True
-        for base in mcs.__bases__:
-            if type(base) is InterfaceMeta:
+        if Interface in mcs.__bases__:
+            # if this class is a direct child of `Interface`, then it is an interface.
+            return f"<Interface '{mcs.__name__}'>"
+        else:
+            interfaces = []
+            # all descendants further down are implementations
+            # traverse the MRO until an interface (or more) is/are found
+            for base in mcs.__mro__:
+                if Interface in base.__bases__:
+                    interfaces.append(base)
+            if len(interfaces) == 0:
+                raise ValueError(f"No interface found for {mcs.__name__}")
+            elif len(interfaces) == 1:
                 return (
-                    f"<Implementation '{mcs.__name__}' of Interface '{base.__name__}'>"
+                    f"<Implementation '{mcs.__name__}' of Interface '"
+                    f"{interfaces[0].__name__}'>"
+                )
+            else:
+                return (
+                    f"<Implementation '{mcs.__name__}' of Interfaces "
+                    + ", ".join(f"'{i.__name__}'" for i in interfaces)
+                    + ">"
                 )
 
-        return f"<Interface '{mcs.__name__}'>"
+
+__interfaces = []
 
 
-# noinspection PyPep8Naming
-def Interface(cls) -> typing.Iterable:
-    """Decorator for classes that are interfaces.
+class Interface(metaclass=InterfaceMeta):
 
-    Declare an interface using the ``@Interface`` decorator, optionally add attributes/methods to that class:
-
-        .. code-block:: python
-
-            @Interface
-            class IFooInterface:
-                def do_something(self):
-                    pass
-
-        You can choose whatever name you want for your interfaces, but we recommend you start the name with a capital "I".
-        Read more about interfaces in the :ref:`Interfaces` section.
-    """
-    if type(cls) is not type:
-        raise TypeError(
-            f"{cls}: @Interface must decorate a class without a parent, "
-            f"not '{type(cls)}'"
-        )
-    if "__service__" in dir(cls):
+    @classmethod
+    def plugins(cls) -> typing.Iterable:
         warnings.warn(
-            f"The __service__ attribute in `{cls}` is deprecated and will be removed "
-            f"int the next versions. Use `__instantiate_plugins__` instead. ",
+            f"<Interface>.plugins() is deprecated and will be removed. "
+            f"Please iterate directly over the {cls.__name__} class (= `{cls.__name__}.all_plugins("
+            f")`), `.enabled_plugins()` or `.disabled_plugins()`.",
             DeprecationWarning,
-            stacklevel=2,
         )
-        setattr(cls, "__instantiate_plugins__", cls.__service__)
-    interface_meta = InterfaceMeta(
-        cls.__name__,
-        cls.__bases__,
-        dict(cls.__dict__),
-    )
-    return interface_meta
+        return cls._implementations
+
+    def __init_subclass__(cls):
+        if hasattr(cls, "_implementations"):
+            # this is already a subclass of your interface, meaning it is an implementation
+            cls.__interface__ = False
+            # set implementations instance attr to None, as it should not be possible
+            # to iterate over plugins: the user must use the interface!
+            cls._implementations = set()
+            instanciate = getattr(cls, "__instantiate_plugins__", True)
+            if instanciate:
+                plugin = cls()
+            else:
+                plugin = cls
+
+            for base in cls.__mro__[1:]:
+                if hasattr(base, "_implementations"):
+                    base._implementations.add(plugin)
+        else:
+            # this is a new interface
+            cls._implementations = set()
+            cls.__interface__ = True
+
+            if cls.__name__ in cls._interfaces:
+                raise ValueError(
+                    f"Duplicate interface '{cls.__name__}'. Interfaces must have unique names."
+                )
+            cls._interfaces[cls.__name__] = cls
+            if not cls.__name__.startswith("I"):
+                warnings.warn(
+                    f"WARNING: <{cls.__name__}>: Interface names should start with a "
+                    f"capital 'I'."
+                )
+            if getattr(cls, "__service__", None) is not None:
+                warnings.warn(
+                    "WARNING: <{cls.__name__}>: __service__ attribute is "
+                    "deprecated. ",
+                    DeprecationWarning,
+                    1,
+                )
+                if getattr(cls, "__instantiate_plugins__", None) is not None:
+                    raise AttributeError(
+                        "Both '__instantiate_plugins__' and '__service__' are mutually exclusive."
+                    )
+                cls.__instanciate_plugins__ = getattr(cls, "__service__", True)
+
+    @classmethod
+    def all_plugins(cls) -> typing.Iterable | Sized:
+        """Returns all plugins, even if they are not enabled."""
+        return cls._implementations
+
+    @classmethod
+    def enabled_plugins(mcs) -> set:
+        """Returns a list of enabled plugins.
+
+        Beware that this method is at the class level. Implementations' `enabled()`
+        method must return a bool instead.
+        """
+        return {impl for impl in mcs if impl.enabled()}
+
+    @classmethod
+    def disabled_plugins(mcs) -> set:
+        """Returns a list of disabled plugins.
+
+        Beware that this method is at the class level. Implementations' `disabled()`
+        method must return a bool instead.
+        """
+        return {impl for impl in mcs if not impl.enabled()}
+
+    @classmethod
+    def enabled(self):
+        """Returns True if this plugin is enabled, else False.
+
+        Beware that this is a class method, so if your plugins are classes (
+        `__instantiate_plugins__= False`), you have to override the `@classmethod`.
+        If your plugins are instances (=default), you have to implement the `enabled()`
+        as normal instance method.
+        """
+        return True
+
+    @classmethod
+    def first(cls) -> typing.Self | None:
+        """Returns the first enabled plugin of this interface."""
+        return cls[0] if len(cls) > 0 else None
+
+    @classmethod
+    def last(cls) -> typing.Self | None:
+        """Returns the last enabled plugin of this interface."""
+        return cls[-1] if len(cls) > 0 else None
 
 
 def require_app(app_config: AppConfig, required_app_name: str) -> None:
@@ -271,36 +319,4 @@ def require_app(app_config: AppConfig, required_app_name: str) -> None:
             "The '{}' module relies on {}. Please add '{}' to your INSTALLED_APPS.".format(
                 app_config.name, app_config.verbose_name, required_app_name
             )
-        )
-
-
-class InterfaceRegistry:
-    """A registry where all interfaces are kept.
-
-    You can get an interface by requesting its name as attribute of this
-    registry, e.g.
-
-        .. code-block:: python
-
-            InterfaceRegistry.get("IMyInterface")
-
-    This is commonly not used directly, but as a convenient way for
-    accessing plugins within Django templates, see
-    :class:`gdaps.templatetags.gdaps`.
-    """
-
-    _interfaces: list[Interface] = []
-
-    @classmethod
-    def append(cls, interface) -> None:
-        cls._interfaces.append(interface)
-
-    @classmethod
-    def get(cls, item: str) -> typing.Iterable:
-        for interface in cls._interfaces:
-            if interface.__name__ == item:
-                return interface
-        raise InterfaceNotFound(
-            f"'{item}' was not found. Did you register it with the '@Interface' "
-            f"decorator?"
         )

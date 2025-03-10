@@ -1,7 +1,6 @@
 from gdaps.api import Interface
 
 
-@Interface
-class IFirstInterface:
+class IFirstInterface(Interface):
     def first_method(self):
         pass

@@ -14,8 +14,7 @@ def render_template(string: str, context: dict = None):
 
 
 # simple template
-@Interface
-class IAnyItem(ITemplatePluginMixin):
+class IAnyItem(ITemplatePluginMixin, Interface):
     pass
 
 
@@ -34,8 +33,7 @@ def test_render_plugin_with_simple_template_with_interface_in_quotes():
 
 
 # template file
-@Interface
-class IAnyItemFile(ITemplatePluginMixin):
+class IAnyItemFile(ITemplatePluginMixin, Interface):
     pass
 
 
@@ -49,8 +47,7 @@ def test_render_plugin_with_file_template():
 
 
 # simple context
-@Interface
-class IAnyItem2(ITemplatePluginMixin):
+class IAnyItem2(ITemplatePluginMixin, Interface):
     pass
 
 
@@ -67,8 +64,7 @@ def test_render_plugin_with_simple_passed_context():
 
 
 # simple context as attr
-@Interface
-class IContextItem(ITemplatePluginMixin):
+class IContextItem(ITemplatePluginMixin, Interface):
     pass
 
 
@@ -95,8 +91,7 @@ def test_render_plugin_with_simple_class_context_overridden():
 
 
 # context with get_plugin_context method
-@Interface
-class IContextMethodItem(ITemplatePluginMixin):
+class IContextMethodItem(ITemplatePluginMixin, Interface):
     pass
 
 
@@ -136,8 +131,7 @@ def test_render_template_with_interface_syntax_wrong_additional_arg():
 
 
 # rendering interface that has wrong parameters
-@Interface
-class IBadInterface:
+class IBadInterface(Interface):
     attr = "something"
 
 

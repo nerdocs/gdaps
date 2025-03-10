@@ -4,8 +4,7 @@ from django import template
 from django.template import Template
 from django.template.context import Context
 
-from ..api import InterfaceRegistry, Interface
-from ..api.interfaces import ITemplatePluginMixin
+from ..api import Interface
 
 register = template.Library()
 
@@ -38,7 +37,7 @@ def do_render_plugins(parser, token):
         raise template.TemplateSyntaxError(
             f"'{interface_name}' is not a valid Python identifier."
         )
-    return PluginNode(InterfaceRegistry.get(interface_name))
+    return PluginNode(Interface[interface_name])
 
 
 class PluginNode(template.Node):
