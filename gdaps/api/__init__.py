@@ -260,27 +260,28 @@ class Interface(metaclass=InterfaceMeta):
                 cls.__instanciate_plugins__ = getattr(cls, "__service__", True)
 
     @classmethod
-    def all_plugins(cls) -> typing.Iterable | Sized:
+    def all_plugins(cls) -> list:
         """Returns all plugins, even if they are not enabled."""
-        return cls._implementations
+        # return a list from _implementations, sorted by the plugin's weight.'
+        return list(cls._implementations)
 
     @classmethod
-    def enabled_plugins(mcs) -> set:
+    def enabled_plugins(mcs) -> list:
         """Returns a list of enabled plugins.
 
         Beware that this method is at the class level. Implementations' `enabled()`
         method must return a bool instead.
         """
-        return {impl for impl in mcs if impl.enabled()}
+        return [impl for impl in mcs if impl.enabled()]
 
     @classmethod
-    def disabled_plugins(mcs) -> set:
+    def disabled_plugins(mcs) -> list:
         """Returns a list of disabled plugins.
 
         Beware that this method is at the class level. Implementations' `disabled()`
         method must return a bool instead.
         """
-        return {impl for impl in mcs if not impl.enabled()}
+        return [impl for impl in mcs if not impl.enabled()]
 
     @classmethod
     def enabled(self):
@@ -296,12 +297,20 @@ class Interface(metaclass=InterfaceMeta):
     @classmethod
     def first(cls) -> typing.Self | None:
         """Returns the first enabled plugin of this interface."""
-        return cls[0] if len(cls) > 0 else None
+        return cls.enabled_plugins()[0] if len(cls) > 0 else None
 
     @classmethod
     def last(cls) -> typing.Self | None:
         """Returns the last enabled plugin of this interface."""
-        return cls[-1] if len(cls) > 0 else None
+        return cls.enabled_plugins()[-1] if len(cls) > 0 else None
+
+    @classmethod
+    def get(cls, name, default=None) -> typing.Self:
+        """Returns the"""
+        # TODO !!
+        if name in cls._interfaces:
+            return cls[name]
+        return default
 
 
 def require_app(app_config: AppConfig, required_app_name: str) -> None:

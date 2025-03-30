@@ -260,7 +260,7 @@ Now in your main app's template, render the plugins using the ``render_plugins``
 
     <h1>Plugin sandbox</h1>
     <ul>
-        {% render_plugins IAnyItem %}
+        {% render_plugins "IAnyItem" %}
     </ul>
 
 That's all. GDAPS finds any plugins implementing this interface and renders them, one after another, in place. In this example, the resulting HTML code would be:
