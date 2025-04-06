@@ -91,7 +91,7 @@ class Command(BaseCommand):
                     plugin.version = version
                 except ValueError as e:
                     raise ImproperlyConfigured(
-                        "Plugin '{}' version number is incorrect: '{}'".format(
+                        "Plugin '{}' version number is not a SemanticVersion: '{}'".format(
                             app.name, version
                         )
                     )
