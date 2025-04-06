@@ -7,7 +7,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 
 from gdaps import __version__
-from gdaps.api import PluginConfig
+from gdaps import api
 from gdaps.pluginmanager import PluginManager
 
 logger = logging.getLogger(__name__)
@@ -24,7 +24,7 @@ class GdapsPluginMeta:
     # hidden = True
 
 
-class GdapsConfig(PluginConfig):
+class GdapsConfig(api.PluginConfig):
     name = "gdaps"
     PluginMeta = GdapsPluginMeta
 

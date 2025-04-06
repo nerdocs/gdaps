@@ -18,9 +18,9 @@ class PluginMeta:
     .. code-block:: python
 
         from django.utils.translation import gettext_lazy as _
-        from gdaps.api import PluginConfig
+        from gdaps import api
 
-        class FooPluginConfig(PluginConfig):
+        class FooPluginConfig(api.PluginConfig):
 
             class PluginMeta:
                 # the plugin machine "name" is taken from the Appconfig, so no name here
