@@ -290,7 +290,7 @@ class Interface(metaclass=InterfaceMeta):
         Beware that this is a class method, so if your plugins are classes (
         `__instantiate_plugins__= False`), you have to override the `@classmethod`.
         If your plugins are instances (=default), you have to implement the `enabled()`
-        as normal instance method.
+        as a normal instance method.
         """
         return True
 
