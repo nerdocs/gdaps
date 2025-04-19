@@ -8,7 +8,7 @@ livedocs:
 	cd docs && make livehtml
 
 build:
-	flit build
+	python -m build
 
-publish:
-	flit publish
+publish: build
+	python -m twine upload --repository pypi dist/*

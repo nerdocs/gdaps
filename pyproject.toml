@@ -34,10 +34,6 @@ Source = "https://gitlab.com/nerdocs/gdaps"
 Documentation = "https://gdaps.readthedocs.org"
 Tracker = "https://gitlab.com/nerdocs/gdaps/issues"
 
-[tool.flit.sdist]
-include = ["docs/"]
-exclude = ["docs/*.html", "scripts/"]
-
 [project.optional-dependencies]
 test = [
     "pytest >=7.0",
@@ -56,7 +52,9 @@ dev = [
     "sphinx_rtd_theme >=0.5",
     "keyring >=22",
     "myst-parser",
-    "setuptools"
+    "setuptools",
+    "build",
+    "twine",
 ]
 
 [tool.setuptools.dynamic]
