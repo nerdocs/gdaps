@@ -219,8 +219,8 @@ class Interface(metaclass=InterfaceMeta):
         if hasattr(cls, "_implementations"):
             # this is already a subclass of your interface, meaning it is an implementation
             cls.__interface__ = False
-            # set implementations instance attr to None, as it should not be possible
-            # to iterate over plugins: the user must use the interface!
+            # set `_implementations` instance attr to empty set, as it should not be
+            # possible to iterate over plugins: the user must use the interface!
             cls._implementations = set()
             instanciate = getattr(cls, "__instantiate_plugins__", True)
             if instanciate:
@@ -287,8 +287,8 @@ class Interface(metaclass=InterfaceMeta):
     def enabled(self):
         """Returns True if this plugin is enabled, else False.
 
-        Beware that this is a class method, so if your plugins are classes (
-        `__instantiate_plugins__= False`), you have to override the `@classmethod`.
+        Beware that this is a class method, so if your plugins are classes
+        (`__instantiate_plugins__= False`), you have to override the `@classmethod`.
         If your plugins are instances (=default), you have to implement the `enabled()`
         as a normal instance method.
         """
