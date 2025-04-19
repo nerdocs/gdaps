@@ -209,8 +209,8 @@ class Interface(metaclass=InterfaceMeta):
     def plugins(cls) -> typing.Iterable:
         warnings.warn(
             f"<Interface>.plugins() is deprecated and will be removed. "
-            f"Please iterate directly over the {cls.__name__} class (= `{cls.__name__}.all_plugins("
-            f")`), `.enabled_plugins()` or `.disabled_plugins()`.",
+            f"Please iterate directly over the '{cls.__name__}' class (= '{cls.__name__}.enabled_plugins()"
+            f"'), '.all_plugins()' or '.disabled_plugins()'.",
             DeprecationWarning,
         )
         return cls._implementations
