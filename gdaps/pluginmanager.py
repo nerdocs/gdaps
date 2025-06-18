@@ -59,7 +59,7 @@ class PluginManager:
     Don't instantiate a ``PluginManager`` directly, just use its static and class methods directly.
     """
 
-    group = ""
+    group: str = ""
     _default_router = None
 
     def __init__(self):
