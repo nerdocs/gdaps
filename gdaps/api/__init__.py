@@ -138,7 +138,7 @@ class InterfaceMeta(type):
             return getattr(element, sort_attr, 0)
 
         if mcs is Interface:
-            raise TypeError("Interface cannot be iterated over directly.")
+            raise TypeError("The <Interface> class cannot be iterated over directly.")
         # return only enabled plugins
         plugin_list = [impl for impl in mcs._implementations if impl.enabled()]
         # if __sort_attribute__ attribute is available, sort list by given attribute
