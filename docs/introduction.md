@@ -58,7 +58,7 @@ administer them in your Django admin.
 This "full" usage enables you to create fully-fledged extensible applications enabling
 third party plugins that can be distributed via PyPi.
 
-See [usage](usage) for further instructions.
+See [usage](usage.md) for further instructions.
 
 ### Simple Hooks
 GDAPS also provides the [Hooks](usage.md#hooks) sub-framework, which lets you define very simple "hooks" functions that can be implemented in plugins - without to subclass any interface - just functions. You can use them in any of the modes.

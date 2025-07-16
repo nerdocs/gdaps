@@ -114,7 +114,7 @@ for plugin in INonInstanceInterface:
 ```
 
 Interfaces can not be inherited to create other interfaces. If you subclass an interface, you will create an 
-[Implementation](Implementations) instead.
+[Implementation](#Implementations) instead.
 
 If you want to create some similar interfaces, use Mixins:
 
