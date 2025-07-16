@@ -42,7 +42,11 @@ test = [
 ]
 doc = [
     "mkdocs",
-    "mkdocs-material"
+    "mkdocs-material",
+    "mkdocs-autorefs",
+    "pymdown-extensions",
+    "pygments",
+
 ]
 dev = [
     "black >=22.3",
