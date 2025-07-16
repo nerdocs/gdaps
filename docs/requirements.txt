@@ -1,4 +1,0 @@
-Sphinx==2.1.1
-sphinx-rtd-theme==0.4.3
-sphinx-autobuild
-sphinx-autodoc2

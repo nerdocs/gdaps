@@ -29,11 +29,11 @@ author = "Christian González"
 # ones.
 extensions = [
     "sphinx.ext.coverage",
-    "sphinx_rtd_theme",
     "sphinx.ext.intersphinx",
     "autodoc2",
     "myst_parser",
 ]
+
 autodoc2_packages = [
     "../gdaps",
 ]

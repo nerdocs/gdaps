@@ -1,4 +1,8 @@
-# Introduction
+---
+title: Introduction
+---
+
+# Introduction to GDAPS
  
 
 This library allows Django to make real "pluggable" apps.
@@ -12,7 +16,7 @@ GDAPS apps...
 
 * are automatically found using setuptools' entry points
 * can provide their own URLs which are included and merged into urlpatterns automatically
-* can define `Interfaces`, that other GDAPS apps then can implement
+* can define `Interfaces`, and [hooks](hooks.md] that other GDAPS apps then can implement
 * can provide Javascript frontends that are found and compiled automatically (WorkInProgress)
 
 
@@ -38,6 +42,7 @@ Just *importing* the python files with your implementations will make them work 
 Use this if you just want to structure your Django software using an "observer pattern".
 This is used within GDAPS itself.
 
+
 ### Full mode
 
 Use GDAPS as a **full-featured framework to create modular applications**.
@@ -54,3 +59,6 @@ This "full" usage enables you to create fully-fledged extensible applications en
 third party plugins that can be distributed via PyPi.
 
 See [usage](usage) for further instructions.
+
+### Simple Hooks
+GDAPS also provides the [Hooks](usage.md#hooks) sub-framework, which lets you define very simple "hooks" functions that can be implemented in plugins - without to subclass any interface - just functions. You can use them in any of the modes.

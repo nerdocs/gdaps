@@ -1,6 +1,6 @@
 # Installation
 
-Install GDAPS in your Python virtual environment. If you want to create plugins, install cookiecutter too.
+Install GDAPS in your Python virtual environment using your favourite package manager. If you want to create plugins, install cookiecutter too. We'll use *pip* here, but you can use any other too.
 
 ```bash
 python -m pip install gdaps
@@ -11,40 +11,45 @@ Create a Django application as usual: `django-admin startproject myproject`.
 
 ## Project name
 
-First, set a variable named `PROJECT_NAME`.
+First, set a variable named `PROJECT_NAME` in your `settings.py`:
 
 ```python
 PROJECT_NAME = "myproject"
 ```
 
-This is a (machine) name for your project. Django itself does not provide such a name. It will be used in various places. Must be a valid python identifier.
+This is a (machine) name for your project. Django itself does not provide such a name. It will be used in various places, and must be a valid python identifier.
 
 !!! note
     `PROJECT_NAME` is roughly what Django means with `ROOT_URLCONF[0]`, but GDAPS requires it to be set explicitly.
 
-Now add "gdaps" to the `INSTALLED_APPS` section, and add a special line below it:
+## Project title
+
+Same goes for the *title* of the project. You will often need this in various places, so GDAPS *requires* it too:
+
+```python
+PROJECT_TITLE = "My cool project"
+```
+
+## Making `INSTALLED_APPS` more dynamic
+
+`INSTALLED_APPS` is fixed within Django, but we want plugins to change that, and inject dependencies dynamically.
+Add `"gdaps"` to the `INSTALLED_APPS` section, and call `PluginManager.alter_installed_apps()` right below it:
 
 ```python
 from gdaps.pluginmanager import PluginManager
 
+PROJECT_NAME = "myproject"
 INSTALLED_APPS = [
     # ... standard Django apps and GDAPS
     "gdaps",
 ]
 # The following line is important: It loads all plugins from setuptools
 # entry points and from the directory named 'myproject.plugins':
-INSTALLED_APPS += PluginManager.find_plugins(PROJECT_NAME + ".plugins")
+INSTALLED_APPS += PluginManager.alter_installed_apps(INSTALLED_APPS, f"{PROJECT_NAME}.plugins")
 ```
+This allows each installed plugin to alter the INSTALLED_APPS list, and e.g. insert their own dependencies into it at the correct position. 
 
-You can use whatever you want for your plugin path, but we recommend that you use "**<PROJECT_NAME>.plugins**" here to make things easier. Basically, this is all you really need so far, for a minimal working GDAPS-enabled Django application. See [usage](usage) for how to use GDAPS.
-
-## Project title
-
-Same goes for the title of the project. You will often need this in various places, so GDAPS **enforces** you to add it to your settings:
-
-```python
-PROJECT_TITLE = "My cool project"
-```
+The second argument is the "plugin path". You can use whatever you want, but we recommend that you use `{PROJECT_NAME}.plugins` here. Basically, this is all you really need so far, for a minimal working GDAPS-enabled Django application. See [usage](usage.md) for how to use GDAPS.
 
 ## URL handling
 

@@ -4,8 +4,11 @@ test:
 coverage:
 	coverage run -m pytest
 
-livedocs:
-	cd docs && make livehtml
+docs-live:
+	mkdocs serve
+
+docs-build:
+	mkdocs build
 
 build:
 	python -m build
