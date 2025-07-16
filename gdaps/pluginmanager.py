@@ -61,6 +61,7 @@ class PluginManager:
 
     group: str = ""
     _default_router = None
+    _searched_for_hooks: bool = False
 
     def __init__(self):
         raise PluginError("PluginManager is not meant to be instantiated.")
@@ -74,7 +75,7 @@ class PluginManager:
         """
         if not cls.group:
             raise ImproperlyConfigured(
-                "Plugin path could not be determined. Please run PluginManager.find_plugins() in your settings.py first."
+                "Plugin path could not be determined. Please run PluginManager.alter_installed_plugins() in your settings.py first."
             )
         # TODO: use pathlib here
         return os.path.join(settings.BASE_DIR, *cls.group.split("."))
@@ -83,7 +84,7 @@ class PluginManager:
     def find_plugins(cls, group: str) -> List[str]:
         """Finds plugins from entry points.
         This function is supposed to be called in settings.py after the
-        INSTALLED_APPS variable. Therefore it can not use global variables from
+        INSTALLED_APPS variable. Therefore, it can not use global variables from
         settings, to prevent circle imports.
 
         :param group: a dotted path where to find plugin apps. This is used as
@@ -155,6 +156,7 @@ class PluginManager:
                     if appname not in installed_apps:
                         installed_apps.append(appname)
                     logger.info(f"Found plugin '{appname}'.")
+        cls.find_hooks()
 
     @staticmethod
     def plugins(skip_disabled: bool = False) -> List[PluginConfig]:
@@ -220,6 +222,12 @@ class PluginManager:
         return modules
 
     @classmethod
+    def find_hooks(cls):
+        if not cls._searched_for_hooks:
+            cls.load_plugin_submodule("gdaps_hooks")
+            cls._searched_for_hooks = True
+
+    @classmethod
     def router(cls) -> Union["SimpleRouter", "DefaultRouter"]:
         """Loads all plugins' urls.py and collects their routers into one.
 
@@ -280,7 +288,7 @@ class PluginManager:
                 urlpatterns += root_urlpatterns
             try:
                 namespace = getattr(module, "app_name")
-            except AttributeError as e:
+            except AttributeError:
                 raise ImproperlyConfigured(
                     "A GDAPS plugin's urls.py must define an 'app_name'. "
                     f"Please do that for '{module.__name__}'"
