@@ -1,4 +1,10 @@
 site_name: GDAPS
+site_url: https://gdaps.readthedocs.io
+repo_url: https://gitlab.com/nerdocs/gdaps
+
+site_description: The Generic Django Plugin System
+site_author: Christian González
+copyright: 2019-2025 Christian González
 
 theme:
   name: material
