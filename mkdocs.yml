@@ -1,0 +1,7 @@
+site_name: GDAPS
+
+theme:
+  name: material
+
+markdown_extensions:
+  - admonition
