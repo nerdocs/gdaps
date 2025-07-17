@@ -33,3 +33,5 @@ nav:
   - Usage: usage.md
   - Contributing: contributing.md
   - License: LICENSE.md
+  - Extensions:
+      - Django Rest Framework: drf.md

@@ -14,6 +14,11 @@ import importlib.metadata
 from gdaps.api import PluginConfig
 from gdaps.exceptions import PluginError
 
+try:
+    from rest_framework.routers import DefaultRouter, SimpleRouter
+except ImportError:
+    pass
+
 __all__ = ["PluginManager"]
 
 logger = logging.getLogger(__name__)
