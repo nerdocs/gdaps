@@ -46,7 +46,8 @@ doc = [
     "mkdocs-autorefs",
     "pymdown-extensions",
     "pygments",
-
+    "mkdocs-autoapi",
+    "mkdocstrings-python",
 ]
 dev = [
     "black >=22.3",

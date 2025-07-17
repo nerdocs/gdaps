@@ -2,6 +2,11 @@ from django.db import models
 
 
 class GdapsPlugin(models.Model):
+    """
+    The GDAPS plugin model.
+
+    This is internally used for showing synced plugins in the Django admin.
+    """
 
     name = models.CharField(max_length=255)
     verbose_name = models.CharField(max_length=255)

@@ -8,6 +8,13 @@ copyright: 2019-2025 Christian González
 
 plugins:
   - autorefs
+  - mkdocstrings
+  - api-autonav:
+      modules: ['gdaps']
+      nav_section_title: "API"
+      exclude: [
+        "gdaps.apps", "gdaps.admin", "gdaps.migrations",
+      ]
 
 theme:
   name: material
