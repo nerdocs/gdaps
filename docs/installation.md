@@ -45,7 +45,7 @@ INSTALLED_APPS = [
 ]
 # The following line is important: It loads all plugins from setuptools
 # entry points and from the directory named 'myproject.plugins':
-INSTALLED_APPS += PluginManager.alter_installed_apps(INSTALLED_APPS, f"{PROJECT_NAME}.plugins")
+PluginManager.alter_installed_apps(INSTALLED_APPS, f"{PROJECT_NAME}.plugins")
 ```
 This allows each installed plugin to alter the INSTALLED_APPS list, and e.g. insert their own dependencies into it at the correct position. 
 
