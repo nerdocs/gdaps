@@ -47,6 +47,7 @@ Side note: you have to create at least one *schema.py* implementing `IGrapheneSc
 
 All plugins inheriting from IGrapheneSchema are automatically found and exposed in your application API.
 You just need add your Graphene URL to your root urls.py as usual, and use GDAPSQuery and GDAPSMutation as parameters for the view.
+
 ```python
 
 import graphene
@@ -55,7 +56,7 @@ from gdaps.pluginmanager import PluginManager
 from django.urls import path
 from graphene_django.views import GraphQLView
 
-PluginManager.load_plugin_submodule("schema")
+PluginManager.load_plugin_submodules("schema")
 schema = graphene.Schema(query=GDAPSQuery, mutation=GDAPSMutation)
 
 urlpatterns = [

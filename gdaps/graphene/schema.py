@@ -21,7 +21,7 @@ GDAPSQuery = None
 GDAPSMutation = None
 """A global Graphene mutation object that collects all plugins' Graphene mutation objects."""
 
-PluginManager.load_plugin_submodule("schema")
+PluginManager.load_plugin_submodules("schema")
 
 if len(IGrapheneSchema) > 0:
     query_objects = tuple(

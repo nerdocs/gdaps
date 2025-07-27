@@ -189,8 +189,23 @@ class PluginManager:
 
         return list
 
+    def load_app_submodules(
+        submodule_name: str,
+    ) -> typing.Generator[ModuleType, None, None]:
+        """
+        Searches each app (not plugin!) for the given submodule and yields them.
+
+        Args:
+            submodule_name: Name of the submodule to search for in each app
+        Yields:
+            ModuleType: The imported submodule for each app that contains it
+        """
+        for app_config in apps.get_app_configs():
+            if module_has_submodule(app_config.module, submodule_name):
+                yield importlib.import_module(f"{app_config.name}.{submodule_name}")
+
     @classmethod
-    def load_plugin_submodule(
+    def load_plugin_submodules(
         cls, submodule_name: str, mandatory=False
     ) -> typing.Generator[ModuleType, typing.Any, None]:
         """
@@ -251,7 +266,7 @@ class PluginManager:
         except ImportError:
             return []
 
-        module_list = PluginManager.load_plugin_submodule("urls")
+        module_list = PluginManager.load_plugin_submodules("urls")
 
         if not cls._default_router:
             if settings.DEBUG:
@@ -286,7 +301,7 @@ class PluginManager:
         # Another unmanaged problem is 'dependencies':
         # FIXME: a dependency manager must be implemented into the PluginManager
 
-        module_list = PluginManager.load_plugin_submodule("urls")
+        module_list = PluginManager.load_plugin_submodules("urls")
 
         urlpatterns = []
         for module in module_list:
