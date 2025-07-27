@@ -3,10 +3,9 @@ import logging
 import os
 import typing
 import warnings
-from types import ModuleType
 from typing import List, Union
 
-from django.apps import apps
+from django.apps import apps, AppConfig
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import QuerySet
@@ -191,23 +190,26 @@ class PluginManager:
 
     def load_app_submodules(
         submodule_name: str,
-    ) -> typing.Generator[ModuleType, None, None]:
+    ) -> list[AppConfig]:
         """
         Searches each app (not plugin!) for the given submodule and yields them.
 
         Args:
             submodule_name: Name of the submodule to search for in each app
-        Yields:
-            ModuleType: The imported submodule for each app that contains it
+        Returns:
+            A list of AppConfigs of successfully imported submodules
         """
+        configs = []
         for app_config in apps.get_app_configs():
             if module_has_submodule(app_config.module, submodule_name):
-                yield importlib.import_module(f"{app_config.name}.{submodule_name}")
+                importlib.import_module(f"{app_config.name}.{submodule_name}")
+                configs.append(app_config)
+        return configs
 
     @classmethod
     def load_plugin_submodules(
         cls, submodule_name: str, mandatory=False
-    ) -> typing.Generator[ModuleType, typing.Any, None]:
+    ) -> list[PluginConfig]:
         """
         Search plugin apps for specific submodules and load them.
 
@@ -220,34 +222,28 @@ class PluginManager:
             mandatory: If set to True, each found plugin _must_ contain the given
                 submodule. If any installed plugin doesn't have it, a PluginError
                 is raised.
-        Yields:
-            modules that have been successfully imported
+        Returns:
+            A list of PluginConfigs of successfully imported submodules
         """
+        configs = []
         importlib.invalidate_caches()
         for app in PluginManager.plugins():
-
             # import all the submodules from all plugin apps
             dotted_name = f"{app.name}.{submodule_name}"
             if module_has_submodule(app.name, submodule_name):
                 logger.info(f" ✓ Loading plugin submodule {dotted_name}...")
                 try:
-                    yield importlib.import_module(dotted_name)
+                    importlib.import_module(dotted_name)
+                    configs.append(app)
                 except ImportError as e:
-                    if mandatory:
-                        raise PluginError(
-                            f"The '{app.name}' app does not contain a (mandatory) '{submodule_name}' module"
-                        )
-
-                    # if THIS module is not present, just ignore it
-                    if str(e) == f"No module named '{dotted_name}'":
-                        logger.debug(
-                            f" i Ignoring missing submodule '{dotted_name}'. {e}"
-                        )
-                    else:
-                        # else the importing has another reason, like syntax errors in that module, etc.
-                        logger.error(
-                            f" ✘ Error importing submodule '{dotted_name}': {e}"
-                        )
+                    # the importing has another reason, like syntax errors in that module, etc.
+                    logger.error(f" ✘ Error importing submodule '{dotted_name}': {e}")
+            elif mandatory:
+                raise PluginError(
+                    f"The '{app.name}' app does not contain a (mandatory) '"
+                    f"{submodule_name}' module."
+                )
+        return configs
 
     @classmethod
     def find_hooks(cls):
