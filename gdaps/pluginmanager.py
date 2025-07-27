@@ -160,7 +160,6 @@ class PluginManager:
                     if appname not in installed_apps:
                         installed_apps.append(appname)
                     logger.info(f"Found plugin '{appname}'.")
-        cls.find_hooks()
 
     @staticmethod
     def plugins(skip_disabled: bool = False) -> List[PluginConfig]:
