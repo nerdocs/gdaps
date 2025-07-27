@@ -3,6 +3,7 @@ import logging
 import os
 import typing
 import warnings
+from types import ModuleType
 from typing import List, Union
 
 from django.apps import apps
@@ -10,6 +11,7 @@ from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import QuerySet
 from django.urls import include, path
+from django.utils.module_loading import module_has_submodule
 import importlib.metadata
 
 from gdaps.api import PluginConfig
@@ -188,48 +190,54 @@ class PluginManager:
         return list
 
     @classmethod
-    def load_plugin_submodule(cls, submodule: str, mandatory=False) -> list:
+    def load_plugin_submodule(
+        cls, submodule_name: str, mandatory=False
+    ) -> typing.Generator[ModuleType, typing.Any, None]:
         """
         Search plugin apps for specific submodules and load them.
 
-        :param submodule: the dotted name of the Django app's submodule to
-            import. This package must be a submodule of the
-            plugin's namespace, e.g. "schema" - then
-            ["<main>.core.schema", "<main>.laboratory.schema"] etc. will be
-            found and imported.
-        :param mandatory: If set to True, each found plugin _must_ contain the given
-            submodule. If any installed plugin doesn't have it, a PluginError is raised.
-        :return: a list of module objects that have been successfully imported.
+        Parameters:
+            submodule_name: the dotted name of the Django app's submodule to
+                import. This package must be a submodule of the
+                plugin's namespace, e.g. "schema" - then
+                ["<main>.core.schema", "<main>.laboratory.schema"] etc. will be
+                found and imported.
+            mandatory: If set to True, each found plugin _must_ contain the given
+                submodule. If any installed plugin doesn't have it, a PluginError
+                is raised.
+        Yields:
+            modules that have been successfully imported
         """
-        modules = []
         importlib.invalidate_caches()
         for app in PluginManager.plugins():
 
             # import all the submodules from all plugin apps
+            dotted_name = f"{app.name}.{submodule_name}"
+            if module_has_submodule(app.name, submodule_name):
+                logger.info(f" ✓ Loading plugin submodule {dotted_name}...")
+                try:
+                    yield importlib.import_module(dotted_name)
+                except ImportError as e:
+                    if mandatory:
+                        raise PluginError(
+                            f"The '{app.name}' app does not contain a (mandatory) '{submodule_name}' module"
+                        )
 
-            dotted_name = f"{app.name}.{submodule}"
-            try:
-                module = importlib.import_module(dotted_name)
-                modules.append(module)
-                logger.info(f" ✓ Successfully loaded plugin submodule {dotted_name}")
-            except ImportError as e:
-                if mandatory:
-                    raise PluginError(
-                        f"The '{app.name}' app does not contain a (mandatory) '{submodule}' module"
-                    )
-
-                # if THIS module is not present, just ignore it
-                if str(e) == f"No module named '{dotted_name}'":
-                    logger.info(f" i Ignoring missing submodule '{dotted_name}'. {e}")
-                else:
-                    # else the importing has another reason, like syntax errors in that module, etc.
-                    logger.error(f" ✘ Error importing submodule '{dotted_name}': {e}")
-        return modules
+                    # if THIS module is not present, just ignore it
+                    if str(e) == f"No module named '{dotted_name}'":
+                        logger.debug(
+                            f" i Ignoring missing submodule '{dotted_name}'. {e}"
+                        )
+                    else:
+                        # else the importing has another reason, like syntax errors in that module, etc.
+                        logger.error(
+                            f" ✘ Error importing submodule '{dotted_name}': {e}"
+                        )
 
     @classmethod
     def find_hooks(cls):
         if not cls._searched_for_hooks:
-            cls.load_plugin_submodule("gdaps_hooks")
+            cls.load_app_submodules("gdaps_hooks")
             cls._searched_for_hooks = True
 
     @classmethod
