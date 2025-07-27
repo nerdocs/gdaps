@@ -68,7 +68,7 @@ def test_hook_order_after(register_test_hooks):
         assert hook_fns, [empty_func, after_hook]
 
 
-def test_call_hooks_before_after(register_test_hooks):
+def test_call_hooks_order_before_after(register_test_hooks):
     def before_hook():
         pass
 
@@ -81,6 +81,50 @@ def test_call_hooks_before_after(register_test_hooks):
             assert hook_fns, [before_hook, after_hook, empty_func]
 
 
+def test_register_hook_as_decorator():
+    """Tests the 'implements' function when used as a decorator."""
+
+    hooks.define("test_decorator_hook", (int,), str)
+
+    # Use the decorator syntax
+    @hooks.implements("test_decorator_hook")
+    def my_implementation(a: int) -> str:
+        return str(a)
+
+    # Check if the function was registered correctly
+    hook_fns = hooks.get_hooks("test_decorator_hook")
+    assert hook_fns == [my_implementation]
+
+    # Check if the function works correctly
+    assert hook_fns[0](42) == "42"
+
+    # Clean up
+    hooks.unregister("test_decorator_hook", my_implementation)
+
+
+def test_register_hook_as_function_call():
+    """Tests the 'implements' function when used as a direct function call."""
+
+    hooks.define("test_function_call_hook", (str,), int)
+
+    # Create a function to register
+    def my_implementation(a: str) -> int:
+        return len(a)
+
+    # Register the function directly
+    hooks.implements("test_function_call_hook", my_implementation)
+
+    # Check if the function was registered correctly
+    hook_fns = hooks.get_hooks("test_function_call_hook")
+    assert hook_fns == [my_implementation]
+
+    # Check if the function works correctly
+    assert hook_fns[0]("hello") == 5
+
+    # Clean up
+    hooks.unregister("test_function_call_hook", my_implementation)
+
+
 def test_register_simple_hook(register_test_hooks):
     """Tests registering a simple hook."""
 
@@ -89,7 +133,7 @@ def test_register_simple_hook(register_test_hooks):
     def my_implementation() -> None: ...
 
 
-def test_register_hook_with_types(register_test_hooks):
+def test_register_hook_with_signature(register_test_hooks):
     """Tests registering a normal hook with correct, explicit types."""
 
     @hooks.implements("test_hook_name_str")
@@ -99,15 +143,15 @@ def test_register_hook_with_types(register_test_hooks):
     hooks.unregister("test_hook_name_str", my_implementation)
 
 
-def test_register_wrong_types(register_test_hooks):
+def test_register_wrong_signature(register_test_hooks):
     with pytest.raises(TypeError):
 
-        @hooks.implements("test_hook_name_str")
+        @hooks.implements("test_hook_name_str")  # param a:str
         def my_implementation(a: int) -> str: ...
 
     with pytest.raises(TypeError):
 
-        @hooks.implements("test_hook_name_str")
+        @hooks.implements("test_hook_name_str")  # param a:str
         def my_implementation(a: bool) -> str: ...
 
 
@@ -132,6 +176,25 @@ def test_register_wrong_type_count(register_test_hooks):
 
         @hooks.implements("test_hook_name_str")  # expects 1 arg
         def my_implementation(a: int, b: str, c: bool) -> str: ...
+
+
+def test_register_non_existent_hook():
+    """Tests that 'implements' raises ValueError when used with a non-existent hook name."""
+
+    # Define a test function
+    def my_implementation(a: int) -> str:
+        return str(a)
+
+    # Try to register with a non-existent hook name
+    with pytest.raises(ValueError, match="Hook 'non_existent_hook' is not defined."):
+        hooks.implements("non_existent_hook", my_implementation)
+
+    # Also test with decorator syntax
+    with pytest.raises(ValueError, match="Hook 'non_existent_hook' is not defined."):
+
+        @hooks.implements("non_existent_hook")
+        def another_implementation(a: int) -> str:
+            return str(a)
 
 
 def test_register_missing_type_annotation(register_test_hooks):
@@ -246,3 +309,29 @@ def test_return_implicit_none_hook():
     with temp_register_hook("test_hook_name_ret_none2", hook):
         for fn in hooks.get_hooks("test_hook_name_ret_none2"):
             assert fn() is None
+
+
+def test_register_hook_duplicate_warning(caplog):
+    """Tests that a warning is logged when registering a function already registered with the same hook."""
+
+    # Define a hook
+    hooks.define("test_duplicate_hook", (str,), int)
+
+    # Create a function to register
+    def my_implementation(a: str) -> int:
+        return len(a)
+
+    # Register the function the first time
+    hooks.implements("test_duplicate_hook", my_implementation)
+
+    # Clear logs before the second registration
+    caplog.clear()
+
+    # Register the function again - this should produce a warning
+    hooks.implements("test_duplicate_hook", my_implementation)
+
+    # Check that a warning was logged
+    assert "already registered" in caplog.text
+
+    # Clean up
+    hooks.unregister("test_duplicate_hook", my_implementation)
