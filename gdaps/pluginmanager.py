@@ -1,6 +1,7 @@
 import importlib
 import logging
 import os
+import typing
 import warnings
 from typing import List, Union
 
@@ -14,10 +15,11 @@ import importlib.metadata
 from gdaps.api import PluginConfig
 from gdaps.exceptions import PluginError
 
-try:
-    from rest_framework.routers import DefaultRouter, SimpleRouter
-except ImportError:
-    pass
+if typing.TYPE_CHECKING:
+    try:
+        from rest_framework.routers import DefaultRouter, SimpleRouter
+    except ImportError:
+        pass
 
 __all__ = ["PluginManager"]
 
