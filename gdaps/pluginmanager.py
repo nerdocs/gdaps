@@ -82,8 +82,7 @@ class PluginManager:
             raise ImproperlyConfigured(
                 "Plugin path could not be determined. Please run PluginManager.alter_installed_plugins() in your settings.py first."
             )
-        # TODO: use pathlib here
-        return os.path.join(settings.BASE_DIR, *cls.group.split("."))
+        return str(os.path.join(settings.BASE_DIR, *cls.group.split(".")))
 
     @classmethod
     def find_plugins(cls, group: str) -> List[str]:
