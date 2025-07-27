@@ -46,7 +46,7 @@ doc = [
     "mkdocs-autorefs",
     "pymdown-extensions",
     "pygments",
-    "mkdocs-autoapi",
+    "mkdocs-api-autonav",
     "mkdocstrings-python",
 ]
 dev = [
