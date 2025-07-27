@@ -204,6 +204,7 @@ On loading, GDAPS automatically discovers all hooks by calling [PluginManager.fi
 Any app can *define* hooks using the `@define`] decorator. You can do that in any file that is imported at django start, but it is recommended to put your hook definitions in your app's public `api.py` file.
 
 ```python
+# your_app/api.py
 from gdaps import hooks  
 
 hooks.define("my_app.greeter", (int, str), bool) 
@@ -220,24 +221,27 @@ You can define that hook everywhere in your code, but we recommend to do it in y
 
 ### Implementing hooks
 
-In a plugin, register your hook implementations with the `@register` decorator.
+In a plugin, register your hook implementations with the `@hooks.implements` decorator.
 The name of the function itself does not matter, but it must use the exact types of arguments and the return type that was defined before.
 
 ```python 
-from gdaps import hooks  
+from gdaps import hooks
 
-@hooks.register("my_app.greeter") 
-def hello(name: str, age:int) -> bool:     
+
+@hooks.implements("my_app.greeter")
+def hello(name: str, age: int) -> bool:
     print(f"Hello {name}, you are probably {age} years old.")
     return True
 
-@hooks.register("my_app.greeter") 
-def goodbye(name: str, age:int) -> bool:     
+
+@hooks.implements("my_app.greeter")
+def goodbye(name: str, age: int) -> bool:
     print(f"Goodbye {name}, I don't care about your age.")
     return True
 
-@hooks.register("my_app.greeter") 
-def unfriendly_greeter(name: str, age:int) -> bool:     
+
+@hooks.implements("my_app.greeter")
+def unfriendly_greeter(name: str, age: int) -> bool:
     print("Booh. Greeters are nonsense.")
     return False
 ```

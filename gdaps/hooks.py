@@ -89,7 +89,7 @@ def check_signature(fn: Callable, hook_name: str) -> None:
             )
 
 
-def register(hook_name: str, fn: Callable = None, weight: int = 0) -> Callable | None:
+def implements(hook_name: str, fn: Callable = None, weight: int = 0) -> Callable | None:
     """
     Register hook for `hook_name`. Can be used as a decorator:
     ```python
@@ -118,7 +118,7 @@ def register(hook_name: str, fn: Callable = None, weight: int = 0) -> Callable |
             logger.debug(
                 f"Function '{fn.__name__}' successfully registered for hook '{hook_name}'."
             )
-            register(hook_name, fn, weight=weight)
+            implements(hook_name, fn, weight=weight)
             return fn
 
         return decorator
