@@ -26,8 +26,8 @@ def empty_str_func(s: str) -> str:
 
 @pytest.fixture
 def register_test_hooks():
-    hooks.register("test_hook_name", empty_func)
-    hooks.register("test_hook_name_str", empty_str_func)
+    hooks.implements("test_hook_name", empty_func)
+    hooks.implements("test_hook_name_str", empty_str_func)
     yield
     hooks.unregister("test_hook_name", empty_func)
     hooks.unregister("test_hook_name_str", empty_str_func)
@@ -45,7 +45,7 @@ def temp_register_hook(hook_name: str, fn: Callable, order: int = 0):
     The hook will be removed afterwords.
 
     """
-    hooks.register(hook_name, fn, order)
+    hooks.implements(hook_name, fn, order)
     yield
     hooks.unregister(hook_name, fn)
 
@@ -85,14 +85,14 @@ def test_register_simple_hook(register_test_hooks):
     """Tests registering a simple hook."""
 
     # this may not throw an exception
-    @hooks.register("test_hook_name")
+    @hooks.implements("test_hook_name")
     def my_implementation() -> None: ...
 
 
 def test_register_hook_with_types(register_test_hooks):
     """Tests registering a normal hook with correct, explicit types."""
 
-    @hooks.register("test_hook_name_str")
+    @hooks.implements("test_hook_name_str")
     def my_implementation(a: str) -> str: ...
 
     # we have to clean up manually, as the hook is not removed by pytest
@@ -102,12 +102,12 @@ def test_register_hook_with_types(register_test_hooks):
 def test_register_wrong_types(register_test_hooks):
     with pytest.raises(TypeError):
 
-        @hooks.register("test_hook_name_str")
+        @hooks.implements("test_hook_name_str")
         def my_implementation(a: int) -> str: ...
 
     with pytest.raises(TypeError):
 
-        @hooks.register("test_hook_name_str")
+        @hooks.implements("test_hook_name_str")
         def my_implementation(a: bool) -> str: ...
 
 
@@ -115,22 +115,22 @@ def test_register_wrong_type_count(register_test_hooks):
 
     with pytest.raises(ValueError):
 
-        @hooks.register("test_hook_name")  # expects 0 args
+        @hooks.implements("test_hook_name")  # expects 0 args
         def my_implementation(a: int) -> int: ...
 
     with pytest.raises(ValueError):
 
-        @hooks.register("test_hook_name")  # expects 0 args
+        @hooks.implements("test_hook_name")  # expects 0 args
         def my_implementation(a: int, b: str, c: bool) -> int: ...
 
     with pytest.raises(ValueError):
 
-        @hooks.register("test_hook_name_str")  # expects 1 arg
+        @hooks.implements("test_hook_name_str")  # expects 1 arg
         def my_implementation() -> str: ...
 
     with pytest.raises(ValueError):
 
-        @hooks.register("test_hook_name_str")  # expects 1 arg
+        @hooks.implements("test_hook_name_str")  # expects 1 arg
         def my_implementation(a: int, b: str, c: bool) -> str: ...
 
 
@@ -138,7 +138,7 @@ def test_register_missing_type_annotation(register_test_hooks):
 
     with pytest.raises(TypeError):
 
-        @hooks.register("test_hook_name_str")
+        @hooks.implements("test_hook_name_str")
         def my_implementation(a_str) -> str: ...
 
 
@@ -146,14 +146,14 @@ def test_register_missing_return_type(register_test_hooks):
 
     with pytest.raises(TypeError):
 
-        @hooks.register("test_hook_name_str")
+        @hooks.implements("test_hook_name_str")
         def my_implementation(a: str): ...
 
 
 def test_register_missing_none_return_type(register_test_hooks):
     # registration of missing return type means return type == None
     # and should be ok
-    @hooks.register("test_hook_name")
+    @hooks.implements("test_hook_name")
     def my_implementation(): ...
 
 
