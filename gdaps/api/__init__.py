@@ -124,8 +124,7 @@ class InterfaceMeta(type):
     """Metaclass of Interfaces and Implementations
 
     This class follows Marty Alchin's principle of MountPoints.
-    Thanks for his GREAT piece of software:
-    http://martyalchin.com/2008/jan/10/simple-plugin-framework/
+    Thanks for his GREAT software pattern.
     """
 
     _interfaces = {}
@@ -204,6 +203,7 @@ __interfaces = []
 
 
 class Interface(metaclass=InterfaceMeta):
+    """The base class for plugin interfaces."""
 
     @classmethod
     def plugins(cls) -> typing.Iterable:
