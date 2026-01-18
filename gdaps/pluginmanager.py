@@ -173,8 +173,7 @@ class PluginManager:
         :param skip_disabled: If True, skips disabled plugins and only returns enabled ones. Defaults to ``False``.
         """
 
-        # TODO: test plugins() method
-        list = []
+        plugins_list = []
         for app in apps.get_app_configs():
             if not hasattr(app, "PluginMeta"):
                 continue
@@ -184,9 +183,9 @@ class PluginManager:
                 # skip disabled plugins per default
                 if not getattr(app.PluginMeta, "enabled", "True"):
                     continue
-            list.append(app)
+            plugins_list.append(app)
 
-        return list
+        return plugins_list
 
     def load_app_submodules(
         submodule_name: str,
