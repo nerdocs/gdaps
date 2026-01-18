@@ -1,17 +1,17 @@
 test:
-	pytest
+	uv run pytest
 
 coverage:
-	coverage run -m pytest
+	uv run coverage run -m pytest
 
 docs-live:
-	mkdocs serve
+	uv run mkdocs serve
 
 docs-build:
-	mkdocs build
+	uv run mkdocs build
 
 build:
-	python -m build
+	uv build
 
 publish: build
-	python -m twine upload --repository pypi dist/*
+	uv publish
