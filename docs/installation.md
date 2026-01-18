@@ -33,7 +33,8 @@ PROJECT_TITLE = "My cool project"
 ## Making `INSTALLED_APPS` more dynamic
 
 `INSTALLED_APPS` is fixed within Django, but we want plugins to change that, and inject dependencies dynamically.
-Add `"gdaps"` to the `INSTALLED_APPS` section, and call `PluginManager.alter_installed_apps()` right below it:
+
+Add `"gdaps"` to the `INSTALLED_APPS` section, and use `PluginManager.alter_installed_apps()` to load your plugins:
 
 ```python
 from gdaps.pluginmanager import PluginManager
@@ -44,12 +45,12 @@ INSTALLED_APPS = [
     "gdaps",
 ]
 # The following line is important: It loads all plugins from setuptools
-# entry points and from the directory named 'myproject.plugins':
-PluginManager.alter_installed_apps(INSTALLED_APPS, f"{PROJECT_NAME}.plugins")
+# entry points for 'myproject.plugins':
+INSTALLED_APPS = PluginManager.alter_installed_apps(INSTALLED_APPS, f"{PROJECT_NAME}.plugins")
 ```
 This allows each installed plugin to alter the INSTALLED_APPS list, and e.g. insert their own dependencies into it at the correct position. 
 
-The second argument is the "plugin path". You can use whatever you want, but we recommend that you use `{PROJECT_NAME}.plugins` here. Basically, this is all you really need so far, for a minimal working GDAPS-enabled Django application. See [usage](usage.md) for how to use GDAPS.
+The second argument is the "plugin group". You can use whatever you want, but we recommend that you use `{PROJECT_NAME}.plugins` here. GDAPS will then search for entry points in the group `{PROJECT_NAME}.plugins.installed_apps`.
 
 ## URL handling
 

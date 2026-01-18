@@ -88,45 +88,11 @@ class PluginManager:
         return str(os.path.join(settings.BASE_DIR, *cls.group.split(".")))
 
     @classmethod
-    def find_plugins(cls, group: str) -> List[str]:
-        """Finds plugins from entry points.
-        This function is supposed to be called in settings.py after the
-        INSTALLED_APPS variable. Therefore, it can not use global variables from
-        settings, to prevent circle imports.
+    def alter_installed_apps(cls, installed_apps: list[str], group: str) -> list[str]:
+        """Lets plugins update INSTALLED_APPS and add their own apps to it,
+        in arbitrary order.
 
-        :param group: a dotted path where to find plugin apps. This is used as
-            'group' for entry points.
-        :returns: A list of dotted app_names, which can be appended to
-            INSTALLED_APPS.
-        """
-
-        warnings.warn(
-            "The find_plugins() method is deprecated. Use alter_installed_apps() instead.",
-            DeprecationWarning,
-        )
-        if not group:
-            raise PluginError(
-                "You have to specify an entry points group "
-                "where GDAPS can look for plugins."
-            )
-
-        cls.group = group
-
-        installed_plugin_apps = []
-        entry_points = importlib.metadata.entry_points(group=group)
-        for entry_point in entry_points:
-            appname = entry_point.value
-            if entry_point.attr:
-                appname += "." + entry_point.attr
-            installed_plugin_apps.append(appname)
-            logger.info("Found plugin '{}'.".format(appname))
-
-        return installed_plugin_apps
-
-    @classmethod
-    def alter_installed_apps(cls, installed_apps: list[str], group: str) -> None:
-        """Lets plugins update INSTALLED_APPS and add their own apps to it, in arbitrary order.
-
+        This uses the Python entry point mechanism.
         Call this method directly after your settings.INSTALLED_APPS declaration.
         """
         if not group:
@@ -136,33 +102,19 @@ class PluginManager:
             )
 
         cls.group = group
-        entry_points = importlib.metadata.entry_points(group=group)
-        for entry_point in entry_points:
-            appname = entry_point.module
-            if entry_point.attr:
-                module = importlib.import_module(appname)
+        for entry_point in importlib.metadata.entry_points(group=group):
+            if ":" in entry_point.value:
+                module_name = entry_point.value.split(":", 1)[0]
+            else:
+                module_name = entry_point.value
+            module = importlib.import_module(module_name)
 
-                # if there is a function, call it
-                if hasattr(module, "alter_installed_apps") and callable(
-                    module.alter_installed_apps
-                ):
-                    module.alter_installed_apps(installed_apps)
-
-                # if there is only a variable, append it
-                elif hasattr(module, "INSTALLED_APPS"):
-                    installed_apps += module.INSTALLED_APPS
-                    appname += "." + entry_point.attr
-                    installed_apps.append(appname)
-                    logger.info(
-                        f"Found plugin '{appname}': {', '.join([app for app in module.INSTALLED_APPS])}"
-                    )
-
-                # legacy: if there is nothing, append the module name.
-                else:
-                    appname += "." + entry_point.attr
-                    if appname not in installed_apps:
-                        installed_apps.append(appname)
-                    logger.info(f"Found plugin '{appname}'.")
+            if hasattr(module, "alter_installed_apps") and callable(
+                module.alter_installed_apps
+            ):
+                module.alter_installed_apps(installed_apps)
+                logger.info(f"Plugin '{entry_point.name}' updated INSTALLED_APPS.")
+        return installed_apps
 
     @staticmethod
     def plugins(skip_disabled: bool = False) -> List[PluginConfig]:
