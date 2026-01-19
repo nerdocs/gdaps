@@ -3,6 +3,7 @@ import logging
 import os
 import typing
 import warnings
+from types import ModuleType
 from typing import List, Union
 
 from django.apps import apps, AppConfig
@@ -142,9 +143,8 @@ class PluginManager:
 
         return plugins_list
 
-    def load_app_submodules(
-        submodule_name: str,
-    ) -> list[AppConfig]:
+    @staticmethod
+    def load_app_submodules(submodule_name: str) -> list[AppConfig]:
         """
         Searches each app (not plugin!) for the given submodule and yields them.
 
@@ -163,7 +163,7 @@ class PluginManager:
     @classmethod
     def load_plugin_submodules(
         cls, submodule_name: str, mandatory=False
-    ) -> list[PluginConfig]:
+    ) -> list[ModuleType]:
         """
         Search plugin apps for specific submodules and load them.
 
@@ -177,9 +177,9 @@ class PluginManager:
                 submodule. If any installed plugin doesn't have it, a PluginError
                 is raised.
         Returns:
-            A list of PluginConfigs of successfully imported submodules
+            A list of successfully imported submodules
         """
-        configs = []
+        modules = []
         importlib.invalidate_caches()
         for app in PluginManager.plugins():
             # import all the submodules from all plugin apps
@@ -187,8 +187,8 @@ class PluginManager:
             if module_has_submodule(app.module, submodule_name):
                 logger.info(f" ✓ Loading plugin submodule {dotted_name}...")
                 try:
-                    importlib.import_module(dotted_name)
-                    configs.append(app)
+                    module = importlib.import_module(dotted_name)
+                    modules.append(module)
                 except ImportError as e:
                     # the importing has another reason, like syntax errors in that module, etc.
                     logger.error(f" ✘ Error importing submodule '{dotted_name}': {e}")
@@ -197,7 +197,7 @@ class PluginManager:
                     f"The '{app.name}' app does not contain a (mandatory) '"
                     f"{submodule_name}' module."
                 )
-        return configs
+        return modules
 
     @classmethod
     def find_hooks(cls):
@@ -251,25 +251,26 @@ class PluginManager:
         # Another unmanaged problem is 'dependencies':
         # FIXME: a dependency manager must be implemented into the PluginManager
 
-        module_list = PluginManager.load_plugin_submodules("urls")
+        modules = PluginManager.load_plugin_submodules("urls")
 
         urlpatterns = []
-        for module in module_list:
+        for module in modules:
             if module.__name__.startswith("gdaps"):
                 continue
 
             root_urlpatterns = getattr(module, "root_urlpatterns", None)
             if root_urlpatterns:
                 logger.info(
-                    f" ✓ Added urlpatterns from module '{module.__name__}' to global list."
+                    f" ✓ Added urlpatterns from module '{module.__name__}' to "
+                    f"global list."
                 )
                 urlpatterns += root_urlpatterns
-            try:
-                namespace = getattr(module, "app_name")
-            except AttributeError:
+
+            namespace = getattr(module, "app_name", None)
+            if not namespace:
                 raise ImproperlyConfigured(
-                    "A GDAPS plugin's urls.py must define an 'app_name'. "
-                    f"Please do that for '{module.__name__}'"
+                    f"'{module.__name__}' does not define an 'app_name'. "
+                    f"This is mandatory for GDAPS plugins."
                 )
             if getattr(module, "urlpatterns", None):
                 urlpatterns += [path(namespace + "/", include(module))]

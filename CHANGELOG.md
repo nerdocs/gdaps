@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.12.0] - unreleased
 ### Added
 - add support for abstract interfaces
+- load_plugin_submodules now returns modules instead of configs, as name suggests
 
 ## [0.11.0] - 2026-10-10
 - Plugins can now modify the INSTALLED_APPS by using `alter_installed_apps()`
