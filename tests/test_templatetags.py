@@ -3,7 +3,7 @@ from django.template import Template, TemplateSyntaxError
 from django.template.context import Context
 
 from gdaps.api import Interface
-from gdaps.api.interfaces import ITemplatePluginMixin
+from gdaps.api.interfaces import ITemplatePlugin
 
 
 def render_template(string: str, context: dict = None):
@@ -14,7 +14,7 @@ def render_template(string: str, context: dict = None):
 
 
 # simple template
-class IAnyItem(ITemplatePluginMixin, Interface):
+class IAnyItem(ITemplatePlugin):
     pass
 
 
@@ -33,7 +33,7 @@ def test_render_plugin_with_simple_template_with_interface_in_quotes():
 
 
 # template file
-class IAnyItemFile(ITemplatePluginMixin, Interface):
+class IAnyItemFile(ITemplatePlugin):
     pass
 
 
@@ -47,7 +47,7 @@ def test_render_plugin_with_file_template():
 
 
 # simple context
-class IAnyItem2(ITemplatePluginMixin, Interface):
+class IAnyItem2(ITemplatePlugin):
     pass
 
 
@@ -64,7 +64,7 @@ def test_render_plugin_with_simple_passed_context():
 
 
 # simple context as attr
-class IContextItem(ITemplatePluginMixin, Interface):
+class IContextItem(ITemplatePlugin):
     pass
 
 
@@ -91,7 +91,7 @@ def test_render_plugin_with_simple_class_context_overridden():
 
 
 # context with get_plugin_context method
-class IContextMethodItem(ITemplatePluginMixin, Interface):
+class IContextMethodItem(ITemplatePlugin):
     pass
 
 

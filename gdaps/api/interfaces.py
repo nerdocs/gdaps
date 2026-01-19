@@ -1,13 +1,9 @@
 from django.template.context import Context
 
-
-class InterfaceNotFound(Exception):
-    """Interface with this name was not found"""
-
-    pass
+from gdaps.api.base import Interface
 
 
-class ITemplatePluginMixin:
+class ITemplatePlugin(Interface):
     """A mixin that can be inherited from to build renderable plugins.
 
     Create an interface that inherits from ITemplatePluginMixin. Each
@@ -28,6 +24,8 @@ class ITemplatePluginMixin:
     one after each other, in a line. Each plugin can come from another app.
     You can change the order of the rendering using the `weight` attribute.
     """
+
+    __abstract__ = True
 
     template: str = ""
     template_name: str = ""
@@ -53,7 +51,7 @@ class ITemplatePluginMixin:
 
 # These hooks are highly experimental and likely to change in the future.
 # don't take them as stable API.
-class IFormExtensionMixin:
+class IFormExtension(Interface):
     """A mixin to create interfaces from, to extend Django forms."""
 
     class Media:
@@ -108,7 +106,7 @@ class IFormExtensionMixin:
         """
 
 
-class IViewExtensionMixin:
+class IViewExtension(Interface):
     """A mixin to create Interfaces from, which extend Django views."""
 
     def alter_context_data(self, **kwargs) -> dict:

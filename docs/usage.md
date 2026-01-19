@@ -126,10 +126,10 @@ class IQuackWalkMixin:
     def walk(self):
         pass
 
- class IDuck(IQuackWalkMixin, Interface):
+ class IDuck(IQuackWalkMixin):
     name = "Duck"
 
-class IGoose(IQuackWalkMixin, Interface):
+class IGoose(IQuackWalkMixin):
     name = "Goose"
 ```
 
@@ -300,9 +300,10 @@ implementor knows what to expect.
 # main_app/api/interfaces.py
 
 from gdaps.api import Interface
-from gdaps.api.interfaces import ITemplatePluginMixin
+from gdaps.api.interfaces import ITemplatePlugin
 
-class AnyItem(ITemplatePluginMixin, Interface):
+
+class AnyItem(ITemplatePlugin):
     """Any list item, must contain a <li> element as root."""
 ```
 
