@@ -135,6 +135,36 @@ class IGoose(IQuackWalkMixin, Interface):
 
 This way you can create interfaces that inherit from one or more mixins.
 
+### Abstract Interfaces
+
+Sometimes you want to create a base class for multiple interfaces that shares common logic or attributes, but shouldn't be registered as a standalone interface itself. You can achieve this by setting the `__abstract__ = True` attribute in the class definition.
+
+```python
+from gdaps.api import Interface
+
+class IBaseInterface(Interface):
+    __abstract__ = True
+    
+    def common_method(self):
+        # some shared logic
+        pass
+
+class IReal(IBaseInterface):
+    # This will be registered as a real interface
+    pass
+
+class AnotherReal(IBaseInterface):
+    # This will also be registered
+    pass
+```
+
+Abstract interfaces:
+* Are **not registered** in the interface registry.
+* Cannot be iterated over (since they aren't registered).
+* Serve purely as base classes for other interfaces.
+
+Note that `__abstract__` is **not inherited**. Subclasses of an abstract interface are considered real interfaces unless they also explicitly set `__abstract__ = True`.
+
 ## Implementations
 
 You can then easily implement an interface in any other file (in the same plugin or in another plugin) by subclassing 

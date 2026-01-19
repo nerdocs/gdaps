@@ -138,6 +138,10 @@ class InterfaceMeta(type):
 
         if mcs is Interface:
             raise TypeError("The <Interface> class cannot be iterated over directly.")
+
+        if mcs.__dict__.get("__abstract__", False):
+            raise TypeError("Abstract interfaces cannot be iterated over.")
+
         # return only enabled plugins
         plugin_list = [impl for impl in mcs._implementations if impl.enabled()]
         # if __sort_attribute__ attribute is available, sort list by given attribute
@@ -162,10 +166,15 @@ class InterfaceMeta(type):
 
     def __len__(mcs) -> int:
         """Return the number of plugins that implement this interface."""
+        if mcs.__dict__.get("__abstract__", False):
+            raise TypeError("Abstract interfaces cannot be iterated over.")
         return len(mcs.enabled_plugins())  # type: ignore[attr-defined]
 
     def __contains__(mcs, cls: type) -> bool:
         """Returns True if there is a plugin implementing this interface."""
+        if mcs.__dict__.get("__abstract__", False):
+            raise TypeError("Abstract interfaces cannot be iterated over.")
+
         # TODO: test
         if getattr(mcs, "__instantiate_plugins__", True):
             return cls in [type(impl) for impl in mcs._implementations]
@@ -206,7 +215,13 @@ class Interface(metaclass=InterfaceMeta):
     """The base class for plugin interfaces."""
 
     def __init_subclass__(cls):
-        if hasattr(cls, "_implementations"):
+        # check if any of the bases has _implementations and is an interface.
+        # we skip Interface itself.
+        has_interface_base = any(
+            getattr(base, "__interface__", False) for base in cls.__mro__[1:]
+        )
+
+        if has_interface_base:
             # this is already a subclass of your interface, meaning it is an implementation
             cls.__interface__ = False
             # set `_implementations` instance attr to empty set, as it should not be
@@ -219,11 +234,20 @@ class Interface(metaclass=InterfaceMeta):
                 plugin = cls
 
             for base in cls.__mro__[1:]:
-                if hasattr(base, "_implementations"):
+                if hasattr(base, "_implementations") and getattr(
+                    base, "__interface__", False
+                ):
                     base._implementations.add(plugin)
         else:
-            # this is a new interface
+            # this is a new interface OR an abstract base for interfaces
             cls._implementations = set()
+
+            if cls.__dict__.get("__abstract__", False):
+                cls.__interface__ = False
+                # We still need to allow it to have _implementations so its subclasses
+                # can find it if they want, but more importantly, we DON'T register it.
+                return
+
             cls.__interface__ = True
 
             if cls.__name__ in cls._interfaces:
@@ -252,6 +276,9 @@ class Interface(metaclass=InterfaceMeta):
     @classmethod
     def all_plugins(cls) -> list:
         """Returns all plugins, even if they are not enabled."""
+        if cls.__dict__.get("__abstract__", False):
+            raise TypeError("Abstract interfaces cannot be iterated over.")
+
         # return a list from _implementations, sorted by the plugin's weight.'
         return list(cls._implementations) if hasattr(cls, "_implementations") else []
 

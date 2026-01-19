@@ -276,3 +276,60 @@ def test_2_interfaces_repr():
 def test_get_unknown_interface():
     with pytest.raises(KeyError):
         _interface = Interface["not_registered_interface_name"]
+
+
+def test_abstract_interface():
+    class IAbstract(Interface):
+        __abstract__ = True
+
+    class IReal(IAbstract):
+        pass
+
+    class RealImpl(IReal):
+        pass
+
+    # IAbstract should not be in Interface._interfaces
+    # We access via the meta class to be sure
+    from gdaps.api import InterfaceMeta
+
+    assert "IAbstract" not in InterfaceMeta._interfaces
+    # IReal should be in Interface._interfaces
+    assert "IReal" in InterfaceMeta._interfaces
+
+    # RealImpl should be an implementation of IReal
+    assert len(IReal) == 1
+    assert isinstance(list(IReal)[0], RealImpl)
+
+    # Iteration over IAbstract should fail
+    with pytest.raises(TypeError, match="Abstract interfaces cannot be iterated over."):
+        for _ in IAbstract:
+            pass
+
+    with pytest.raises(TypeError, match="Abstract interfaces cannot be iterated over."):
+        len(IAbstract)
+
+    with pytest.raises(TypeError, match="Abstract interfaces cannot be iterated over."):
+        IAbstract.all_plugins()
+
+
+def test_abstract_interface_no_warning():
+    import warnings
+
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+
+        class AbstractBase(Interface):
+            __abstract__ = True
+
+        # Should not warn about not starting with 'I' if it is abstract
+        assert (
+            len(
+                [
+                    warning
+                    for warning in w
+                    if "Interface names should start with a capital 'I'"
+                    in str(warning.message)
+                ]
+            )
+            == 0
+        )
