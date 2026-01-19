@@ -184,7 +184,7 @@ class PluginManager:
         for app in PluginManager.plugins():
             # import all the submodules from all plugin apps
             dotted_name = f"{app.name}.{submodule_name}"
-            if module_has_submodule(app.name, submodule_name):
+            if module_has_submodule(app.module, submodule_name):
                 logger.info(f" ✓ Loading plugin submodule {dotted_name}...")
                 try:
                     importlib.import_module(dotted_name)
