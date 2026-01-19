@@ -4,7 +4,6 @@ import sys
 import importlib.metadata
 
 from django.conf import settings
-from django.core.exceptions import ImproperlyConfigured
 
 from gdaps import __version__
 from gdaps import api
