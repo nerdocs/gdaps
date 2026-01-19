@@ -153,7 +153,7 @@ class InterfaceMeta(type):
             other, _get_sort_attr(other), 0
         )
 
-    def __getitem__(mcs, item) -> typing.Self:
+    def __getitem__(mcs, item) -> "Interface":
         """Allow the Interface class to be accessed like a dictionary, where the keys represent the names of the interfaces, and the values are the corresponding interfaces."""
         # FIXME: only respond if called from an interface, not from an implementation.
         if item not in mcs._interfaces:
@@ -162,7 +162,7 @@ class InterfaceMeta(type):
 
     def __len__(mcs) -> int:
         """Return the number of plugins that implement this interface."""
-        return len(mcs.enabled_plugins())
+        return len(mcs.enabled_plugins())  # type: ignore[attr-defined]
 
     def __contains__(mcs, cls: type) -> bool:
         """Returns True if there is a plugin implementing this interface."""
@@ -199,7 +199,7 @@ class InterfaceMeta(type):
                 )
 
 
-__interfaces = []
+__interfaces: list[type["Interface"]] = []
 
 
 class Interface(metaclass=InterfaceMeta):
@@ -253,28 +253,28 @@ class Interface(metaclass=InterfaceMeta):
     def all_plugins(cls) -> list:
         """Returns all plugins, even if they are not enabled."""
         # return a list from _implementations, sorted by the plugin's weight.'
-        return list(cls._implementations)
+        return list(cls._implementations) if hasattr(cls, "_implementations") else []
 
     @classmethod
-    def enabled_plugins(mcs) -> list:
+    def enabled_plugins(cls) -> list:
         """Returns a list of enabled plugins.
 
         Beware that this method is at the class level. Implementations' `enabled()`
         method must return a bool instead.
         """
-        return [impl for impl in mcs if impl.enabled()]
+        return [impl for impl in cls if impl.enabled()]
 
     @classmethod
-    def disabled_plugins(mcs) -> list:
+    def disabled_plugins(cls) -> list:
         """Returns a list of disabled plugins.
 
         Beware that this method is at the class level. Implementations' `disabled()`
         method must return a bool instead.
         """
-        return [impl for impl in mcs if not impl.enabled()]
+        return [impl for impl in cls if not impl.enabled()]
 
     @classmethod
-    def enabled(self):
+    def enabled(cls):
         """Returns True if this plugin is enabled, else False.
 
         Beware that this is a class method, so if your plugins are classes
