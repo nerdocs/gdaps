@@ -72,7 +72,10 @@ class PluginManager:
     _searched_for_hooks: bool = False
 
     def __init__(self):
-        raise PluginError("PluginManager is not meant to be instantiated.")
+        raise PluginError(
+            "PluginManager is not meant to be instantiated. Please use "
+            "the class methods."
+        )
 
     @classmethod
     def plugin_path(cls) -> str:
