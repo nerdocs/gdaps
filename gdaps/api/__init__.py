@@ -205,16 +205,6 @@ __interfaces = []
 class Interface(metaclass=InterfaceMeta):
     """The base class for plugin interfaces."""
 
-    @classmethod
-    def plugins(cls) -> typing.Iterable:
-        warnings.warn(
-            f"<Interface>.plugins() is deprecated and will be removed. "
-            f"Please iterate directly over the '{cls.__name__}' class (= '{cls.__name__}.enabled_plugins()"
-            f"'), '.all_plugins()' or '.disabled_plugins()'.",
-            DeprecationWarning,
-        )
-        return cls._implementations
-
     def __init_subclass__(cls):
         if hasattr(cls, "_implementations"):
             # this is already a subclass of your interface, meaning it is an implementation
