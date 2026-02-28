@@ -274,7 +274,7 @@ class Interface(metaclass=InterfaceMeta):
                 cls.__instanciate_plugins__ = getattr(cls, "__service__", True)
 
     @classmethod
-    def all_plugins(cls) -> list:
+    def all_plugins(cls) -> list["InterfaceMeta|Interface"]:
         """Returns all plugins, even if they are not enabled."""
         if cls.__dict__.get("__abstract__", False):
             raise TypeError("Abstract interfaces cannot be iterated over.")
@@ -283,7 +283,7 @@ class Interface(metaclass=InterfaceMeta):
         return list(cls._implementations) if hasattr(cls, "_implementations") else []
 
     @classmethod
-    def enabled_plugins(cls) -> list:
+    def enabled_plugins(cls) -> list["InterfaceMeta|Interface"]:
         """Returns a list of enabled plugins.
 
         Beware that this method is at the class level. Implementations' `enabled()`
@@ -292,7 +292,7 @@ class Interface(metaclass=InterfaceMeta):
         return [impl for impl in cls if impl.enabled()]
 
     @classmethod
-    def disabled_plugins(cls) -> list:
+    def disabled_plugins(cls) -> list["InterfaceMeta|Interface"]:
         """Returns a list of disabled plugins.
 
         Beware that this method is at the class level. Implementations' `disabled()`
@@ -301,7 +301,7 @@ class Interface(metaclass=InterfaceMeta):
         return [impl for impl in cls if not impl.enabled()]
 
     @classmethod
-    def enabled(cls):
+    def enabled(cls) -> bool:
         """Returns True if this plugin is enabled, else False.
 
         Beware that this is a class method, so if your plugins are classes
