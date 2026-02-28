@@ -27,7 +27,7 @@ def test_enabled_implementations():
         # either plugins have a .enabled() method which returns True, or (per default) are enabled by
         # not having this method.
         # There may not be any disabled plugin in the list!
-        assert i.enabled()
+        assert i.enabled() is True
 
 
 def test_all_implementations():
