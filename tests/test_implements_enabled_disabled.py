@@ -43,7 +43,7 @@ def test_disabled_implementations():
     # assert len(ITestInterface.disabled()) == 1
     for i in ITestInterface.disabled_plugins():
         # There may not be any enabled plugin in the list!
-        assert i.enabled is False
+        assert i.enabled() is False
 
 
 # ------------------------------------------------------------
