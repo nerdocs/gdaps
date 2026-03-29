@@ -30,8 +30,23 @@ nav:
   - Welcome: index.md
   - Introduction: introduction.md
   - Installation: installation.md
-  - Usage: usage.md
-  - Contributing: contributing.md
+  - Quick Start: usage.md
+  - Plugin Development:
+      - plugins/creating.md
+      - plugins/static-dynamic.md
+      - plugins/appconfig.md
+  - Core Concepts:
+      - core/interfaces.md
+      - core/implementations.md
+      - core/hooks.md
+  - Advanced Features:
+      - advanced/plugin-forms.md
+      - advanced/template-plugins.md
+      - advanced/url-routing.md
+      - advanced/plugin-settings.md
+      - advanced/drf.md
+      - advanced/admin.md
+      - advanced/signals.md
+  - Reference:
+      - reference/contributing.md
   - License: LICENSE.md
-  - Extensions:
-      - Django Rest Framework: drf.md

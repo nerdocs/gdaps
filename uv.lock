@@ -366,6 +366,11 @@ dependencies = [
 dev = [
     { name = "black" },
     { name = "keyring" },
+    { name = "mkdocs" },
+    { name = "mkdocs-api-autonav" },
+    { name = "mkdocs-autorefs" },
+    { name = "mkdocs-material" },
+    { name = "mkdocstrings" },
     { name = "myst-parser" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -397,6 +402,11 @@ requires-dist = [
 dev = [
     { name = "black", specifier = ">=22.3" },
     { name = "keyring", specifier = ">=22" },
+    { name = "mkdocs", specifier = ">=1.6.1" },
+    { name = "mkdocs-api-autonav", specifier = ">=0.4.0" },
+    { name = "mkdocs-autorefs", specifier = ">=1.4.3" },
+    { name = "mkdocs-material", specifier = ">=9.7.1" },
+    { name = "mkdocstrings", specifier = ">=1.0.0" },
     { name = "myst-parser" },
     { name = "pytest", specifier = ">=6" },
     { name = "pytest-cov", specifier = "==2.7.1" },
