@@ -3,6 +3,102 @@ from django.template.context import Context
 from gdaps.api.base import Interface
 
 
+class IFormFieldProvider(Interface):
+    """Abstract base interface for contributing fields to a :class:`~gdaps.forms.PluginForm`.
+
+    Define a **concrete** interface that inherits from this class to create a form
+    extension point, then assign that concrete interface to the ``interface`` attribute
+    of a :class:`~gdaps.forms.PluginForm` subclass.  Plugins implement the concrete
+    interface to participate in the form.
+
+    Example::
+
+        # your_app/api/interfaces.py
+        from gdaps.api.interfaces import IFormFieldProvider
+
+        class IRegistrationFormFields(IFormFieldProvider):
+            pass
+
+        # your_app/forms.py
+        from gdaps.forms import PluginForm
+        from your_app.api.interfaces import IRegistrationFormFields
+
+        class RegistrationForm(PluginForm):
+            interface = IRegistrationFormFields
+            username = forms.CharField()
+
+            def save(self):
+                # handle own fields …
+                self.save_plugins()   # delegate to plugins
+
+        # a_plugin/forms.py
+        from your_app.api.interfaces import IRegistrationFormFields
+
+        class NewsletterFields(IRegistrationFormFields):
+            weight = 10   # controls position relative to other plugins
+
+            def get_fields(self):
+                return {"subscribe": forms.BooleanField(required=False, label="Subscribe to newsletter")}
+
+            def clean(self, form):
+                # optionally add cross-field validation errors
+                pass
+
+            def save(self, form):
+                subscribe = form.cleaned_data.get("subscribe", False)
+                # … persist the value
+
+    **Ordering / positioning**
+
+    Plugin implementations are iterated in ascending ``weight`` order (lower = earlier).
+    All fields returned by a single plugin appear consecutively in the form, so plugins
+    are naturally "grouped" in the rendered form.  To control the position of your
+    plugin's fields relative to others, set a lower or higher ``weight``.
+    """
+
+    __abstract__ = True
+
+    #: Controls the position of this plugin's fields relative to other plugins.
+    #: Lower values appear first (default: 0).
+    weight: int = 0
+
+    #: Section caption for this plugin's fields in the form
+    title: str = ""
+
+    def get_fields(self) -> dict:
+        """Return form fields contributed by this plugin.
+
+        Returns:
+            A ``{field_name: Field}`` dict.  The fields are added to the host
+            form in ``weight`` order; all fields from one plugin appear
+            consecutively.  Return an empty dict to contribute no fields.
+        """
+        return {}
+
+    def clean(self, form) -> None:
+        """Validate plugin fields within the host form's ``clean()`` cycle.
+
+        Called automatically by :meth:`~gdaps.forms.PluginFormMixin.clean` after
+        Django's own field-level validation.  Use ``form.add_error(field, msg)``
+        to attach validation errors to specific fields so they are displayed
+        alongside those fields in the template.
+
+        Args:
+            form: the :class:`~gdaps.forms.PluginForm` instance whose
+                ``cleaned_data`` is already populated.
+        """
+
+    def save(self, form) -> None:
+        """Persist plugin field data from the validated form.
+
+        Called automatically by :meth:`~gdaps.forms.PluginFormMixin.save_plugins`.
+        Access submitted values through ``form.cleaned_data``.
+
+        Args:
+            form: the validated :class:`~gdaps.forms.PluginForm` instance.
+        """
+
+
 class ITemplatePlugin(Interface):
     """A mixin that can be inherited from to build renderable plugins.
 
@@ -49,61 +145,6 @@ class ITemplatePlugin(Interface):
         return context
 
 
-# These hooks are highly experimental and likely to change in the future.
-# don't take them as stable API.
-class IFormExtension(Interface):
-    """A mixin to create interfaces from, to extend Django forms."""
-
-    class Media:
-        js = ()
-        css = {}
-
-    field_names = []
-
-    def alter_fields(self, fields: dict):
-        """plugin hook for altering form fields.
-
-        Attributes:
-            fields: the form fields to alter. Can be changed in the method.
-        """
-
-    def alter_layout(self, layout):
-        """plugin hook for altering a crispy form Layout() object.
-
-        Call this method from your Form's  `__init__()` method.
-        Attributes:
-            layout: the crispy Layout object of the extended form.
-                Modify it to your needs in this method.
-        """
-
-    def pre_save(self, instance, commit: bool) -> None:
-        """Plugin hook to be called from a ModelForm's save() method before saving the instance."""
-
-    def post_save(self, instance, commit: bool) -> None:
-        """Plugin hook to be called from a ModelForm's save() method after saving the instance."""
-
-    def clean(self, host_form) -> dict:
-        """Plugin hook to be called from within the extended Form's `clean()` method.
-
-        Call this method and return its result at the end of your form's clean() method.
-        '''python
-        for plugin in MyFormExtension:
-            cleaned_data = plugin.clean(self)
-        return cleaned_data
-        ```
-        You can then add some errors to the form via
-        ```python
-        form.add_error(field_name, ValidationError("Error message", code="invalid"))
-        ```
-        and the host form will display the error at the specified field.
-
-        Attributes:
-            form: the main form where this plugin hooks into.
-                the cleaned_data of the form can be obtained via form.cleaned_data.
-
-        Return:
-            the (possibly modified) cleaned_data of the plugin form.
-        """
 
 
 class IViewExtension(Interface):
