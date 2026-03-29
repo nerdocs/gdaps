@@ -6,7 +6,7 @@ from gdaps.api.base import Interface
 class ITemplatePlugin(Interface):
     """A mixin that can be inherited from to build renderable plugins.
 
-    Create an interface that inherits from ITemplatePluginMixin. Each
+    Create an interface that inherits from ITemplatePlugin. Each
     implementation must either have a `template` (direct string HTML template,
     for short ones) or `template_name` (which points to the template to render).
 
