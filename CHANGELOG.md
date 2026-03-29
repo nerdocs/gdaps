@@ -5,10 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.12.0] - unreleased
+## [0.12.1] - unreleased
 ### Added
 - add support for abstract interfaces
 - load_plugin_submodules now returns modules instead of configs, as name suggests
+- add a hooks subsystem for lightweight extension points
+- load_app_submodules() helper to get submodules from all apps
+
+### Changed
+- replace ITemplatePluginMixin with ITemplatePlugin
+- refactor: simplify enabled_plugins and fix disabled_plugins logic
+- rename hooks.register to hooks.implements
+- use checks framework for PROJECT_NAME/TITLE instead of running in AppConfig.ready()
+- use importlib instead of deprecated pkg_resources
+- switch to uv as build system, update dependencies
+- deprecate find_plugins, use alter_installed_apps
+- remove deprecated Interface.plugins() method
+
+### Fixed
+- fix importing of submodule on demand
+- fix test assertions
+- migrations: update id field in GdapsPlugin to use AutoField
 
 ## [0.11.0] - 2026-10-10
 - Plugins can now modify the INSTALLED_APPS by using `alter_installed_apps()`
