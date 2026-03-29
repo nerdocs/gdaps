@@ -289,7 +289,7 @@ class Interface(metaclass=InterfaceMeta):
         Beware that this method is at the class level. Implementations' `enabled()`
         method must return a bool instead.
         """
-        return [impl for impl in cls if impl.enabled()]
+        return [impl for impl in cls]
 
     @classmethod
     def disabled_plugins(cls) -> list["InterfaceMeta|Interface"]:
@@ -298,7 +298,7 @@ class Interface(metaclass=InterfaceMeta):
         Beware that this method is at the class level. Implementations' `disabled()`
         method must return a bool instead.
         """
-        return [impl for impl in cls if not impl.enabled()]
+        return [impl for impl in cls.all_plugins() if not impl.enabled()]
 
     @classmethod
     def enabled(cls) -> bool:
