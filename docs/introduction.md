@@ -24,7 +24,7 @@ GDAPS apps...
 
 
 The ["observer pattern"](https://en.wikipedia.org/wiki/Observer_pattern) plugin system is completely decoupled from the PluginManager
-(which manages GDAPS pluggable Django apps), so basically you have two choices to use GDAPS:
+(which manages GDAPS pluggable Django apps), so you have two choices to use GDAPS:
 
 ### Simple mode
 

@@ -17,6 +17,7 @@ This command asks a few questions, creates a basic Django app in the plugin path
 `PluginManager.find_plugins()`. It provides useful defaults as well as a setup.py/setup.cfg file.
 
 You now have two choices for this plugin:
+
 * add it statically to `INSTALLED_APPS`: see [Static plugins](#static-plugins).
 * make use of the dynamic loading feature: see [Dynamic plugins](#dynamic-plugins).
 
@@ -229,9 +230,9 @@ You can use both in your app/plugins, GDAPS hooks **and** Django signals/slots.
 
 ### Defining hooks
 
-On loading, GDAPS automatically discovers all hooks by calling [PluginManager.find_hooks()]{.title-ref}. It finds all files named [gdaps_hooks.py]{.title-ref} of your INSTALLED_APPS, and imports them. A  good practice is to create all your hooks there.
+On loading, GDAPS automatically discovers all hooks by calling [PluginManager.find_hooks()]{.title-ref}. It finds all files named [gdaps_hooks.py]{.title-ref} of your INSTALLED_APPS, and imports them. A good practice is to create all your hooks there.
 
-Any app can *define* hooks using the `@define`] decorator. You can do that in any file that is imported at django start, but it is recommended to put your hook definitions in your app's public `api.py` file.
+Any app can *define* hooks using the `@define` decorator. You can do that in any file that is imported at django start, but it is recommended to put your hook definitions in your app's public `api.py` file.
 
 ```python
 # your_app/api.py
