@@ -14,7 +14,7 @@ Create a plugin using a Django management command:
 ```
 
 This command asks a few questions, creates a basic Django app in the plugin path chosen in 
-`PluginManager.find_plugins()`. It provides useful defaults as well as a setup.py/setup.cfg file.
+`PluginManager.find_plugins()`. 
 
 You now have two choices for this plugin:
 
@@ -54,7 +54,8 @@ Of course this also works when plugins are installed from PyPi or from other dir
 
 ## The plugin AppConfig
 
-Plugins' AppConfigs must provide an inner class named `PluginMeta`, or a so named attribute pointing to an external class. For more information see `gdaps.apps.PluginMeta`{.interpreted-text role="class"}.
+Plugins' AppConfigs must provide an inner class named `PluginMeta`, or a so named attribute pointing to an external class. For more information see `gdaps.api.PluginMeta`{.interpreted-text
+role="class"}.
 
 ## Interfaces
 
@@ -293,7 +294,7 @@ Plugins usually provide not only interfaces for the backend, but also
 for the frontend. GDAPS supports plugin rendering in Django templates,
 which have to follow a certain pattern. Define your interface in the
 providing app, e.g. as usually in `.api.interfaces`, and let it inherit
-`gdaps.api.interfaces.ITemplatePluginMixin`{.interpreted-text
+`gdaps.api.interfaces.ITemplatePlugin`{.interpreted-text
 role="class"}. Don't forget to document your interface, so that the
 implementor knows what to expect.
 
@@ -310,10 +311,10 @@ class AnyItem(ITemplatePlugin):
 
 This defines the plugin interface your plugins can implement. You have to
 follow a certain pattern here, or let your interface inherit from
-`ITemplatePluginMixin`, which helps your IDE with auto-suggestions. The
+`ITemplatePlugin`, which helps your IDE with auto-suggestions. The
 mixin defines a few methods and attributes you can make use of:
 
-## ITemplatePluginMixin
+## ITemplatePlugin
 
 This mixin provides a few predefined attributes that eases your work.
 
@@ -334,7 +335,7 @@ context
 :   a dict that provides the context for template rendering. It updates the global context.
 
 
-If you want to customize it further, see [`gdaps.api.interfaces.ITemplatePluginMixin`]().
+If you want to customize it further, see [`gdaps.api.interfaces.ITemplatePlugin`]().
 
 Now, in your other plugins, create the implementation:
 
