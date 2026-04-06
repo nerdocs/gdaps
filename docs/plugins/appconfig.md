@@ -20,7 +20,7 @@ class MyPluginConfig(PluginConfig):
         version = "1.0.0"
         category = "Utilities"
         hidden = False
-        compatibility = "myproject>=1.0.0"  # Semantic version compatibility string
+        requires = "myproject>=1.0.0"  # Semantic version requires string
         
         def install(self):
             """Called once when plugin is first synced to DB"""
@@ -54,8 +54,8 @@ class MyPluginConfig(PluginConfig):
 `hidden`
 :   If `True`, the plugin is hidden from admin interfaces (default: `False`).
 
-`compatibility`
-:   Semantic version compatibility string to specify which versions of the main project this plugin is compatible with.
+`requires`
+:   PEP 508 dependency string specifying which package version this plugin requires, e.g. `"myproject.core>=1.0.0,<2.0.0"`.
 
 ### PluginMeta Methods
 

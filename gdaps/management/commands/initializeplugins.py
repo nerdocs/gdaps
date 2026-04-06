@@ -57,7 +57,7 @@ class Command(BaseCommand):
                     pass
                     # there is a newer version available on disk
 
-                    # FIXME: check PluginMeta.compatibility
+                    # FIXME: check PluginMeta.requires
 
                     # if self.is_database_synchronized():
                     #     # at this point, the db is in sync with the files according to Django.
@@ -96,8 +96,8 @@ class Command(BaseCommand):
                         )
                     )
 
-                # TODO: add compatibility check
-                plugin.compatibility = getattr(meta, "compatibility", "")
+                # TODO: add requires check
+                plugin.requires = getattr(meta, "requires", "")
 
                 plugin.save()
 

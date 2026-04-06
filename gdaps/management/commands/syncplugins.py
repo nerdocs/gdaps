@@ -66,7 +66,7 @@ class Command(BaseCommand):
         db_plugin.description = getattr(meta, "description", "")
         db_plugin.hidden = getattr(meta, "hidden", False)
         db_plugin.version = app.PluginMeta.version
-        db_plugin.compatibility = getattr(meta, "compatibility", "")
+        db_plugin.requires = getattr(meta, "requires", "")
 
         db_plugin.save()
 
@@ -94,7 +94,7 @@ class Command(BaseCommand):
                 if Version(file_version) > Version(db_plugin.version):
                     # there is a newer version available on disk
 
-                    # TODO: check PluginMeta.compatibility here
+                    # TODO: check PluginMeta.requires here
 
                     logger.warning(
                         f"     There is a newer version of the '{app.verbose_name}' plugin available."
@@ -133,7 +133,7 @@ class Command(BaseCommand):
                     )
                 self._copy_plugin_to_db(app, db_plugin)
 
-                # TODO: add compatibility check
+                # TODO: add requires check
 
                 if hasattr(app.PluginMeta, "install"):
                     try:

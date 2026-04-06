@@ -2,6 +2,8 @@ import logging
 import sys
 
 import importlib.metadata
+from packaging.requirements import Requirement
+from packaging.version import Version
 
 from django.conf import settings
 
@@ -29,18 +31,23 @@ class GdapsConfig(api.PluginConfig):
     PluginMeta = GdapsPluginMeta
 
     def ready(self):
-        # walk through all installed plugins and check some things
+        # walk through all installed plugins and check requires constraints
         for app in PluginManager.plugins():
-            if hasattr(app.PluginMeta, "compatibility"):
+            if hasattr(app.PluginMeta, "requires"):
+                requirement = Requirement(app.PluginMeta.requires)
                 try:
-                    importlib.metadata.version(app.PluginMeta.compatibility)
-                except importlib.metadata.PackageNotFoundError as e:
-                    logger.critical("Incompatible plugins found!")
+                    installed = Version(importlib.metadata.version(requirement.name))
+                except importlib.metadata.PackageNotFoundError:
                     logger.critical(
-                        f"Plugin {app.name} requires {app.PluginMeta.compatibility}, "
-                        f"but it is not installed."
+                        f"Plugin {app.name} requires '{requirement}', "
+                        f"but package '{requirement.name}' is not installed."
                     )
-
+                    sys.exit(1)
+                if requirement.specifier and installed not in requirement.specifier:
+                    logger.critical(
+                        f"Plugin {app.name} requires '{requirement}', "
+                        f"but installed version is {installed}."
+                    )
                     sys.exit(1)
 
         # load all generic gdaps.plugins - they must be implementations of GDAPS Interfaces

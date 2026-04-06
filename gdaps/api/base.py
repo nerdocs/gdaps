@@ -32,14 +32,14 @@ class PluginMeta:
                 description = _('A foo plugin')
                 hidden = False
                 version = '1.0.0'
-                compatibility = "myproject.core>=2.3.0"
+                requires = "myproject.core>=2.3.0"
 
     .. note::
         If ``PluginMeta`` is missing, the plugin is not recognized by GDAPS.
     """
 
     #: The version of the plugin, following `Semantic Versioning <https://semver.org/>`_. This is
-    #: used for dependency checking as well, see ``compatibility``.
+    #: used for dependency checking as well, see ``requires``.
     version = "1.0.0"
 
     #: The verbose name, as shown to the user
@@ -61,12 +61,10 @@ class PluginMeta:
     #:A boolean value whether the plugin should be hidden. False by default.
     hidden = False
 
-    #: A string containing one or more other plugins that this plugin is known being compatible with, e.g.
-    #: "myproject.core>=1.0.0<2.0.0" - meaning: This plugin is compatible with ``myplugin.core`` from version
-    #: 1.0.0 to 1.x - v2.0 and above is incompatible.
-    #:
-    #:         .. note:: Work In Progress.
-    compatibility = "gdaps>=1.0.0"
+    #: A PEP 508 dependency string declaring which package version this plugin requires, e.g.
+    #: "myproject.core>=1.0.0,<2.0.0" - meaning: This plugin requires ``myproject.core`` from version
+    #: 1.0.0 up to (but not including) 2.0.0.
+    requires = "gdaps>=1.0.0"
 
     def install(self):
         """

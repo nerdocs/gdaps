@@ -15,7 +15,7 @@ class GdapsPlugin(models.Model):
     vendor = models.CharField(max_length=255, blank=True)
     description = models.TextField(null=True, default=None)
     version = models.CharField(max_length=32, default="1.0.0")
-    compatibility = models.CharField(max_length=255, null=True, default=None)
+    requires = models.CharField(max_length=255, null=True, default=None)
     category = models.CharField(max_length=255, blank=True, default="")
     enabled = models.BooleanField(default=True)
     hidden = models.BooleanField(default=False)
