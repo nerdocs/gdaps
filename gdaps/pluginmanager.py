@@ -137,7 +137,10 @@ class PluginManager:
                 continue
             if skip_disabled:
                 # skip disabled plugins per default
-                if not getattr(app.PluginMeta, "enabled", "True"):
+                enabled = getattr(app.PluginMeta, "enabled", True)
+                if isinstance(enabled, str):
+                    enabled = enabled.lower() not in ("false", "0", "no", "off")
+                if not enabled:
                     continue
             plugins_list.append(app)
 
