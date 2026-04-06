@@ -126,13 +126,15 @@ class PluginSettings:
         setattr(self, attr, val)
         return val
 
-    @staticmethod
-    def reload(*args, **kwargs):
-        # FIXME: this does not work for inherited pluginsettings of other modules...! it's hardcoded "gdaps_settings".
-        global gdaps_settings
+    def reload(self, *args, **kwargs):
         setting, value = kwargs["setting"], kwargs["value"]
-        if setting == NAMESPACE:
-            gdaps_settings = PluginSettings(NAMESPACE, value, DEFAULTS, IMPORT_STRINGS)
+        if setting == self._namespace:
+            # Use __dict__ directly to avoid triggering __getattr__, which would
+            # re-populate _user_settings before we finish clearing the cache.
+            cached = self.__dict__
+            cached.pop("_user_settings", None)
+            for key in self.defaults:
+                cached.pop(key, None)
 
 
 gdaps_settings = PluginSettings(NAMESPACE, None, DEFAULTS, IMPORT_STRINGS)
