@@ -3,6 +3,7 @@ This module provides the `gdaps_settings` object, that is used to access
 GDAPS settings, checking for user settings first, then falling
 back to the defaults.
 """
+
 from importlib import import_module
 
 from django.conf import settings
@@ -22,10 +23,10 @@ DEFAULTS = {
 }
 
 # List of settings that may be in string import notation.
-IMPORT_STRINGS = []
+IMPORT_STRINGS: list[str] = []
 
 # List of settings that have been removed
-REMOVED_SETTINGS = ()
+REMOVED_SETTINGS: list[str] = []
 
 
 def perform_import(val, setting_name):
@@ -83,6 +84,10 @@ class PluginSettings:
         if user_settings:
             self._user_settings = user_settings
         self.defaults = defaults or DEFAULTS
+        if isinstance(import_strings, str):
+            import_strings = (import_strings,)
+        if isinstance(removed_settings, str):
+            removed_settings = (removed_settings,)
         self.import_strings = import_strings or IMPORT_STRINGS
         self.removed_settings = removed_settings or REMOVED_SETTINGS
 
