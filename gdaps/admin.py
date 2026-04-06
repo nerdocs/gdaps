@@ -8,6 +8,8 @@ class ReadOnlyAdmin(admin.ModelAdmin):
     """This is a ModelAdmin class that sets the whole GDAPS model readonly."""
 
     def get_readonly_fields(self, request, obj=None):
+        if obj is None:
+            return []
         return [f.name for f in obj._meta.fields]
 
     def has_delete_permission(self, request, obj=None):
