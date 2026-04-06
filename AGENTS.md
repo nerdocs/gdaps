@@ -21,7 +21,6 @@ GDAPS requires:
 - Django >= 5.2
 - Python >= 3.12
 - semantic-version >= 2.9
-- nltk >= 3.6
 
 ## Quick Setup
 

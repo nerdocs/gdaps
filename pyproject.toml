@@ -24,7 +24,10 @@ classifiers = [
     "Topic :: Internet :: WWW/HTTP :: WSGI",
 ]
 dynamic = ["version"]
-dependencies = ["django >=5.2", "nltk >=3.6", "semantic-version >=2.9"]
+dependencies = [
+    "django >=5.2",
+    "semantic-version >=2.9"
+]
 keywords = ["django", "plugins"]
 requires-python = ">=3.12"
 
