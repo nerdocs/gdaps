@@ -15,11 +15,13 @@ try:
     import git
 
     reader = git.Repo.init(settings.BASE_DIR).config_reader()
-except:
+except ImportError:
+    reader = None
+    logger.info("Could not import git. Please install the 'gitpython' package, and set author/email data in your ~/.gitconfig if you want to determine author/email automatically.")
+except git.exc.GitCommandNotFound:
     reader = None
     logger.info(
-        "If you want to take author/email automatically from current git repo, "
-        "install gitpython using pip, and provide your data in the .gitconfig file."
+        "git is not installed. Please install it to use git bindings in python"
     )
 
 
