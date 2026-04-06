@@ -17,12 +17,12 @@ try:
     reader = git.Repo.init(settings.BASE_DIR).config_reader()
 except ImportError:
     reader = None
-    logger.info("Could not import git. Please install the 'gitpython' package, and set author/email data in your ~/.gitconfig if you want to determine author/email automatically.")
+    logger.info(
+        "Could not import git. Please install the 'gitpython' package, and set author/email data in your ~/.gitconfig if you want to determine author/email automatically."
+    )
 except git.exc.GitCommandNotFound:
     reader = None
-    logger.info(
-        "git is not installed. Please install it to use git bindings in python"
-    )
+    logger.info("git is not installed. Please install it to use git bindings in python")
 
 
 def get_user_data(key, default=""):

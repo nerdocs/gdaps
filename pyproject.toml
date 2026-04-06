@@ -51,7 +51,7 @@ doc = [
     "mkdocstrings-python",
 ]
 dev = [
-    "black >=22.3",
+    "black>=22.3",
     "pytest >=6",
     "pytest-django >=4.4",
     "pytest-cov ==2.7.1",

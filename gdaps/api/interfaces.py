@@ -145,8 +145,6 @@ class ITemplatePlugin(Interface):
         return context
 
 
-
-
 class IViewExtension(Interface):
     """A mixin to create Interfaces from, which extend Django views."""
 
