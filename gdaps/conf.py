@@ -16,6 +16,8 @@ NAMESPACE = "GDAPS"
 DEFAULTS = {
     # enable the automatically configured admin for all models
     "ADMIN": True,
+    # enable the DRF browsable API (DefaultRouter); False uses SimpleRouter
+    "DRF_BROWSEABLE_API": False,
     # the project's title. If not present, create it from settings.PROJECT_NAME.
     # "PROJECT_TITLE": " ".join(
     #     [s.capitalize() for s in settings.PROJECT_NAME.split("_")]

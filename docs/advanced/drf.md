@@ -29,3 +29,19 @@ In your apps' urls.py, similar to urlpatterns, create a `router` variable:
 ```
 
 ...where AppListViewSet is your DRF ViewSet. That's all, GDAPS takes care of the merging.
+
+## Browsable API
+
+By default GDAPS uses `SimpleRouter`, which serves only JSON responses. To enable the
+DRF browsable API (i.e. `DefaultRouter` with the HTML browser interface), set
+`DRF_BROWSEABLE_API` in your `GDAPS` settings:
+
+```python
+# settings.py
+GDAPS = {
+    "DRF_BROWSEABLE_API": True,
+}
+```
+
+This is independent of `DEBUG` — you can enable the browsable API in staging environments
+without turning on debug mode, or keep it disabled in development if preferred.

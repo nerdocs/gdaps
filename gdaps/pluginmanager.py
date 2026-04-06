@@ -222,13 +222,15 @@ class PluginManager:
         module_list = PluginManager.load_plugin_submodules("urls")
 
         if not cls._default_router:
-            if settings.DEBUG:
+            from gdaps.conf import gdaps_settings
+
+            if gdaps_settings.DRF_BROWSEABLE_API:
                 cls._default_router = DefaultRouter()
             else:
                 cls._default_router = SimpleRouter()
 
             for module in module_list:
-                router = getattr(module, "router", None)  # type: SimpleRouter
+                router: SimpleRouter | None = getattr(module, "router", None)
                 if router:
                     logger.info(
                         f" ✓ Extended global router table with router from module '{module.__name__}'."

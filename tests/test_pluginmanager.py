@@ -112,3 +112,38 @@ def test_plugins_method():
 def test_instantiate_pluginmanager():
     with pytest.raises(PluginError):
         PluginManager()
+
+
+class TestDrfRouter:
+    def setup_method(self):
+        # Reset cached router between tests
+        PluginManager._default_router = None
+
+    def teardown_method(self):
+        PluginManager._default_router = None
+
+    def test_default_returns_simple_router(self):
+        """Without DRF_BROWSEABLE_API, SimpleRouter is used."""
+        from rest_framework.routers import SimpleRouter
+
+        router = PluginManager.router()
+        assert isinstance(router, SimpleRouter)
+
+    def test_browseable_api_returns_default_router(self):
+        """With DRF_BROWSEABLE_API=True, DefaultRouter (browsable API) is used."""
+        from django.test import override_settings
+        from rest_framework.routers import DefaultRouter
+
+        with override_settings(GDAPS={"DRF_BROWSEABLE_API": True}):
+            router = PluginManager.router()
+        assert isinstance(router, DefaultRouter)
+
+    def test_browseable_api_false_returns_simple_router(self):
+        """Explicit DRF_BROWSEABLE_API=False still uses SimpleRouter."""
+        from django.test import override_settings
+        from rest_framework.routers import DefaultRouter, SimpleRouter
+
+        with override_settings(GDAPS={"DRF_BROWSEABLE_API": False}):
+            router = PluginManager.router()
+        assert isinstance(router, SimpleRouter)
+        assert not isinstance(router, DefaultRouter)
