@@ -113,3 +113,60 @@ Note that `__abstract__` is **not inherited**. Subclasses of an abstract interfa
 ## Interface Naming Convention
 
 Interface names should start with "I" (e.g., `IMyInterface`). This is a convention, not a requirement, but it helps identify interfaces in the codebase.
+
+## Predefined Interfaces
+
+GDAPS provides several predefined interfaces in `gdaps.api.interfaces` that you can use or extend:
+
+### IFormFieldProvider
+
+An interface for contributing fields to plugin-aware forms. See [Plugin Forms](../advanced/plugin-forms.md) for details.
+
+```python
+from gdaps.api.interfaces import IFormFieldProvider
+
+class IRegistrationFormFields(IFormFieldProvider):
+    pass
+```
+
+Methods to implement:
+- `get_fields() -> dict`: Return `{field_name: Field}` dict
+- `clean(form) -> None`: Cross-field validation
+- `save(form) -> None`: Persist data after form valid
+
+Attributes:
+- `weight: int`: Controls field ordering (lower = earlier)
+- `title: str`: Section header for the plugin's fields
+
+### ITemplatePlugin
+
+For rendering plugin content in templates.
+
+```python
+from gdaps.api.interfaces import ITemplatePlugin
+
+class IMenuItem(ITemplatePlugin):
+    pass
+
+class MyMenuItem(IMenuItem):
+    template = "<li>My Link</li>"
+    weight = 0
+```
+
+### IViewExtension
+
+For extending Django views with plugin hooks.
+
+```python
+from gdaps.api.interfaces import IViewExtension
+
+class IMyViewExtension(IViewExtension):
+    def alter_context_data(self, **kwargs) -> dict:
+        return {"extra": "data"}
+    
+    def alter_response(self, request, response, *args, **kwargs) -> None:
+        response["X-Custom"] = "value"
+    
+    def form_valid(self, form, response) -> None:
+        pass
+```

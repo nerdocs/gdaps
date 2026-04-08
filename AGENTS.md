@@ -526,4 +526,5 @@ modules = PluginManager.load_plugin_submodules("schema")
 | `gdaps.hooks` | Hooks system: `define`, `implements`, `get_hooks`, `register_temporarily` |
 | `gdaps.conf` | Settings: `PluginSettings`, `gdaps_settings` |
 | `gdaps.models` | `GdapsPlugin` model |
-| `gdaps.api.interfaces` | Template plugins: `ITemplatePlugin`, `IFormExtension`, `IViewExtension` |
+| `gdaps.api.interfaces` | Predefined interfaces: `ITemplatePlugin`, `IFormFieldProvider`, `IViewExtension` |
+| `gdaps.forms` | Form extensions: `PluginForm`, `PluginFormMixin` |
