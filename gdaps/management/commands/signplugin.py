@@ -172,4 +172,11 @@ class Command(BaseCommand):
         return files
 
     def _should_exclude(self, name, exclude_patterns=None):
-        return _should_exclude(name)
+        patterns = exclude_patterns if exclude_patterns is not None else EXCLUDE_PATTERNS
+        for pattern in patterns:
+            if pattern.startswith("*"):
+                if name.endswith(pattern[1:]):
+                    return True
+            elif name == pattern:
+                return True
+        return False
