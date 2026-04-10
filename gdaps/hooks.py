@@ -10,7 +10,7 @@ from gdaps.pluginmanager import PluginManager
 logger = logging.getLogger(__name__)
 
 # The function and it's weight:
-HookImplementation: type = tuple[Callable, int]
+HookImplementation = tuple[Callable, int]
 
 _hooks: dict[str, list[HookImplementation]] = {}
 _hook_signature: dict[str, tuple[type, ...]] = {}
