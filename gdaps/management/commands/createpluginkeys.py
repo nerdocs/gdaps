@@ -8,7 +8,7 @@ class Command(BaseCommand):
     """Generate Ed25519 keypair for plugin signing.
 
     This creates a private and public key that can be used to sign GDAPS plugins.
-    The public key should be stored in Django settings (GDAPS_PLUGIN_SIGNING_PUBKEY).
+    The public key should be stored in Django settings as GDAPS["PLUGIN_SIGNING_PUBKEY"].
     The private key must be kept secret and used with the 'signplugin' command.
     """
 
@@ -89,8 +89,8 @@ class Command(BaseCommand):
         self.stdout.write(f"  Public key:  {public_path}")
         self.stdout.write("")
         self.stdout.write("Add this to your Django settings:")
-        self.stdout.write(
-            f'  GDAPS_PLUGIN_SIGNING_PUBKEY = "{public_pem.decode().strip()}"'
-        )
+        self.stdout.write(f'  GDAPS = {{')
+        self.stdout.write(f'      "PLUGIN_SIGNING_PUBKEY": "{public_pem.decode().strip()}",')
+        self.stdout.write(f'  }}')
         self.stdout.write("")
         self.stdout.write(self.style.WARNING("Keep the private key secret!"))
