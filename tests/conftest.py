@@ -8,7 +8,7 @@ def pytest_configure(config):
     BASE_DIR = Path(__file__).resolve().parent
 
     settings.configure(
-        SECRET_KEY="test",
+        SECRET_KEY="django-insecure-gdaps-test-key-do-not-use-in-production-xxxxxxxxxxxxxxxx",
         BASE_DIR=BASE_DIR,
         DATABASES={
             "default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}
