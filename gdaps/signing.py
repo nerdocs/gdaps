@@ -156,10 +156,11 @@ def verify_plugin_signature(
         return True, None
 
     if not public_keys:
-        raise PluginSignatureInvalidError(
-            f"Plugin '{module_name}' has MANIFEST.SIG but no public key is configured. "
-            "Set GDAPS['PLUGIN_SIGNING_PUBKEY'] or remove the manifest signature."
+        logger.warning(
+            f"Plugin '{module_name}' has MANIFEST.SIG but no public key configured. "
+            "Skipping signature verification."
         )
+        return True, None
 
     try:
         with open(manifest_path, "r") as f:

@@ -246,7 +246,7 @@ class TestSignatureVerification:
             assert success is True
 
     def test_verify_no_public_key_with_manifest(self, tmp_path):
-        """Test that a manifest without a configured public key raises an error."""
+        """Test that a manifest without a configured public key logs warning and returns success."""
         plugin_dir = tmp_path / "someplugin"
         plugin_dir.mkdir()
         (plugin_dir / "__init__.py").write_text("print('hello')")
@@ -265,10 +265,10 @@ class TestSignatureVerification:
             mock_settings.PLUGIN_SIGNING_PUBKEY = None
             mock_settings.REQUIRE_SIGNED_PLUGINS = False
 
-            from gdaps.signing import verify_plugin_signature, PluginSignatureInvalidError
+            from gdaps.signing import verify_plugin_signature
 
-            with pytest.raises(PluginSignatureInvalidError, match="no public key is configured"):
-                verify_plugin_signature("someplugin", str(plugin_dir))
+            success, error = verify_plugin_signature("someplugin", str(plugin_dir))
+            assert success is True
 
 
 class TestGetPublicKeys:

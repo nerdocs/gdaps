@@ -19,6 +19,9 @@ from gdaps.exceptions import PluginError
 from gdaps.signing import (
     verify_plugin_signature,
     SignatureVerificationError,
+    PluginNotSignedError,
+    PluginSignatureInvalidError,
+    PluginCodeTamperedError,
 )
 
 if typing.TYPE_CHECKING:
@@ -152,8 +155,23 @@ class PluginManager:
                 module_path = _get_module_path_from_entry_point(entry_point)
                 if module_path:
                     verify_plugin_signature(module_name, module_path)
+            except PluginNotSignedError as e:
+                logger.info(f"Plugin '{entry_point.name}' skipped: not signed")
+                if gdaps_settings.REQUIRE_SIGNED_PLUGINS:
+                    raise PluginError(f"Plugin '{entry_point.name}' rejected: {e}")
+                continue
+            except PluginSignatureInvalidError as e:
+                logger.warning(f"Plugin '{entry_point.name}' signature invalid: {e}")
+                if gdaps_settings.REQUIRE_SIGNED_PLUGINS:
+                    raise PluginError(f"Plugin '{entry_point.name}' rejected: {e}")
+                continue
+            except PluginCodeTamperedError as e:
+                logger.error(f"Plugin '{entry_point.name}' code tampered: {e}")
+                if gdaps_settings.REQUIRE_SIGNED_PLUGINS:
+                    raise PluginError(f"Plugin '{entry_point.name}' rejected: {e}")
+                continue
             except SignatureVerificationError as e:
-                logger.error(f"Plugin '{entry_point.name}' rejected: {e}")
+                logger.error(f"Plugin '{entry_point.name}' signature error: {e}")
                 if gdaps_settings.REQUIRE_SIGNED_PLUGINS:
                     raise PluginError(f"Plugin '{entry_point.name}' rejected: {e}")
                 continue
