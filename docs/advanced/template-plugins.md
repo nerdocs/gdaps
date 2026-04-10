@@ -19,14 +19,9 @@ This defines the plugin interface your plugins can implement. You have to follow
 
 This mixin provides a few predefined attributes that eases your work.
 
-`template`
-:   A string that is directly rendered as Template. For simple & small templates, e.g. one-liners. 
-    If this attribute is present, it is used preferrably.
-
-
 `template_name`
-:   The usual django-like template name, where to find the template file within the `templates` directory, 
-    like `my_app/any_item.html` This attribute is used, if no `template` attribute is provided.
+:   The usual Django-style template name pointing to a template file within the `templates` directory,
+    e.g. `my_app/any_item.html`.
 
 
 `context`
@@ -43,7 +38,7 @@ Now, in your other plugins, create the implementation:
 from main_app.api.interfaces import AnyItem
 
 class SayFooItem(AnyItem):
-    template = "<li>Foo!</li>"
+    template_name = "plugin_a/foo_item.html"
 
 
 # in plugin B
@@ -51,8 +46,10 @@ class SayFooItem(AnyItem):
 from main_app.api.interfaces import AnyItem
 
 class SayBarItem(AnyItem):
-    template = "<li>Bar!</li>"
+    template_name = "plugin_b/bar_item.html"
 ```
+
+Create the template files at `plugin_a/templates/plugin_a/foo_item.html` etc.
 
 ## The `render_plugins` tag  
 
@@ -75,20 +72,6 @@ That's all. GDAPS finds any plugins implementing this interface and renders them
 
 As said before, the plugin templates can contain anything you like, not only `<li>` elements. You can use it for select options, cards on a dashboard, or whole page contents - it's up to you.
 
-## Using Template Files
-
-For more complex templates, use `template_name` instead of `template`:
-
-```python
-# in plugin A
-from main_app.api.interfaces import AnyItem
-
-class SayFooItem(AnyItem):
-    template_name = "myplugin/foo_item.html"
-```
-
-Create the template file at `myplugin/templates/myplugin/foo_item.html`.
-
 ## Adding Context
 
 You can provide additional context for your template:
@@ -97,17 +80,17 @@ You can provide additional context for your template:
 from main_app.api.interfaces import AnyItem
 
 class MyPluginItem(AnyItem):
-    template = "<li>{{ message }}</li>"
-    
-    @property
-    def context(self):
-        return {"message": "Hello from plugin!"}
+    template_name = "myplugin/my_item.html"
+    context = {"message": "Hello from plugin!"}
 ```
 
-Or as a static attribute:
+Or override `get_plugin_context` for dynamic context:
 
 ```python
 class MyPluginItem(AnyItem):
-    template = "<li>{{ message }}</li>"
-    context = {"message": "Hello from plugin!"}
+    template_name = "myplugin/my_item.html"
+
+    def get_plugin_context(self, context):
+        context.update({"message": "Hello from plugin!"})
+        return context
 ```

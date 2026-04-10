@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - introduce simple dependency resolution in plugins. Renamed "compatibility" field to "required"
 
 ### Changed
+- **BREAKING**: remove `ITemplatePlugin.template` (inline string templates); use `template_name` pointing to a template file instead
+- `PluginManager.urlpatterns()`: URL order is now explicitly defined by `INSTALLED_APPS` order; duplicate `app_name` namespaces log a warning instead of silently masking
 - replace ITemplatePluginMixin with ITemplatePlugin
 - refactor: simplify enabled_plugins and fix disabled_plugins logic
 - rename hooks.register to hooks.implements

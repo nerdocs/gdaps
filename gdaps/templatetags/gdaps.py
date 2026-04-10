@@ -1,7 +1,6 @@
 from copy import copy
 
 from django import template
-from django.template import Template
 from django.template.context import Context
 
 from ..api import Interface
@@ -60,11 +59,8 @@ class PluginNode(template.Node):
         for plugin in interface:  # type: ITemplatePlugin
             # TODO is copy() needed? Test thread-safety!
             plugin_context = plugin.get_plugin_context(context)
-            if plugin.template:
-                template = Template(plugin.template)
-            else:
-                template = plugin_context.template.engine.get_template(
-                    plugin.template_name
-                )
+            template = context.template.engine.get_template(
+                plugin.template_name
+            )
             content += template.render(context=plugin_context)
         return content

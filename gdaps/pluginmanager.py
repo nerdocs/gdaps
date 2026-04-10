@@ -296,16 +296,14 @@ class PluginManager:
         :returns: a list of urlpatterns that can be merged with the global
                   urls.urlpattern."""
 
-        # FIXME: the order the plugins are loaded is not deterministic. This can lead to serious problems,
-        # as apps could use the same URL namespace, and depending on which one was loaded first, it may mask the other
-        # URL. This has to be fixed.
-        #
-        # Another unmanaged problem is 'dependencies':
-        # FIXME: a dependency manager must be implemented into the PluginManager
+        # URL order follows INSTALLED_APPS order, which plugins control via alter_installed_apps().
+        # If two plugins share a namespace, the one earlier in INSTALLED_APPS takes precedence
+        # and a warning is logged so the developer is aware of the collision.
 
         modules = PluginManager.load_plugin_submodules("urls")
 
         urlpatterns = []
+        seen_namespaces = {}
         for module in modules:
             if module.__name__.startswith("gdaps"):
                 continue
@@ -324,6 +322,15 @@ class PluginManager:
                     f"'{module.__name__}' does not define an 'app_name'. "
                     f"This is mandatory for GDAPS plugins."
                 )
+            if namespace in seen_namespaces:
+                logger.warning(
+                    f"URL namespace '{namespace}' is defined by both "
+                    f"'{seen_namespaces[namespace]}' and '{module.__name__}'. "
+                    f"'{seen_namespaces[namespace]}' takes precedence (INSTALLED_APPS order). "
+                    f"This may be intentional if '{module.__name__}' is overriding it."
+                )
+                continue
+            seen_namespaces[namespace] = module.__name__
             if getattr(module, "urlpatterns", None):
                 urlpatterns += [path(namespace + "/", include(module))]
 

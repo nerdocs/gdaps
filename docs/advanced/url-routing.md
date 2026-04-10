@@ -47,8 +47,31 @@ urlpatterns =  [...]
 ```
 
 
-!!! note
-    Plugins are self-responsible for their URLs and namespaces, and that they don't collide with others.
+## Namespace Precedence and Overriding
+
+URL order follows `INSTALLED_APPS` order, which plugins control via `alter_installed_apps()`. If two plugins declare the same `app_name`, the one appearing earlier in `INSTALLED_APPS` takes precedence — its URLs are registered, and a warning is logged identifying both modules.
+
+This behaviour is intentional: a plugin can override another plugin's URLs by inserting itself earlier in `INSTALLED_APPS`:
+
+```python
+# settings.py
+INSTALLED_APPS = alter_installed_apps(INSTALLED_APPS, group="myapp.plugins")
+
+# myplugin/apps.py — insert before the plugin being overridden
+def alter_installed_apps(installed_apps):
+    installed_apps.insert(0, "myplugin")
+```
+
+```python
+# myplugin/urls.py — same app_name as the plugin being overridden
+app_name = "foo"
+
+urlpatterns = [
+    path("", MyOverriddenView.as_view(), name="index"),
+]
+```
+
+GDAPS will log a warning so the collision is visible, but will not raise an error.
 
 ## URL hooks
 

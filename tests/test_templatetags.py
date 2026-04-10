@@ -19,7 +19,7 @@ class IAnyItem(ITemplatePlugin):
 
 
 class SimpleFooItem(IAnyItem):
-    template = "<div>Foo</div>"
+    template_name = "simple_foo.html"
 
 
 def test_render_plugin_with_simple_template():
@@ -52,7 +52,7 @@ class IAnyItem2(ITemplatePlugin):
 
 
 class SimpleFooItem2(IAnyItem2):
-    template = "<div>{{context1}}</div>"
+    template_name = "simple_foo_context.html"
 
 
 def test_render_plugin_with_simple_passed_context():
@@ -70,7 +70,7 @@ class IContextItem(ITemplatePlugin):
 
 class SimpleContextItem(IContextItem):
     context = {"foo": "bar"}
-    template = "<div>{{foo}}</div>"
+    template_name = "simple_foo_var.html"
 
 
 def test_render_plugin_with_simple_class_context():
@@ -96,10 +96,10 @@ class IContextMethodItem(ITemplatePlugin):
 
 
 class SimpleContextMethodItem(IContextMethodItem):
+    template_name = "simple_foo_var.html"
+
     def get_plugin_context(self, context):
         return Context({"foo": "done with method"})
-
-    template = "<div>{{foo}}</div>"
 
 
 def test_render_template_with_tag_and_context_method():

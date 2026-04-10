@@ -102,9 +102,8 @@ class IFormFieldProvider(Interface):
 class ITemplatePlugin(Interface):
     """A mixin that can be inherited from to build renderable plugins.
 
-    Create an interface that inherits from ITemplatePlugin. Each
-    implementation must either have a `template` (direct string HTML template,
-    for short ones) or `template_name` (which points to the template to render).
+    Create an **interface** that inherits from ITemplatePlugin. Each
+    implementation must have a `template_name` (which points to the template to render).
 
     You can add fixed `context`, or override `get_plugin_context` which receives
     the context of the view the plugin is rendered in.
@@ -123,7 +122,6 @@ class ITemplatePlugin(Interface):
 
     __abstract__ = True
 
-    template: str = ""
     template_name: str = ""
     context: dict = {}
     weight = 0
