@@ -16,6 +16,7 @@ NAMESPACE = "GDAPS"
 DEFAULTS = {
     "ADMIN": True,
     "DRF_BROWSEABLE_API": False,
+    "ENFORCE_PLUGIN_NAMESPACE": True,
     "PLUGIN_SIGNING_PUBKEY": None,   # single key string (simple config)
     "PLUGIN_SIGNING_PUBKEYS": [],    # list of key strings (rotation support)
     "REQUIRE_SIGNED_PLUGINS": False,

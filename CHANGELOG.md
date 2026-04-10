@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.12.1] - unreleased
 ### Added
+- add plugin namespace enforcement: only packages whose dist name matches the entry point group prefix are loaded (`ENFORCE_PLUGIN_NAMESPACE`, default `True`)
 - add support for abstract interfaces
 - load_plugin_submodules now returns modules instead of configs, as name suggests
 - add a hooks subsystem for lightweight extension points

@@ -47,6 +47,7 @@ nav:
       - advanced/drf.md
       - advanced/admin.md
       - advanced/signals.md
+      - advanced/plugin-security.md
   - Reference:
       - reference/contributing.md
   - License: LICENSE.md

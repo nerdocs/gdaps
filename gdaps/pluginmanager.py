@@ -128,7 +128,21 @@ class PluginManager:
 
         cls.group = group
 
+        from gdaps.conf import gdaps_settings
+
         for entry_point in importlib.metadata.entry_points(group=group):
+            if gdaps_settings.ENFORCE_PLUGIN_NAMESPACE:
+                namespace = group.split(".")[0]
+                dist_name = entry_point.dist.name
+                normalized = dist_name.replace("-", "_").lower()
+                if not normalized.startswith(namespace.lower() + "_"):
+                    logger.warning(
+                        f"Plugin '{dist_name}' skipped: package name does not match "
+                        f"expected namespace '{namespace}_*' for group '{group}'. "
+                        f"Set GDAPS['ENFORCE_PLUGIN_NAMESPACE'] = False to disable this check."
+                    )
+                    continue
+
             if ":" in entry_point.value:
                 module_name = entry_point.value.split(":", 1)[0]
             else:
@@ -140,8 +154,7 @@ class PluginManager:
                     verify_plugin_signature(module_name, module_path)
             except SignatureVerificationError as e:
                 logger.error(f"Plugin '{entry_point.name}' rejected: {e}")
-                from gdaps.conf import gdaps_settings
-                if getattr(gdaps_settings, "REQUIRE_SIGNED_PLUGINS", False):
+                if gdaps_settings.REQUIRE_SIGNED_PLUGINS:
                     raise PluginError(f"Plugin '{entry_point.name}' rejected: {e}")
                 continue
 
