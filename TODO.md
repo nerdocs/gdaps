@@ -1,0 +1,1 @@
+* Make GDAPS = { "FOOO" = "bar" ] dict in settings transition to GDAPS_FOO = ... top level setting variables  

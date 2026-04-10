@@ -14,14 +14,11 @@ from django.test.signals import setting_changed
 NAMESPACE = "GDAPS"
 
 DEFAULTS = {
-    # enable the automatically configured admin for all models
     "ADMIN": True,
-    # enable the DRF browsable API (DefaultRouter); False uses SimpleRouter
     "DRF_BROWSEABLE_API": False,
-    # the project's title. If not present, create it from settings.PROJECT_NAME.
-    # "PROJECT_TITLE": " ".join(
-    #     [s.capitalize() for s in settings.PROJECT_NAME.split("_")]
-    # ),
+    "PLUGIN_SIGNING_PUBKEY": None,   # single key string (simple config)
+    "PLUGIN_SIGNING_PUBKEYS": [],    # list of key strings (rotation support)
+    "REQUIRE_SIGNED_PLUGINS": False,
 }
 
 # List of settings that may be in string import notation.

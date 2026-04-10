@@ -9,7 +9,13 @@ from django.conf import settings
 
 from gdaps import __version__
 from gdaps import api
+from gdaps.exceptions import PluginError
 from gdaps.pluginmanager import PluginManager
+from gdaps.conf import gdaps_settings
+from gdaps.signing import (
+    verify_plugin_signature,
+    SignatureVerificationError,
+)
 from django.core.checks import Error, register
 
 logger = logging.getLogger(__name__)
@@ -52,7 +58,28 @@ class GdapsConfig(api.PluginConfig):
 
         # load all generic gdaps.plugins - they must be implementations of GDAPS Interfaces
         logger.info("Loading gdaps plugins...")
+
         for entry_point in importlib.metadata.entry_points(group="gdaps.plugins"):
+            module_name = (
+                entry_point.value.split(":")[0]
+                if ":" in entry_point.value
+                else entry_point.value
+            )
+
+            try:
+                from gdaps.pluginmanager import _get_module_path_from_entry_point
+
+                module_path = _get_module_path_from_entry_point(entry_point)
+                if module_path:
+                    verify_plugin_signature(module_name, module_path)
+            except SignatureVerificationError as e:
+                logger.error(f"GDAPS plugin '{entry_point.name}' rejected: {e}")
+                if getattr(gdaps_settings, "REQUIRE_SIGNED_PLUGINS", False):
+                    raise PluginError(
+                        f"Cannot load plugin '{entry_point.name}': {e}"
+                    )
+                continue
+
             # it is enough to have them instantiated, as they are remembered internally in their interface.
             entry_point.load()
 

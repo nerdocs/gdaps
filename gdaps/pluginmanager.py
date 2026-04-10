@@ -16,6 +16,10 @@ import importlib.metadata
 
 from gdaps.api import PluginConfig
 from gdaps.exceptions import PluginError
+from gdaps.signing import (
+    verify_plugin_signature,
+    SignatureVerificationError,
+)
 
 if typing.TYPE_CHECKING:
     try:
@@ -26,6 +30,23 @@ if typing.TYPE_CHECKING:
 __all__ = ["PluginManager"]
 
 logger = logging.getLogger(__name__)
+
+
+def _get_module_path_from_entry_point(entry_point) -> str | None:
+    """Get the filesystem path of a module from its entry point."""
+    try:
+        import importlib.util
+
+        spec = importlib.util.find_spec(
+            entry_point.value.split(":")[0]
+            if ":" in entry_point.value
+            else entry_point.value
+        )
+        if spec and spec.submodule_search_locations:
+            return spec.submodule_search_locations[0]
+    except Exception:
+        pass
+    return None
 
 
 # with Python 3.7 we could use this instead of a plugin_spec dict:
@@ -106,11 +127,24 @@ class PluginManager:
             )
 
         cls.group = group
+
         for entry_point in importlib.metadata.entry_points(group=group):
             if ":" in entry_point.value:
                 module_name = entry_point.value.split(":", 1)[0]
             else:
                 module_name = entry_point.value
+
+            try:
+                module_path = _get_module_path_from_entry_point(entry_point)
+                if module_path:
+                    verify_plugin_signature(module_name, module_path)
+            except SignatureVerificationError as e:
+                logger.error(f"Plugin '{entry_point.name}' rejected: {e}")
+                from gdaps.conf import gdaps_settings
+                if getattr(gdaps_settings, "REQUIRE_SIGNED_PLUGINS", False):
+                    raise PluginError(f"Plugin '{entry_point.name}' rejected: {e}")
+                continue
+
             module = importlib.import_module(module_name)
 
             if hasattr(module, "alter_installed_apps") and callable(
