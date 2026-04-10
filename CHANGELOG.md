@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - fix test assertions
 - migrations: update id field in GdapsPlugin to use AutoField
 - some smaller fixes (including security fixes)
+- security hardening: use fnmatch for exclude patterns, add .env/.pem/.key to signing excludes, fix --key-env passphrase handling, defer admin registration to AppConfig.ready(), case-insensitive JS extension check
 
 ## [0.11.0] - 2026-10-10
 - Plugins can now modify the INSTALLED_APPS by using `alter_installed_apps()`
