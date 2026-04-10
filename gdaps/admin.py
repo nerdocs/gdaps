@@ -51,8 +51,11 @@ class GdapsAdmin(ReadOnlyAdmin):
         ]
 
 
-# show Admin per default, disable this behaviour using:
-# GDAPS["ADMIN"] = False
-# in settings.py
-if gdaps_settings.ADMIN:
-    admin.site.register(GdapsPlugin, GdapsAdmin)
+def register_admin():
+    """Register admin classes if GDAPS ADMIN setting is enabled.
+
+    Call this from AppConfig.ready() to defer evaluation of settings.
+    Disable by setting GDAPS["ADMIN"] = False in settings.py.
+    """
+    if gdaps_settings.ADMIN:
+        admin.site.register(GdapsPlugin, GdapsAdmin)

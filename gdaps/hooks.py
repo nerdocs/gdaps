@@ -247,6 +247,8 @@ class TemporaryHook(ContextDecorator):
         for hook_name, fn in self.hooks:
             if hook_name not in _hooks:
                 _hooks[hook_name] = []
+            if hook_name in _hook_signature:
+                check_signature(fn, hook_name)
             _hooks[hook_name].append((fn, self.order))
 
     def __exit__(self, exc_type, exc_value, traceback):

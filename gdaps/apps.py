@@ -92,6 +92,11 @@ class GdapsConfig(api.PluginConfig):
 
         PluginManager.find_hooks()
 
+        from django.apps import apps as django_apps
+        if django_apps.is_installed("django.contrib.admin"):
+            from gdaps.admin import register_admin
+            register_admin()
+
 
 @register()
 def check_for_project_vars(app_configs, **kwargs):

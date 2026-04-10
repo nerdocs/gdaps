@@ -5,6 +5,7 @@ and SHA-256 file hashes.
 """
 
 import base64
+import fnmatch
 import hashlib
 import json
 import logging
@@ -38,6 +39,12 @@ EXCLUDE_PATTERNS = {
     "*.egg-info",
     "dist",
     "build",
+    ".env",
+    "*.env",
+    "*.pem",
+    "*.key",
+    "*.p12",
+    "*.pfx",
 }
 
 
@@ -266,10 +273,4 @@ def _get_plugin_files(plugin_path: str) -> set:
 
 def _should_exclude(name: str) -> bool:
     """Return True if a file or directory name matches any exclusion pattern."""
-    for pattern in EXCLUDE_PATTERNS:
-        if pattern.startswith("*"):
-            if name.endswith(pattern[1:]):
-                return True
-        elif name == pattern:
-            return True
-    return False
+    return any(fnmatch.fnmatch(name, pattern) for pattern in EXCLUDE_PATTERNS)

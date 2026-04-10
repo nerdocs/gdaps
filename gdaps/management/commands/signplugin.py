@@ -1,5 +1,6 @@
 import base64
 import datetime
+import fnmatch
 import hashlib
 import json
 import os
@@ -130,7 +131,9 @@ class Command(BaseCommand):
                     f"Environment variable '{env_var}' is not set or empty"
                 )
             key_data = base64.b64decode(key_b64)
-            private_key = serialization.load_pem_private_key(key_data, password=None)
+            passphrase = options.get("passphrase")
+            password = passphrase.encode() if passphrase else None
+            private_key = serialization.load_pem_private_key(key_data, password=password)
             if not isinstance(private_key, ed25519.Ed25519PrivateKey):
                 raise CommandError("Key must be Ed25519")
             return private_key
@@ -173,10 +176,4 @@ class Command(BaseCommand):
 
     def _should_exclude(self, name, exclude_patterns=None):
         patterns = exclude_patterns if exclude_patterns is not None else EXCLUDE_PATTERNS
-        for pattern in patterns:
-            if pattern.startswith("*"):
-                if name.endswith(pattern[1:]):
-                    return True
-            elif name == pattern:
-                return True
-        return False
+        return any(fnmatch.fnmatch(name, pattern) for pattern in patterns)
