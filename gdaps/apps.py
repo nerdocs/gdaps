@@ -1,11 +1,11 @@
 import logging
-import sys
 
 import importlib.metadata
 from packaging.requirements import Requirement
 from packaging.version import Version
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 
 from gdaps import __version__
 from gdaps import api
@@ -44,17 +44,15 @@ class GdapsConfig(api.PluginConfig):
                 try:
                     installed = Version(importlib.metadata.version(requirement.name))
                 except importlib.metadata.PackageNotFoundError:
-                    logger.critical(
+                    raise ImproperlyConfigured(
                         f"Plugin {app.name} requires '{requirement}', "
                         f"but package '{requirement.name}' is not installed."
                     )
-                    sys.exit(1)
                 if requirement.specifier and installed not in requirement.specifier:
-                    logger.critical(
+                    raise ImproperlyConfigured(
                         f"Plugin {app.name} requires '{requirement}', "
                         f"but installed version is {installed}."
                     )
-                    sys.exit(1)
 
         # load all generic gdaps.plugins - they must be implementations of GDAPS Interfaces
         logger.info("Loading gdaps plugins...")

@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **BREAKING**: remove `ITemplatePlugin.template` (inline string templates); use `template_name` pointing to a template file instead
+- missing plugin dependency now raises `ImproperlyConfigured` instead of calling `sys.exit(1)`
 - `PluginManager.urlpatterns()`: URL order is now explicitly defined by `INSTALLED_APPS` order; duplicate `app_name` namespaces log a warning instead of silently masking
 - replace ITemplatePluginMixin with ITemplatePlugin
 - refactor: simplify enabled_plugins and fix disabled_plugins logic
