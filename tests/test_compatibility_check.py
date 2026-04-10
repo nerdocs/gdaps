@@ -1,8 +1,8 @@
 """Tests for plugin requires (PluginMeta.requires) version resolution."""
-import sys
 from unittest.mock import MagicMock, patch
 
 import pytest
+from django.core.exceptions import ImproperlyConfigured
 
 from gdaps.apps import GdapsConfig
 
@@ -57,25 +57,22 @@ class TestCompatibilityCheck:
         _run_check(app, {"mypkg": "1.5.0"})
 
     def test_version_not_satisfied_exits(self):
-        """requires = 'mypkg>=3.0' — installed version too old → sys.exit(1)."""
+        """requires = 'mypkg>=3.0' — installed version too old → ImproperlyConfigured."""
         app = _make_app("mypkg>=3.0")
-        with pytest.raises(SystemExit) as exc_info:
+        with pytest.raises(ImproperlyConfigured):
             _run_check(app, {"mypkg": "2.9.9"})
-        assert exc_info.value.code == 1
 
     def test_package_not_installed_exits(self):
-        """requires = 'mypkg>=1.0' — package not installed at all → sys.exit(1)."""
+        """requires = 'mypkg>=1.0' — package not installed at all → ImproperlyConfigured."""
         app = _make_app("mypkg>=1.0")
-        with pytest.raises(SystemExit) as exc_info:
+        with pytest.raises(ImproperlyConfigured):
             _run_check(app, {})
-        assert exc_info.value.code == 1
 
     def test_bare_package_not_installed_exits(self):
-        """requires = 'mypkg' — package not installed → sys.exit(1)."""
+        """requires = 'mypkg' — package not installed → ImproperlyConfigured."""
         app = _make_app("mypkg")
-        with pytest.raises(SystemExit) as exc_info:
+        with pytest.raises(ImproperlyConfigured):
             _run_check(app, {})
-        assert exc_info.value.code == 1
 
     def test_version_range(self):
         """requires = 'mypkg>=1.0,<3.0' — version within range."""
@@ -83,11 +80,10 @@ class TestCompatibilityCheck:
         _run_check(app, {"mypkg": "2.5.0"})
 
     def test_version_range_upper_exceeded_exits(self):
-        """requires = 'mypkg>=1.0,<3.0' — version above upper bound → sys.exit(1)."""
+        """requires = 'mypkg>=1.0,<3.0' — version above upper bound → ImproperlyConfigured."""
         app = _make_app("mypkg>=1.0,<3.0")
-        with pytest.raises(SystemExit) as exc_info:
+        with pytest.raises(ImproperlyConfigured):
             _run_check(app, {"mypkg": "3.0.0"})
-        assert exc_info.value.code == 1
 
     def test_no_requires_attribute(self):
         """Plugin without requires attribute — check is skipped entirely."""
