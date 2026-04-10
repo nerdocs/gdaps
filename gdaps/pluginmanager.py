@@ -135,10 +135,10 @@ class PluginManager:
                 namespace = group.split(".")[0]
                 dist_name = entry_point.dist.name
                 normalized = dist_name.replace("-", "_").lower()
-                if not normalized.startswith(namespace.lower() + "_"):
+                if not normalized.startswith(namespace.lower()):
                     logger.warning(
                         f"Plugin '{dist_name}' skipped: package name does not match "
-                        f"expected namespace '{namespace}_*' for group '{group}'. "
+                        f"expected namespace '{namespace}*' for group '{group}'. "
                         f"Set GDAPS['ENFORCE_PLUGIN_NAMESPACE'] = False to disable this check."
                     )
                     continue
