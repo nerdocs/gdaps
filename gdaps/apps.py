@@ -79,6 +79,15 @@ class GdapsConfig(api.PluginConfig):
                         f"Cannot load plugin '{entry_point.name}': {e}"
                     )
                 continue
+            except Exception as e:
+                logger.error(
+                    f"GDAPS plugin '{entry_point.name}' signature check failed unexpectedly: {e}"
+                )
+                if getattr(gdaps_settings, "REQUIRE_SIGNED_PLUGINS", False):
+                    raise PluginError(
+                        f"Cannot load plugin '{entry_point.name}': signature verification error: {e}"
+                    )
+                continue
 
             # it is enough to have them instantiated, as they are remembered internally in their interface.
             entry_point.load()
