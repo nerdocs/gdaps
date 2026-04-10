@@ -26,7 +26,7 @@ def validate_plugin_directory(file_path):
     component_files = os.listdir(
         "{}{}".format(file_path, plugin_components_directory_name)
     )
-    if len([c for c in component_files if c[-3:] == ".js" or c[-4:] == ".jsx"]) == 0:
+    if len([c for c in component_files if c.lower().endswith(".js") or c.lower().endswith(".jsx")]) == 0:
         raise ValidationError(
             "The component directory must contain at least one .js or .jsx file."
         )
