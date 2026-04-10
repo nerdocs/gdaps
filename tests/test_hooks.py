@@ -2,7 +2,6 @@ from contextlib import contextmanager
 from typing import Callable
 
 import pytest
-from django.test import TestCase
 
 from gdaps import hooks
 
@@ -156,7 +155,6 @@ def test_register_wrong_signature(register_test_hooks):
 
 
 def test_register_wrong_type_count(register_test_hooks):
-
     with pytest.raises(ValueError):
 
         @hooks.implements("test_hook_name")  # expects 0 args
@@ -198,7 +196,6 @@ def test_register_non_existent_hook():
 
 
 def test_register_missing_type_annotation(register_test_hooks):
-
     with pytest.raises(TypeError):
 
         @hooks.implements("test_hook_name_str")
@@ -206,7 +203,6 @@ def test_register_missing_type_annotation(register_test_hooks):
 
 
 def test_register_missing_return_type(register_test_hooks):
-
     with pytest.raises(TypeError):
 
         @hooks.implements("test_hook_name_str")
@@ -278,7 +274,7 @@ def test_hook_return_bool():
     with temp_register_hook("test_hook_name_ret_bool", hook):
         for fn in hooks.get_hooks("test_hook_name_ret_bool"):
             assert isinstance(fn(), bool)
-            assert fn() == True
+            assert fn()
 
 
 def test_return_none_hook():

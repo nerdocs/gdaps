@@ -1,4 +1,3 @@
-import base64
 import os
 
 from django.core.management.base import BaseCommand
@@ -84,13 +83,13 @@ class Command(BaseCommand):
         with open(public_path, "wb") as f:
             f.write(public_pem)
 
-        self.stdout.write(self.style.SUCCESS(f"Keys generated successfully!"))
+        self.stdout.write(self.style.SUCCESS("Keys generated successfully!"))
         self.stdout.write(f"  Private key: {private_path}")
         self.stdout.write(f"  Public key:  {public_path}")
         self.stdout.write("")
         self.stdout.write("Add this to your Django settings:")
-        self.stdout.write(f'  GDAPS = {{')
+        self.stdout.write('  GDAPS = {')
         self.stdout.write(f'      "PLUGIN_SIGNING_PUBKEY": "{public_pem.decode().strip()}",')
-        self.stdout.write(f'  }}')
+        self.stdout.write('  }')
         self.stdout.write("")
         self.stdout.write(self.style.WARNING("Keep the private key secret!"))

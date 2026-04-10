@@ -116,7 +116,7 @@ def _parse_public_key(key_pem: str):
             public_key = serialization.load_pem_public_key(decoded)
         except Exception:
             raise SignatureVerificationError(
-                f"Invalid public key format. Expected PEM or OpenSSH format."
+                "Invalid public key format. Expected PEM or OpenSSH format."
             )
 
     if not isinstance(public_key, ed25519.Ed25519PublicKey):

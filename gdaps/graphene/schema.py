@@ -1,6 +1,5 @@
 import graphene
 
-from gdaps.exceptions import PluginError
 from gdaps.graphene.api import IGrapheneSchema
 from gdaps.pluginmanager import PluginManager
 

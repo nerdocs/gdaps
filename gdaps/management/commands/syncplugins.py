@@ -125,7 +125,7 @@ class Command(BaseCommand):
                 version = None
                 try:
                     version = app.PluginMeta.version
-                    v = Version(version)
+                    Version(version)
                     db_plugin.version = version
                 except ValueError:
                     raise ImproperlyConfigured(
@@ -138,7 +138,7 @@ class Command(BaseCommand):
                 if hasattr(app.PluginMeta, "install"):
                     try:
                         app.PluginMeta.install()
-                    except Exception as E:
+                    except Exception:
                         raise PluginError(
                             f"Error calling install() method of '{app.name}' plugin"
                         )

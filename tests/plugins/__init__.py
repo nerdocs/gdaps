@@ -1,4 +1,4 @@
-from tests.plugins.plugin1.api import IFirstInterface
+from tests.plugins.plugin1.api.interfaces import IFirstInterface
 
 
 class Foo(IFirstInterface):

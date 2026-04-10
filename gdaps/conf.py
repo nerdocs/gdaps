@@ -17,8 +17,8 @@ DEFAULTS = {
     "ADMIN": True,
     "DRF_BROWSEABLE_API": False,
     "ENFORCE_PLUGIN_NAMESPACE": True,
-    "PLUGIN_SIGNING_PUBKEY": None,   # single key string (simple config)
-    "PLUGIN_SIGNING_PUBKEYS": [],    # list of key strings (rotation support)
+    "PLUGIN_SIGNING_PUBKEY": None,  # single key string (simple config)
+    "PLUGIN_SIGNING_PUBKEYS": [],  # list of key strings (rotation support)
     "REQUIRE_SIGNED_PLUGINS": False,
 }
 
@@ -132,7 +132,7 @@ class PluginSettings:
         return val
 
     def reload(self, *args, **kwargs):
-        setting, value = kwargs["setting"], kwargs["value"]
+        setting = kwargs["setting"]
         if setting == self._namespace:
             # Use __dict__ directly to avoid triggering __getattr__, which would
             # re-populate _user_settings before we finish clearing the cache.

@@ -87,9 +87,9 @@ class Command(BaseCommand):
 
                 try:
                     version = getattr(meta, "version", "1.0.0")
-                    v = Version(version)
+                    Version(version)
                     plugin.version = version
-                except ValueError as e:
+                except ValueError:
                     raise ImproperlyConfigured(
                         "Plugin '{}' version number is not a SemanticVersion: '{}'".format(
                             app.name, version
@@ -104,7 +104,7 @@ class Command(BaseCommand):
                 if hasattr(app, "initialize"):
                     try:
                         app.initialize()
-                    except Exception as E:
+                    except Exception:
                         raise PluginError(
                             "Error calling initialize method of '{}' plugin".format(
                                 app.name

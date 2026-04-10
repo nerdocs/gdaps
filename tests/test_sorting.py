@@ -1,9 +1,7 @@
-import pytest
-from django.template import Template, TemplateSyntaxError
+from django.template import Template
 from django.template.context import Context
 
 from gdaps.api import Interface
-from gdaps.api.interfaces import ITemplatePlugin
 
 
 def render_template(string: str, context: dict = None):

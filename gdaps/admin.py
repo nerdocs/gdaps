@@ -47,7 +47,7 @@ class GdapsAdmin(ReadOnlyAdmin):
         return [
             name
             for name in super().get_readonly_fields(request, obj)
-            if not name in ["enabled", "hidden"]
+            if name not in ["enabled", "hidden"]
         ]
 
 

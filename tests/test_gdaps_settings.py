@@ -47,7 +47,7 @@ def test_notexisting_stringimport():
     )
 
     with pytest.raises(ImportError):
-        foo = settings.FOO
+        settings.FOO
 
 
 def test_notexisting_setting_access():

@@ -2,7 +2,7 @@ import inspect
 import logging
 from contextlib import ContextDecorator
 from operator import itemgetter
-from typing import Callable, TypeVar
+from typing import Callable
 from gdaps.pluginmanager import PluginManager
 
 # Credits: this is basically copied and modified from wagtail.hooks

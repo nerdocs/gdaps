@@ -1,5 +1,4 @@
 import os
-import re
 from django.core.exceptions import ValidationError
 
 plugin_components_directory_name = "components"

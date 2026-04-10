@@ -7,7 +7,7 @@ import os
 
 from django.core.management.base import BaseCommand, CommandError
 
-from gdaps.signing import EXCLUDE_PATTERNS, MANIFEST_FILENAME, _should_exclude
+from gdaps.signing import EXCLUDE_PATTERNS, MANIFEST_FILENAME
 
 
 class Command(BaseCommand):
@@ -97,7 +97,6 @@ class Command(BaseCommand):
 
         manifest_json = json.dumps(manifest, sort_keys=True)
 
-        from cryptography.hazmat.primitives.asymmetric import ed25519
 
         signature = private_key.sign(manifest_json.encode())
         signature_b64 = base64.b64encode(signature).decode("ascii")
@@ -110,7 +109,7 @@ class Command(BaseCommand):
         with open(manifest_path, "w") as f:
             json.dump(signed_manifest, f, sort_keys=True, indent=2)
 
-        self.stdout.write(self.style.SUCCESS(f"Plugin signed successfully!"))
+        self.stdout.write(self.style.SUCCESS("Plugin signed successfully!"))
         self.stdout.write(f"  Manifest: {manifest_path}")
         self.stdout.write(f"  Files signed: {len(files)}")
 

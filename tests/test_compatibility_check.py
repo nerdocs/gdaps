@@ -22,8 +22,6 @@ def _run_check(app, installed_versions: dict):
     Run only the requires portion of GdapsConfig.ready() for a single app.
     installed_versions maps package name -> version string.
     """
-    from packaging.requirements import Requirement
-    from packaging.version import Version
     import importlib.metadata
 
     def fake_version(name):

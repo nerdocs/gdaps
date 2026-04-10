@@ -71,6 +71,7 @@ dev = [
     "gitpython>=3.1.46",
     "djangorestframework>=3.17.1",
     "djangorestframework-stubs>=3.16.9",
+    "ruff>=0.15.10",
 ]
 drf = [
     "djangorestframework>=3.17.1",

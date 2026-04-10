@@ -4,7 +4,6 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management.base import CommandError, BaseCommand
 
-from gdaps.conf import gdaps_settings
 
 # from gdaps.pluginmanager import PluginManager
 

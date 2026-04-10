@@ -1,4 +1,3 @@
-from django.urls import path, include
 
 app_name = "gdaps"
 # automatically include Django-REST-Framework's URLs

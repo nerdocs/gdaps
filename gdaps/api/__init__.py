@@ -2,13 +2,22 @@
 from django.apps import AppConfig
 
 from .base import (
-    Interface,
-    InterfaceMeta,
-    InterfaceNotFound,
-    PluginConfig,
-    PluginMeta,
-    is_enabled,
+    Interface as Interface,
+    InterfaceMeta as InterfaceMeta,
+    InterfaceNotFound as InterfaceNotFound,
+    PluginConfig as PluginConfig,
+    PluginMeta as PluginMeta,
+    is_enabled as is_enabled,
 )
+
+__all__ = [
+    "Interface",
+    "InterfaceMeta",
+    "InterfaceNotFound",
+    "PluginConfig",
+    "PluginMeta",
+    "is_enabled",
+]
 
 
 def require_app(app_config: AppConfig, required_app_name: str) -> None:

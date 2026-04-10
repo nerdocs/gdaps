@@ -1,5 +1,4 @@
 from gdaps.api import Interface
-import pytest
 
 
 class IEnabledClassInterface(Interface):

@@ -1,6 +1,5 @@
 import typing
 import warnings
-from typing import Sized
 
 from django.apps import AppConfig
 
