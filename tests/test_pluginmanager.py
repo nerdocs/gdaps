@@ -80,10 +80,12 @@ def test_plugins_method():
     mock_app_plugin = MagicMock(spec=AppConfig)
     mock_app_plugin.PluginMeta = MagicMock()
     mock_app_plugin.PluginMeta.enabled = True
+    mock_app_plugin.PluginMeta.obligatory = False
 
     mock_app_disabled = MagicMock(spec=AppConfig)
     mock_app_disabled.PluginMeta = MagicMock()
     mock_app_disabled.PluginMeta.enabled = False
+    mock_app_disabled.PluginMeta.obligatory = False
 
     mock_app_regular = MagicMock(spec=AppConfig)
     del mock_app_regular.PluginMeta  # Ensure it doesn't have PluginMeta
@@ -107,6 +109,18 @@ def test_plugins_method():
         assert mock_app_plugin in plugins_enabled
         assert mock_app_disabled not in plugins_enabled
         assert len(plugins_enabled) == 1
+
+
+def test_obligatory_plugin_cannot_be_disabled():
+    """An obligatory plugin is always returned, even if PluginMeta.enabled is False."""
+    mock_app = MagicMock(spec=AppConfig)
+    mock_app.PluginMeta = MagicMock()
+    mock_app.PluginMeta.enabled = False
+    mock_app.PluginMeta.obligatory = True
+
+    with patch("django.apps.apps.get_app_configs") as mock_get_app_configs:
+        mock_get_app_configs.return_value = [mock_app]
+        assert mock_app in PluginManager.plugins(skip_disabled=True)
 
 
 def test_instantiate_pluginmanager():

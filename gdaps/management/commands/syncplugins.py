@@ -65,6 +65,9 @@ class Command(BaseCommand):
         db_plugin.category = getattr(meta, "category", _("Miscellaneous"))
         db_plugin.description = getattr(meta, "description", "")
         db_plugin.hidden = getattr(meta, "hidden", False)
+        if getattr(meta, "obligatory", False):
+            # obligatory plugins cannot be disabled
+            db_plugin.enabled = True
         db_plugin.version = app.PluginMeta.version
         db_plugin.requires = getattr(meta, "requires", "")
 

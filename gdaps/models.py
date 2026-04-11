@@ -20,6 +20,25 @@ class GdapsPlugin(models.Model):
     enabled = models.BooleanField(default=True)
     hidden = models.BooleanField(default=False)
 
+    @property
+    def obligatory(self) -> bool:
+        """Whether this plugin is declared obligatory via its PluginMeta.
+
+        Obligatory plugins cannot be disabled; ``enabled`` is forced to True.
+        """
+        from django.apps import apps
+
+        for app in apps.get_app_configs():
+            if app.name == self.name:
+                meta = getattr(app, "PluginMeta", None)
+                return bool(getattr(meta, "obligatory", False))
+        return False
+
+    def save(self, *args, **kwargs):
+        if self.obligatory:
+            self.enabled = True
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.verbose_name
 

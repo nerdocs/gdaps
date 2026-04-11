@@ -20,6 +20,7 @@ class MyPluginConfig(PluginConfig):
         version = "1.0.0"
         category = "Utilities"
         hidden = False
+        obligatory = False
         requires = "myproject>=1.0.0"  # Semantic version requires string
         
         def install(self):
@@ -53,6 +54,15 @@ class MyPluginConfig(PluginConfig):
 
 `hidden`
 :   If `True`, the plugin is hidden from admin interfaces (default: `False`).
+
+`obligatory`
+:   If `True`, the plugin is declared obligatory and cannot be disabled
+    (default: `False`). Obligatory plugins are always returned by
+    `PluginManager.plugins(skip_disabled=True)` regardless of
+    `PluginMeta.enabled`, their `GdapsPlugin.enabled` database field is
+    forced to `True` by `syncplugins`, and the Django admin renders the
+    `enabled` field as read-only. Use this for core plugins that the
+    application cannot run without.
 
 `requires`
 :   PEP 508 dependency string specifying which package version this plugin requires, e.g. `"myproject.core>=1.0.0,<2.0.0"`.

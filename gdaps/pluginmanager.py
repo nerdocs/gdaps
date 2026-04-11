@@ -200,6 +200,10 @@ class PluginManager:
             if app.PluginMeta is None:
                 continue
             if skip_disabled:
+                # obligatory plugins are always enabled, regardless of PluginMeta.enabled
+                if getattr(app.PluginMeta, "obligatory", False):
+                    plugins_list.append(app)
+                    continue
                 # skip disabled plugins per default
                 enabled = getattr(app.PluginMeta, "enabled", True)
                 if isinstance(enabled, str):

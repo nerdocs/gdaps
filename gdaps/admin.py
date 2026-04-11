@@ -37,17 +37,22 @@ class GdapsAdmin(ReadOnlyAdmin):
         "author",
         "hidden",
         "enabled",
+        "obligatory",
         "category",
     ]
-    sortable_by: list[str] = ["category", "hidden", "enabled"]
+    sortable_by: list[str] = ["category", "hidden", "enabled", "obligatory"]
 
     def get_readonly_fields(
         self, request: HttpRequest, obj: admin.ModelAdmin | None = None
     ) -> list[str]:
+        editable = {"enabled", "hidden"}
+        # obligatory plugins cannot be disabled via admin
+        if obj is not None and getattr(obj, "obligatory", False):
+            editable.discard("enabled")
         return [
             name
             for name in super().get_readonly_fields(request, obj)
-            if name not in ["enabled", "hidden"]
+            if name not in editable
         ]
 
 
