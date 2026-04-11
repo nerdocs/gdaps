@@ -71,10 +71,10 @@ def test_syncplugins_updates_existing_metadata():
     )
 
     with patch(
-        "gdaps.management.commands.syncplugins.PluginManager.plugins",
+        "gdaps.tools.PluginManager.plugins",
         return_value=[mock_app],
     ), patch(
-        "gdaps.management.commands.syncplugins.PluginManager.orphaned_plugins",
+        "gdaps.tools.PluginManager.orphaned_plugins",
         return_value=GdapsPlugin.objects.none(),
     ):
         call_command("syncplugins")
@@ -117,10 +117,10 @@ def test_syncplugins_invalid_version_raises():
     )
 
     with patch(
-        "gdaps.management.commands.syncplugins.PluginManager.plugins",
+        "gdaps.tools.PluginManager.plugins",
         return_value=[mock_app],
     ), patch(
-        "gdaps.management.commands.syncplugins.PluginManager.orphaned_plugins",
+        "gdaps.tools.PluginManager.orphaned_plugins",
         return_value=GdapsPlugin.objects.none(),
     ):
         with pytest.raises(ImproperlyConfigured, match="version number is incorrect"):
@@ -135,10 +135,10 @@ def test_syncplugins_calls_install_on_new_plugin():
     mock_app.PluginMeta.install = install_mock
 
     with patch(
-        "gdaps.management.commands.syncplugins.PluginManager.plugins",
+        "gdaps.tools.PluginManager.plugins",
         return_value=[mock_app],
     ), patch(
-        "gdaps.management.commands.syncplugins.PluginManager.orphaned_plugins",
+        "gdaps.tools.PluginManager.orphaned_plugins",
         return_value=GdapsPlugin.objects.none(),
     ):
         call_command("syncplugins")
@@ -156,10 +156,10 @@ def test_syncplugins_install_failure_raises_plugin_error():
     mock_app.PluginMeta.install = MagicMock(side_effect=RuntimeError("boom"))
 
     with patch(
-        "gdaps.management.commands.syncplugins.PluginManager.plugins",
+        "gdaps.tools.PluginManager.plugins",
         return_value=[mock_app],
     ), patch(
-        "gdaps.management.commands.syncplugins.PluginManager.orphaned_plugins",
+        "gdaps.tools.PluginManager.orphaned_plugins",
         return_value=GdapsPlugin.objects.none(),
     ):
         with pytest.raises(PluginError, match="Error calling install"):
@@ -180,13 +180,13 @@ def test_syncplugins_newer_disk_version_requires_migrations():
     )
 
     with patch(
-        "gdaps.management.commands.syncplugins.PluginManager.plugins",
+        "gdaps.tools.PluginManager.plugins",
         return_value=[mock_app],
     ), patch(
-        "gdaps.management.commands.syncplugins.PluginManager.orphaned_plugins",
+        "gdaps.tools.PluginManager.orphaned_plugins",
         return_value=GdapsPlugin.objects.none(),
     ), patch(
-        "gdaps.management.commands.syncplugins.Command.is_database_synchronized",
+        "gdaps.tools._is_database_synchronized",
         return_value=False,
     ):
         with pytest.raises(PluginError, match="Plugin version upgrade detected"):
@@ -207,13 +207,13 @@ def test_syncplugins_newer_disk_version_with_synced_db_updates():
     )
 
     with patch(
-        "gdaps.management.commands.syncplugins.PluginManager.plugins",
+        "gdaps.tools.PluginManager.plugins",
         return_value=[mock_app],
     ), patch(
-        "gdaps.management.commands.syncplugins.PluginManager.orphaned_plugins",
+        "gdaps.tools.PluginManager.orphaned_plugins",
         return_value=GdapsPlugin.objects.none(),
     ), patch(
-        "gdaps.management.commands.syncplugins.Command.is_database_synchronized",
+        "gdaps.tools._is_database_synchronized",
         return_value=True,
     ):
         call_command("syncplugins")
@@ -233,13 +233,13 @@ def test_syncplugins_orphans_kept_when_db_out_of_sync():
     orphan_qs = GdapsPlugin.objects.filter(name="tests.plugins.gone")
 
     with patch(
-        "gdaps.management.commands.syncplugins.PluginManager.plugins",
+        "gdaps.tools.PluginManager.plugins",
         return_value=[],
     ), patch(
-        "gdaps.management.commands.syncplugins.PluginManager.orphaned_plugins",
+        "gdaps.tools.PluginManager.orphaned_plugins",
         return_value=orphan_qs,
     ), patch(
-        "gdaps.management.commands.syncplugins.Command.is_database_synchronized",
+        "gdaps.tools._is_database_synchronized",
         return_value=False,
     ):
         call_command("syncplugins")
