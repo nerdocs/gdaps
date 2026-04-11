@@ -224,6 +224,11 @@ class Interface(metaclass=InterfaceMeta):
             # set `_implementations` instance attr to empty set, as it should not be
             # possible to iterate over plugins: the user must use the interface!
             cls._implementations = set()
+            # Abstract intermediate classes (e.g. ``ITenantSection`` as a
+            # reusable mid-layer between an interface and concrete plugins)
+            # must not themselves be registered as implementations.
+            if cls.__dict__.get("__abstract__", False):
+                return
             instanciate = getattr(cls, "__instantiate_plugins__", True)
             if instanciate:
                 plugin = cls()
