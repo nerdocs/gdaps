@@ -65,6 +65,7 @@ class Command(BaseCommand):
         db_plugin.category = getattr(meta, "category", _("Miscellaneous"))
         db_plugin.description = getattr(meta, "description", "")
         db_plugin.hidden = getattr(meta, "hidden", False)
+        db_plugin.icon = getattr(meta, "icon", "")
         if getattr(meta, "obligatory", False):
             # obligatory plugins cannot be disabled
             db_plugin.enabled = True

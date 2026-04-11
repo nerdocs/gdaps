@@ -21,6 +21,23 @@ class GdapsPlugin(models.Model):
     hidden = models.BooleanField(default=False)
 
     @property
+    def icon(self) -> str:
+        """The plugin's icon string, as declared in ``PluginMeta.icon``.
+
+        This is a free-form string that consumers can interpret as they
+        wish — e.g. a named icon from a toolkit such as Tabler or Font
+        Awesome (``ti ti-plug``, ``fa-solid fa-plug``), or a URL pointing
+        to an avatar/image. Returns an empty string if not declared.
+        """
+        from django.apps import apps
+
+        for app in apps.get_app_configs():
+            if app.name == self.name:
+                meta = getattr(app, "PluginMeta", None)
+                return str(getattr(meta, "icon", "") or "")
+        return ""
+
+    @property
     def obligatory(self) -> bool:
         """Whether this plugin is declared obligatory via its PluginMeta.
 

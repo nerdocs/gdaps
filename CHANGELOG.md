@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.12.1] - unreleased
 ### Added
+- add `PluginMeta.icon`: free-form icon identifier (e.g. Tabler/Font Awesome class, or image URL) exposed as `GdapsPlugin.icon` for consumers to render
+- add `PluginMeta.obligatory`: mark plugins as obligatory so they cannot be disabled (enforced by `syncplugins` and the Django admin)
 - add plugin namespace enforcement: only packages whose dist name matches the entry point group prefix are loaded (`ENFORCE_PLUGIN_NAMESPACE`, default `True`)
 - add support for abstract interfaces
 - load_plugin_submodules now returns modules instead of configs, as name suggests

@@ -21,6 +21,7 @@ class MyPluginConfig(PluginConfig):
         category = "Utilities"
         hidden = False
         obligatory = False
+        icon = "ti ti-plug"
         requires = "myproject>=1.0.0"  # Semantic version requires string
         
         def install(self):
@@ -64,6 +65,14 @@ class MyPluginConfig(PluginConfig):
     `enabled` field as read-only. Use this for core plugins that the
     application cannot run without.
 
+`icon`
+:   Free-form icon identifier for the plugin (default: `""`). GDAPS does
+    not interpret this value — it is passed through to the consumer,
+    which decides how to render it. Typical uses are a named icon from
+    any toolkit (e.g. `"ti ti-plug"` for Tabler Icons, `"fa-solid fa-plug"`
+    for Font Awesome) or a URL pointing to an avatar/image. Available on
+    the `GdapsPlugin` model as the `icon` property.
+
 `requires`
 :   PEP 508 dependency string specifying which package version this plugin requires, e.g. `"myproject.core>=1.0.0,<2.0.0"`.
 
@@ -74,3 +83,29 @@ class MyPluginConfig(PluginConfig):
 
 `initialize()`
 :   Called at Django startup, after all plugins are loaded. Use this for runtime initialization.
+
+## Rendering plugin icons
+
+`PluginMeta.icon` is an opaque string — GDAPS never inspects or validates
+it. Whatever you put there is what the consumer gets back via the
+`GdapsPlugin.icon` property. This keeps the field agnostic to any
+particular icon toolkit.
+
+A typical Tabler template rendering a plugin list might look like this:
+
+```django
+{% for plugin in plugins %}
+  {% if plugin.icon %}
+    {% if "://" in plugin.icon %}
+      <img src="{{ plugin.icon }}" alt="" class="avatar avatar-xs">
+    {% else %}
+      <i class="{{ plugin.icon }}"></i>
+    {% endif %}
+  {% endif %}
+  {{ plugin.verbose_name }}
+{% endfor %}
+```
+
+Because the value is not a database field, changing `PluginMeta.icon` in
+code takes effect immediately — no migration or `syncplugins` run is
+required.
