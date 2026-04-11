@@ -21,20 +21,19 @@ from django.core.checks import Error, register
 logger = logging.getLogger(__name__)
 
 
-class GdapsPluginMeta:
-    """This is the PluginMeta class of GDAPS itself."""
-
-    version = __version__
-    verbose_name = "Generic Django Application Plugin System"
-    author = "Christian Gonzalez"
-    author_email = "christian.gonzalez@nerdocs.at"
-    category = "GDAPS"
-    # hidden = True
-
-
 class GdapsConfig(api.PluginConfig):
     name = "gdaps"
-    PluginMeta = GdapsPluginMeta
+
+    class PluginMeta:
+        """This is the PluginMeta class of GDAPS itself."""
+
+        version = __version__
+        verbose_name = "Generic Django Application Plugin System"
+        author = "Christian Gonzalez"
+        author_email = "christian.gonzalez@nerdocs.at"
+        category = "GDAPS"
+        obligatory = True
+        # hidden = True
 
     def ready(self):
         # walk through all installed plugins and check requires constraints
@@ -73,9 +72,7 @@ class GdapsConfig(api.PluginConfig):
             except SignatureVerificationError as e:
                 logger.error(f"GDAPS plugin '{entry_point.name}' rejected: {e}")
                 if getattr(gdaps_settings, "REQUIRE_SIGNED_PLUGINS", False):
-                    raise PluginError(
-                        f"Cannot load plugin '{entry_point.name}': {e}"
-                    )
+                    raise PluginError(f"Cannot load plugin '{entry_point.name}': {e}")
                 continue
             except Exception as e:
                 logger.error(
@@ -93,8 +90,10 @@ class GdapsConfig(api.PluginConfig):
         PluginManager.find_hooks()
 
         from django.apps import apps as django_apps
+
         if django_apps.is_installed("django.contrib.admin"):
             from gdaps.admin import register_admin
+
             register_admin()
 
 
