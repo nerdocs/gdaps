@@ -5,8 +5,6 @@ from django.conf import settings
 from django.core.management.base import CommandError, BaseCommand
 
 
-# from gdaps.pluginmanager import PluginManager
-
 logger = logging.getLogger(__name__)
 
 try:
@@ -32,15 +30,15 @@ def get_user_data(key, default=""):
 
 
 class Command(BaseCommand):
-    """This is the managemant command to add a plugin from a cookiecutter template to a Django application."""
+    """Management command to create a GDAPS plugin from a cookiecutter template."""
 
-    # absolute path to internal plugins of application
-    # plugin_path = PluginManager.plugin_path()
     plugin_path = Path.cwd()
     help = (
-        "Creates a basic GDAPS plugin from a cookiecutter template in the current working directory, e.g.\n"
-        "You can also do a \n"
-        "    cookiecutter gl:nerdocs/gdaps-plugin-cookiecutter"
+        "Creates a GDAPS plugin from a cookiecutter template in the current "
+        "working directory.\n\n"
+        "If a .plugin_template/ directory exists in the project root, its "
+        "contents are rendered with the same context and overlaid on top of "
+        "the generated plugin (project-specific overrides)."
     )
     missing_args_message = "You must provide a plugin name."
 
@@ -62,29 +60,46 @@ class Command(BaseCommand):
 
         logger.debug(f"Using plugin directory: {self.plugin_path}")
 
+        extra_context = {
+            "project_slug": settings.PROJECT_NAME,
+            "project_title": settings.PROJECT_TITLE,
+            "plugin_title": name.replace("_", " ").capitalize(),
+            "app_name": name,
+            "author": get_user_data("name"),
+            "author_email": get_user_data("email"),
+        }
+
         try:
             target_path = Path(
                 cookiecutter(
                     "gl:nerdocs/gdaps-plugin-cookiecutter",
-                    extra_context={
-                        "project_slug": settings.PROJECT_NAME,
-                        "project_title": settings.PROJECT_TITLE,
-                        "plugin_title": name.replace("_", " ").capitalize(),
-                        "app_name": name,
-                        "author": get_user_data("name"),
-                        "author_email": get_user_data("email"),
-                    },
+                    extra_context=extra_context,
                     output_dir=self.plugin_path,
+                    no_input=True,
                 )
             )
-            # FIXME pip install -e only accepts relative paths (self.plugin_path)
+
+            # Apply project-specific overlay template if present.
+            # GDAPS assumes a src-based layout where BASE_DIR points to src/
+            # and the project root is BASE_DIR.parent.
+            overlay_dir = settings.BASE_DIR.parent / ".plugin_template"
+            if overlay_dir.is_dir():
+                logger.info(f"Applying project overlay from {overlay_dir}")
+                cookiecutter(
+                    str(overlay_dir),
+                    extra_context=extra_context,
+                    output_dir=self.plugin_path,
+                    no_input=True,
+                    overwrite_if_exists=True,
+                )
+
+            package_name = f"{settings.PROJECT_NAME}-{name}"
             logger.info(
                 f"\nSuccessfully created plugin: {target_path}\n"
-                f"* Please edit '{target_path / 'setup.cfg'}' to your needs.\n"
-                f"* Install the plugin locally using 'pip install -e {self.plugin_path}/{settings.PROJECT_NAME}-{name}'\n"
-                f"  or with flit: 'flit install --symlink {self.plugin_path}/{settings.PROJECT_NAME}-{name}'\n"
+                f"* Please edit '{target_path / 'pyproject.toml'}' to your needs.\n"
+                f"* Install the plugin locally using 'uv add -e {self.plugin_path / package_name}'\n"
                 f"  Or you can add the plugin directly to your INSTALLED_APPS if you want it bundled with your application.\n"
-                f"* Don't forget to call './manage.py syncplugins' after installing a new plugin to keep "
+                f"* Don't forget to call 'manage.py syncplugins' after installing a new plugin to keep "
                 f"your DB in sync.\n"
             )
         except Exception as e:

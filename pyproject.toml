@@ -25,9 +25,9 @@ classifiers = [
 ]
 dynamic = ["version"]
 dependencies = [
-    "django >=5.2",
+    "django>=5.2",
     "semantic-version >=2.9",
-    "cryptography >=42.0",
+    "cryptography >=46.0.7",
 ]
 keywords = ["django", "plugins"]
 requires-python = ">=3.12"
@@ -52,8 +52,8 @@ doc = [
     "mkdocstrings-python",
 ]
 dev = [
-    "black>=22.3",
-    "pytest >=6",
+    "black>=26.3.1",
+    "pytest>=9.0.3",
     "pytest-django >=4.4",
     "pytest-cov ==2.7.1",
     "pytest-mock >=3.6",
