@@ -63,7 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - renamed Interface.all_plugins() method to all()
-- BREAKING CHANGE: change usage of Interface: inheritance instead of @Interface decorator 
+- BREAKING CHANGE: change usage of Interface: inheritance instead of @Interface decorator
 - switch from sphinx.ext.autodoc to autodoc2
 
 ## [0.8.5]
@@ -89,7 +89,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.8.0] - 2023-03-07
 - let plugins alter INSTALLED_APPS, instead of just appending to them
-- 
+-
 ## [0.7.3] - 2023-01-30
 - add experimental form and view extension hooks
 
@@ -120,7 +120,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.5.1] 2021-07-30
 - create cookiecutter created plugins in CWD now
 - remove unneeded default_app_config
-- better guessing/extracting of project metadata 
+- better guessing/extracting of project metadata
 
 ## [0.5.0]
 ### Changed
