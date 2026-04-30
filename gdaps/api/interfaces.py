@@ -144,7 +144,16 @@ class ITemplatePlugin(Interface):
 
 
 class IViewExtension(Interface):
-    """A mixin to create Interfaces from, which extend Django views."""
+    """Abstract base interface for hooks that extend Django views.
+
+    Subclass this to declare a concrete view-extension hook in your
+    project (e.g. ``ILoginViewExtension``); plugins then implement that
+    concrete subclass. ``IViewExtension`` itself is abstract and is not
+    registered as an interface — direct subclasses become *new
+    interfaces* (and must therefore start with a capital ``I``).
+    """
+
+    __abstract__ = True
 
     def alter_context_data(self, **kwargs) -> dict:
         """hook to alter context data of a view.

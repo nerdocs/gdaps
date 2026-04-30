@@ -5,13 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.13.1] - unreleased
+## [0.13.1] - 2026-04-29
 ### Added
 - `startplugin`: support for project-specific overlay templates via `.plugin_template/` directory in the project root
 - `startplugin`: updated output messages (pyproject.toml instead of setup.cfg, uv instead of pip/flit)
 
 ### Changed
 - document that GDAPS assumes a src-based project layout
+
+### Fixed
+- `IViewExtension` is now properly abstract (`__abstract__ = True`); allows subclassing for new interfaces (was: child classes were registered as implementations of `IViewExtension` itself)
 
 ## [0.13.0] - 2026-04-13
 ### Added
