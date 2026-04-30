@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-05-01
+### Fixed
+- pin `GdapsConfig.default_auto_field` to `BigAutoField` — stops the recurring `alter_gdapsplugin_id` boomerang migration that flipped between `AutoField` and `BigAutoField` depending on the host project's `DEFAULT_AUTO_FIELD`
+
 ## [0.14.0] - 2026-05-01
 ### Added
 - `PluginManager.alter_middleware()` plus `gdaps.middleware.insert_after` / `insert_before` helpers — let plugins inject middleware deterministically from `settings.py`

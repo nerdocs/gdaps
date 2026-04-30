@@ -23,6 +23,11 @@ logger = logging.getLogger(__name__)
 
 class GdapsConfig(api.PluginConfig):
     name = "gdaps"
+    # Pin to BigAutoField so makemigrations stays deterministic regardless
+    # of the host project's DEFAULT_AUTO_FIELD — otherwise GdapsPlugin.id
+    # toggles between AutoField/BigAutoField on every run, producing the
+    # 0002–0012 boomerang migration chain.
+    default_auto_field = "django.db.models.BigAutoField"
 
     class PluginMeta:
         """This is the PluginMeta class of GDAPS itself."""
