@@ -115,21 +115,16 @@ class PluginManager:
         return str(os.path.join(settings.BASE_DIR, *cls.group.split(".")))
 
     @classmethod
-    def alter_installed_apps(cls, installed_apps: list[str], group: str) -> list[str]:
-        """Lets plugins update INSTALLED_APPS and add their own apps to it,
-        in arbitrary order.
+    def _iter_plugin_modules(cls, group: str):
+        """Yield ``(entry_point, module)`` pairs for the given entry-point group.
 
-        This uses the Python entry point mechanism.
-        Call this method directly after your settings.INSTALLED_APPS declaration.
+        Honours ``ENFORCE_PLUGIN_NAMESPACE`` and runs signature verification
+        with the same policy as :meth:`alter_installed_apps`. Plugins that
+        fail any of these checks are skipped (or raise, depending on
+        ``REQUIRE_SIGNED_PLUGINS``).
+
+        This is the shared building block for ``alter_*`` settings hooks.
         """
-        if not group:
-            raise PluginError(
-                "You have to specify an entry points group "
-                "where GDAPS can look for plugins."
-            )
-
-        cls.group = group
-
         from gdaps.conf import gdaps_settings
 
         for entry_point in importlib.metadata.entry_points(group=group):
@@ -176,13 +171,69 @@ class PluginManager:
                 continue
 
             module = importlib.import_module(module_name)
+            yield entry_point, module
 
+    @classmethod
+    def alter_installed_apps(cls, installed_apps: list[str], group: str) -> list[str]:
+        """Lets plugins update INSTALLED_APPS and add their own apps to it,
+        in arbitrary order.
+
+        This uses the Python entry point mechanism.
+        Call this method directly after your settings.INSTALLED_APPS declaration.
+        """
+        if not group:
+            raise PluginError(
+                "You have to specify an entry points group "
+                "where GDAPS can look for plugins."
+            )
+
+        cls.group = group
+
+        for entry_point, module in cls._iter_plugin_modules(group):
             if hasattr(module, "alter_installed_apps") and callable(
                 module.alter_installed_apps
             ):
                 module.alter_installed_apps(installed_apps)
                 logger.info(f"Plugin '{entry_point.name}' updated INSTALLED_APPS.")
         return installed_apps
+
+    @classmethod
+    def alter_middleware(cls, middleware: list[str]) -> list[str]:
+        """Lets plugins update Django's MIDDLEWARE setting.
+
+        Each plugin module may define a top-level
+        ``alter_middleware(middleware)`` function that mutates the list in
+        place. Plugins control the insertion order themselves, typically via
+        the :func:`gdaps.middleware.insert_after` /
+        :func:`gdaps.middleware.insert_before` helpers.
+
+        Call this method directly after your settings.MIDDLEWARE declaration,
+        and *after* :meth:`alter_installed_apps` (which sets ``cls.group``).
+
+        Args:
+            middleware: The MIDDLEWARE list to mutate.
+
+        Returns:
+            The same list, after all plugin hooks ran.
+
+        Raises:
+            ImproperlyConfigured: If :meth:`alter_installed_apps` has not
+                been called yet (no plugin entry-point group is known).
+        """
+        if not cls.group:
+            raise ImproperlyConfigured(
+                "Call PluginManager.alter_installed_apps() before "
+                "alter_middleware() — the plugin entry-point group must be "
+                "known before MIDDLEWARE can be mutated."
+            )
+
+        for entry_point, module in cls._iter_plugin_modules(cls.group):
+            if hasattr(module, "alter_middleware") and callable(
+                module.alter_middleware
+            ):
+                module.alter_middleware(middleware)
+                logger.info(f"Plugin '{entry_point.name}' updated MIDDLEWARE.")
+        return middleware
 
     @staticmethod
     def plugins(skip_disabled: bool = False) -> List[PluginConfig]:

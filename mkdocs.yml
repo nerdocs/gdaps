@@ -44,6 +44,7 @@ nav:
       - advanced/template-plugins.md
       - advanced/url-routing.md
       - advanced/plugin-settings.md
+      - advanced/settings-hooks.md
       - advanced/drf.md
       - advanced/admin.md
       - advanced/signals.md
