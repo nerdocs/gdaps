@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.2] - 2026-05-01
+### Fixed
+- `startplugin`: merge non-identity defaults (`workspace_siblings`, `main_dependency`, `project_title`, …) from the project overlay's `cookiecutter.json` into the main cookiecutter run — host-project defaults now win over bare gdaps defaults; identity keys (plugin/app/author) stay under CLI/git-config control
+
 ## [0.14.1] - 2026-05-01
 ### Fixed
 - pin `GdapsConfig.default_auto_field` to `BigAutoField` — stops the recurring `alter_gdapsplugin_id` boomerang migration that flipped between `AutoField` and `BigAutoField` depending on the host project's `DEFAULT_AUTO_FIELD`
