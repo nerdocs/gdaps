@@ -2,19 +2,21 @@
 
 Plugins routinely need to inject themselves into Django's `settings.py`
 without the host project hard-coding their dotted paths. GDAPS exposes
-two complementary hooks for this: `alter_installed_apps` and
-`alter_middleware`.
+three complementary hooks for this: `alter_installed_apps`,
+`alter_middleware` and `alter_context_processors`.
 
-Both are called once during settings evaluation and dispatch to a
+All three are called during settings evaluation and dispatch to a
 top-level callable in each plugin's main module:
 
 | Setting | `PluginManager` method | Plugin hook |
 |---|---|---|
 | `INSTALLED_APPS` | `PluginManager.alter_installed_apps(INSTALLED_APPS, group=...)` | `alter_installed_apps(installed_apps)` |
 | `MIDDLEWARE` | `PluginManager.alter_middleware(MIDDLEWARE)` | `alter_middleware(middleware)` |
+| `TEMPLATES[i]["OPTIONS"]["context_processors"]` | `PluginManager.alter_context_processors(context_processors, backend="django")` | `alter_context_processors(context_processors, backend)` |
 
 Call order matters: `alter_installed_apps` registers the plugin
-entry-point group on `PluginManager`, so `alter_middleware` raises
+entry-point group on `PluginManager`, so both `alter_middleware` and
+`alter_context_processors` raise
 [`ImproperlyConfigured`][django.core.exceptions.ImproperlyConfigured]
 if invoked first.
 
@@ -43,7 +45,29 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
 ]
 MIDDLEWARE = PluginManager.alter_middleware(MIDDLEWARE)
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": PluginManager.alter_context_processors(
+                [
+                    "django.template.context_processors.request",
+                    "django.contrib.auth.context_processors.auth",
+                    "django.contrib.messages.context_processors.messages",
+                ],
+                backend="django",
+            ),
+        },
+    },
+]
 ```
+
+The `backend` argument identifies the template backend currently being
+configured. Pass a different value (e.g. `"jinja2"`) for additional
+backends so plugins can branch on it.
 
 ## Plugin side
 
@@ -67,25 +91,47 @@ def alter_middleware(middleware: list[str]) -> None:
         "django.contrib.auth.middleware.AuthenticationMiddleware",
         "myproject.plugins.myplugin.middleware.MyPluginMiddleware",
     )
+
+
+def alter_context_processors(
+    context_processors: list[str], backend: str
+) -> None:
+    # Only contribute to Django's template backend.
+    if backend != "django":
+        return
+    from gdaps.template import insert_after as cp_insert_after
+
+    cp_insert_after(
+        context_processors,
+        "django.template.context_processors.request",
+        "myproject.plugins.myplugin.context_processors.my_cp",
+    )
 ```
 
-Both functions mutate the list in place and return nothing. GDAPS calls
-them in entry-point iteration order, so a later plugin can rely on what
-an earlier plugin already inserted.
+All three functions mutate the list in place and return nothing. GDAPS
+calls them in entry-point iteration order, so a later plugin can rely on
+what an earlier plugin already inserted.
 
 ## Anchor helpers
 
-`gdaps.middleware` ships two thin helpers that take the guesswork out of
-positioning. They mutate the list in place and **fail loudly** with
-`ImproperlyConfigured` when the anchor is absent — a missing anchor is
-almost always a misconfiguration, not something to paper over.
+`gdaps.middleware` and `gdaps.template` each ship two thin helpers that
+take the guesswork out of positioning. They mutate the list in place and
+**fail loudly** with `ImproperlyConfigured` when the anchor is absent —
+a missing anchor is almost always a misconfiguration, not something to
+paper over.
 
 ::: gdaps.middleware.insert_after
 
 ::: gdaps.middleware.insert_before
+
+::: gdaps.template.insert_after
+
+::: gdaps.template.insert_before
 
 ## Reference
 
 ::: gdaps.pluginmanager.PluginManager.alter_installed_apps
 
 ::: gdaps.pluginmanager.PluginManager.alter_middleware
+
+::: gdaps.pluginmanager.PluginManager.alter_context_processors

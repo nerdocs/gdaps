@@ -235,6 +235,58 @@ class PluginManager:
                 logger.info(f"Plugin '{entry_point.name}' updated MIDDLEWARE.")
         return middleware
 
+    @classmethod
+    def alter_context_processors(
+        cls, context_processors: list[str], backend: str = "django"
+    ) -> list[str]:
+        """Lets plugins update a template backend's ``context_processors``.
+
+        Each plugin module may define a top-level
+        ``alter_context_processors(context_processors, backend)`` function
+        that mutates the list in place. Plugins control the insertion order
+        themselves, typically via the
+        :func:`gdaps.template.insert_after` /
+        :func:`gdaps.template.insert_before` helpers.
+
+        The ``backend`` argument is forwarded to the plugin hook so plugins
+        can decide whether to contribute to the currently configured
+        backend (e.g. ``"django"`` vs. ``"jinja2"``) or to skip it.
+
+        Call this method directly inside
+        ``TEMPLATES[i]["OPTIONS"]["context_processors"]``, and *after*
+        :meth:`alter_installed_apps` (which sets ``cls.group``).
+
+        Args:
+            context_processors: The ``context_processors`` list to mutate.
+            backend: Identifier of the template backend currently being
+                configured. Plugins receive this so they can branch on it.
+                Defaults to ``"django"``.
+
+        Returns:
+            The same list, after all plugin hooks ran.
+
+        Raises:
+            ImproperlyConfigured: If :meth:`alter_installed_apps` has not
+                been called yet (no plugin entry-point group is known).
+        """
+        if not cls.group:
+            raise ImproperlyConfigured(
+                "Call PluginManager.alter_installed_apps() before "
+                "alter_context_processors() — the plugin entry-point group "
+                "must be known before context_processors can be mutated."
+            )
+
+        for entry_point, module in cls._iter_plugin_modules(cls.group):
+            if hasattr(module, "alter_context_processors") and callable(
+                module.alter_context_processors
+            ):
+                module.alter_context_processors(context_processors, backend)
+                logger.info(
+                    f"Plugin '{entry_point.name}' updated context_processors "
+                    f"for backend '{backend}'."
+                )
+        return context_processors
+
     @staticmethod
     def plugins(skip_disabled: bool = False) -> List[PluginConfig]:
         """Returns a list of AppConfig classes that are GDAPS plugins.
