@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-05-07
+### Fixed
+- drop `mypy` from runtime dependencies — it is a dev-only type-checker that was duplicated in `[project].dependencies` and `[dependency-groups].dev`. Keeping only the dev entry. Fixes `uv` resolution failure on Python 3.15+ where `mypy` 1.20 has no support yet
+
 ## [0.15.0] - 2026-05-06
 ### Added
 - `PluginManager.alter_context_processors()` plus `gdaps.template.insert_after` / `insert_before` helpers — let plugins inject template context processors deterministically from `settings.py`. Plugin hook signature is `alter_context_processors(context_processors, backend)`; the `backend` argument (default `"django"`) is forwarded so plugins can branch per template backend (e.g. `"django"` vs. `"jinja2"`).

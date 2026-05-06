@@ -446,7 +446,6 @@ source = { editable = "." }
 dependencies = [
     { name = "cryptography" },
     { name = "django" },
-    { name = "mypy" },
     { name = "semantic-version" },
 ]
 
@@ -491,7 +490,6 @@ drf = [
 requires-dist = [
     { name = "cryptography", specifier = ">=46.0.7" },
     { name = "django", specifier = ">=5.2" },
-    { name = "mypy", specifier = ">=1.20" },
     { name = "semantic-version", specifier = ">=2.9" },
 ]
 
