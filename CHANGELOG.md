@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-05-06
+### Added
+- `PluginManager.alter_context_processors()` plus `gdaps.template.insert_after` / `insert_before` helpers — let plugins inject template context processors deterministically from `settings.py`. Plugin hook signature is `alter_context_processors(context_processors, backend)`; the `backend` argument (default `"django"`) is forwarded so plugins can branch per template backend (e.g. `"django"` vs. `"jinja2"`).
+
 ## [0.14.2] - 2026-05-01
 ### Fixed
 - `startplugin`: merge non-identity defaults (`workspace_siblings`, `main_dependency`, `project_title`, …) from the project overlay's `cookiecutter.json` into the main cookiecutter run — host-project defaults now win over bare gdaps defaults; identity keys (plugin/app/author) stay under CLI/git-config control
