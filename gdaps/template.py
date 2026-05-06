@@ -26,9 +26,7 @@ from django.core.exceptions import ImproperlyConfigured
 __all__ = ["insert_after", "insert_before"]
 
 
-def insert_after(
-    context_processors: list[str], anchor: str, *to_insert: str
-) -> None:
+def insert_after(context_processors: list[str], anchor: str, *to_insert: str) -> None:
     """Insert one or more context processors immediately after ``anchor``.
 
     The list is mutated in place. If ``anchor`` is not present in
@@ -60,9 +58,7 @@ def insert_after(
     context_processors[index + 1 : index + 1] = list(to_insert)
 
 
-def insert_before(
-    context_processors: list[str], anchor: str, *to_insert: str
-) -> None:
+def insert_before(context_processors: list[str], anchor: str, *to_insert: str) -> None:
     """Insert one or more context processors immediately before ``anchor``.
 
     The list is mutated in place. If ``anchor`` is not present in
