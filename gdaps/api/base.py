@@ -100,16 +100,51 @@ def _get_sort_attr(mcs):
     return getattr(mcs, "__sort_attribute__", "weight")
 
 
+# module -> AppConfig (or None) cache. The mapping is stable for the process
+# lifetime, so it is safe to cache; the plugin's `enabled` flag itself is read
+# fresh on every call because it can be toggled at runtime.
+_module_app_cache: dict = {}
+
+
+def _owning_plugin_enabled(impl) -> bool:
+    """Return False if ``impl`` belongs to a GDAPS plugin whose PluginMeta is disabled.
+
+    An implementation is bound to the Django app it is defined in. If that app is a
+    GDAPS plugin (has a ``PluginMeta``) and its ``PluginMeta.enabled`` is False, the
+    implementation must be filtered out — even when its own ``enabled()`` returns True.
+    Apps without a PluginMeta (core / third-party) and obligatory plugins always count
+    as enabled.
+    """
+    from django.apps import apps as django_apps
+
+    module = impl.__module__ if isinstance(impl, type) else type(impl).__module__
+    if module not in _module_app_cache:
+        try:
+            _module_app_cache[module] = django_apps.get_containing_app_config(module)
+        except Exception:
+            _module_app_cache[module] = None
+    app = _module_app_cache[module]
+    if app is None:
+        return True
+    meta = getattr(app, "PluginMeta", None)
+    if meta is None or getattr(meta, "obligatory", False):
+        return True
+    enabled = getattr(meta, "enabled", True)
+    if isinstance(enabled, str):
+        enabled = enabled.lower() not in ("false", "0", "no", "off")
+    return bool(enabled)
+
+
 def is_enabled(plugin_cls_or_instance):
     """Helper class to determine if a plugin is enabled or not.
 
     Returns True if plugin is enabled, False otherwise.
     It tries to get the `enabled` attribute, which must be a callable, but it can be
     defined in the implementation as instance method or in the interface as class
-    method.
+    method. In addition, the owning plugin app must not be disabled via its PluginMeta.
     """
     if not hasattr(plugin_cls_or_instance, "enabled"):
-        return True
+        return _owning_plugin_enabled(plugin_cls_or_instance)
     enabled_method = getattr(plugin_cls_or_instance, "enabled")
     if not callable(enabled_method):
         # this is an error, as enabled must be a callable.
@@ -117,7 +152,9 @@ def is_enabled(plugin_cls_or_instance):
             f"Expected '{enabled_method}.enabled()' to be a callable, got"
             f" {type(enabled_method).__name__}."
         )
-    return plugin_cls_or_instance.enabled()
+    return plugin_cls_or_instance.enabled() and _owning_plugin_enabled(
+        plugin_cls_or_instance
+    )
 
 
 class InterfaceMeta(type):
@@ -142,8 +179,17 @@ class InterfaceMeta(type):
         if mcs.__dict__.get("__abstract__", False):
             raise TypeError("Abstract interfaces cannot be iterated over.")
 
-        # return only enabled plugins
-        plugin_list = [impl for impl in mcs._implementations if impl.enabled()]
+        # lazily restore persisted enable/disable state into PluginMeta (once)
+        from gdaps.tools import ensure_hydrated
+
+        ensure_hydrated()
+
+        # return only enabled plugins (own enabled() AND owning plugin app enabled)
+        plugin_list = [
+            impl
+            for impl in mcs._implementations
+            if impl.enabled() and _owning_plugin_enabled(impl)
+        ]
         # if __sort_attribute__ attribute is available, sort list by given attribute
         # else use "weight" as default
 
@@ -300,7 +346,11 @@ class Interface(metaclass=InterfaceMeta):
         Beware that this method is at the class level. Implementations' `disabled()`
         method must return a bool instead.
         """
-        return [impl for impl in cls.all_plugins() if not impl.enabled()]
+        return [
+            impl
+            for impl in cls.all_plugins()
+            if not (impl.enabled() and _owning_plugin_enabled(impl))
+        ]
 
     @classmethod
     def enabled(cls) -> bool:
