@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-06-02
+### Added
+- Interface iteration now respects the owning plugin's `enabled` flag — implementations whose GDAPS plugin app is disabled via `PluginMeta.enabled` are filtered out of iteration. The flag is persisted through the `GdapsPlugin` DB row with lazy hydration on first iteration.
+
 ## [0.15.1] - 2026-05-07
 ### Fixed
 - drop `mypy` from runtime dependencies — it is a dev-only type-checker that was duplicated in `[project].dependencies` and `[dependency-groups].dev`. Keeping only the dev entry. Fixes `uv` resolution failure on Python 3.15+ where `mypy` 1.20 has no support yet
