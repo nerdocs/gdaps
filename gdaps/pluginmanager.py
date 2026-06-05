@@ -180,6 +180,12 @@ class PluginManager:
 
         This uses the Python entry point mechanism.
         Call this method directly after your settings.INSTALLED_APPS declaration.
+
+        A plugin that defines a top-level ``alter_installed_apps(installed_apps)``
+        function takes full responsibility for registering itself (and any
+        dependencies). Plugins *without* such a hook are auto-registered by their
+        own package path (the part before the ``:`` of the entry-point value), so
+        they don't need boilerplate just to add themselves.
         """
         if not group:
             raise PluginError(
@@ -190,11 +196,25 @@ class PluginManager:
         cls.group = group
 
         for entry_point, module in cls._iter_plugin_modules(group):
+            module_name = (
+                entry_point.value.split(":", 1)[0]
+                if ":" in entry_point.value
+                else entry_point.value
+            )
             if hasattr(module, "alter_installed_apps") and callable(
                 module.alter_installed_apps
             ):
+                # The plugin takes full responsibility for registering itself
+                # (and any dependencies). No auto-registration in this case.
                 module.alter_installed_apps(installed_apps)
                 logger.info(f"Plugin '{entry_point.name}' updated INSTALLED_APPS.")
+            elif module_name not in installed_apps:
+                # No hook: register the plugin's own package automatically, so
+                # plugins don't need boilerplate just to add themselves.
+                installed_apps.append(module_name)
+                logger.info(
+                    f"Plugin '{entry_point.name}' auto-registered as '{module_name}'."
+                )
         return installed_apps
 
     @classmethod

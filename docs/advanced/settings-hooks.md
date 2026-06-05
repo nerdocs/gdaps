@@ -20,6 +20,20 @@ entry-point group on `PluginManager`, so both `alter_middleware` and
 [`ImproperlyConfigured`][django.core.exceptions.ImproperlyConfigured]
 if invoked first.
 
+!!! note "`alter_installed_apps` is optional"
+    A plugin that only needs to register *itself* does **not** have to define
+    `alter_installed_apps`. When the hook is absent, GDAPS auto-registers the
+    plugin's own package (the part before the `:` of its entry-point value, e.g.
+    `myproject.plugins.myplugin`); Django then discovers its `AppConfig` from
+    `apps.py` as usual. Only define the hook to pull in *dependencies* or control
+    ordering — and in that case **you become responsible for adding the plugin
+    itself too**, since defining the hook disables auto-registration.
+
+    This assumes the entry-point value points at the package (`pkg` or
+    `pkg:Config`). If it points at the `apps` submodule (`pkg.apps:Config`),
+    auto-registration cannot derive a valid `INSTALLED_APPS` entry — define the
+    hook explicitly in that case.
+
 ## Settings layout
 
 ```python
@@ -71,7 +85,7 @@ backends so plugins can branch on it.
 
 ## Plugin side
 
-Both hooks live as module-level functions in the plugin's main package
+The hooks live as module-level functions in the plugin's main package
 (typically `myproject/plugins/myplugin/__init__.py`):
 
 ```python
@@ -80,6 +94,8 @@ from gdaps.middleware import insert_after, insert_before
 
 
 def alter_installed_apps(installed_apps: list[str]) -> None:
+    # Defining this hook disables auto-registration, so add the plugin itself.
+    installed_apps.append("myproject.plugins.myplugin")
     # Pull in a runtime dependency this plugin needs.
     if "django.contrib.sites" not in installed_apps:
         installed_apps.append("django.contrib.sites")
