@@ -157,6 +157,23 @@ def is_enabled(plugin_cls_or_instance):
     )
 
 
+def _same_interface_definition(a, b) -> bool:
+    """True if ``a`` and ``b`` are the same interface re-imported.
+
+    Distinguishes a harmless double-import (same source definition reached
+    under two module names) from a genuine name clash (two different classes
+    sharing a name). Matches on qualified name *and* source file.
+    """
+    if a.__qualname__ != b.__qualname__:
+        return False
+    import inspect
+
+    try:
+        return inspect.getfile(a) == inspect.getfile(b)
+    except (TypeError, OSError):
+        return False
+
+
 class InterfaceMeta(type):
     """Metaclass of Interfaces and Implementations
 
@@ -299,9 +316,18 @@ class Interface(metaclass=InterfaceMeta):
             cls.__interface__ = True
 
             if cls.__name__ in cls._interfaces:
-                raise ValueError(
-                    f"Duplicate interface '{cls.__name__}'. Interfaces must have unique names."
-                )
+                existing = cls._interfaces[cls.__name__]
+                if not _same_interface_definition(existing, cls):
+                    raise ValueError(
+                        f"Duplicate interface '{cls.__name__}'. Interfaces must have unique names."
+                    )
+                # Identical interface re-imported under a different module name
+                # (e.g. unittest test-discovery walking a package imports its
+                # submodules a second time as top-level names). Keep the original
+                # registration and share its implementations so the re-imported
+                # copy behaves like the canonical one instead of crashing.
+                cls._implementations = existing._implementations
+                return
             cls._interfaces[cls.__name__] = cls
             if not cls.__name__.startswith("I"):
                 warnings.warn(
