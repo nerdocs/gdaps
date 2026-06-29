@@ -76,6 +76,19 @@ class PluginMeta:
         An example would be installing some fixtures, or providing a message to the user.
         """
 
+    def uninstall(self):
+        """
+        Callback to clean up after the plugin before it is removed.
+
+        This method is optional and is the counterpart of :meth:`install`. If your plugin
+        created vendor-owned data in the database (e.g. seeded master data, vendor-scoped rows,
+        leftover settings), provide this method to ``PluginMeta`` to remove it. It is called by
+        the ``uninstallplugins`` management command, *before* the plugin's package is removed —
+        so the plugin's code must still be importable for it to run.
+
+        Make it idempotent: it may be called more than once, and only on vendor-owned rows.
+        """
+
     def initialize(self):
         """
         Callback to initialize the plugin.

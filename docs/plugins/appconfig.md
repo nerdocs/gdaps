@@ -27,7 +27,11 @@ class MyPluginConfig(PluginConfig):
         def install(self):
             """Called once when plugin is first synced to DB"""
             pass
-        
+
+        def uninstall(self):
+            """Called by `uninstallplugins` to clean up vendor-owned data"""
+            pass
+
         def initialize(self):
             """Called at Django startup"""
             pass
@@ -80,6 +84,12 @@ class MyPluginConfig(PluginConfig):
 
 `install()`
 :   Called once when the plugin is first synchronized to the database via `syncplugins` command.
+
+`uninstall()`
+:   Counterpart of `install()`. Called by the `uninstallplugins` command to remove the
+    vendor-owned data the plugin created (seeded master data, vendor-scoped rows, leftover
+    settings). Run it *before* removing the plugin's package, while the code is still importable.
+    Make it idempotent and restrict it to vendor-owned rows.
 
 `initialize()`
 :   Called at Django startup, after all plugins are loaded. Use this for runtime initialization.

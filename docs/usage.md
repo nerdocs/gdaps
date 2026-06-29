@@ -65,6 +65,13 @@ python manage.py startplugin myplugin
 python manage.py syncplugins
 ```
 
+To remove a plugin, run its `uninstall()` cleanup hook and drop its database record
+*before* removing the package (while the code is still importable):
+
+```bash
+python manage.py uninstallplugins myproject.plugins.myplugin
+```
+
 ---
 
 ## Next Steps

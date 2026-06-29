@@ -187,3 +187,52 @@ def sync_plugins(database: str = "default") -> None:
             logger.info(f"   ➤ {plugin.name} removed from database.")
         else:
             logger.info(f"   ➤ {plugin.name}")
+
+
+def uninstall_plugin(name: str, database: str = "default") -> None:
+    """Run a plugin's ``uninstall()`` hook and remove its database record.
+
+    Counterpart of the ``install()`` call in :func:`sync_plugins`. Calls
+    ``PluginMeta.uninstall()`` on the named plugin (if it defines one) so it can
+    clean up vendor-owned data it created, then deletes the persistent
+    :class:`GdapsPlugin` row.
+
+    The plugin's code must still be importable (i.e. its app is still in
+    ``INSTALLED_APPS``) for the ``uninstall()`` hook to run — uninstall the
+    plugin's data *before* removing its package. If the code is already gone (an
+    orphaned row), the row is removed but the hook cannot run, and a warning is
+    logged.
+
+    This is the routine invoked by the ``uninstallplugins`` management command.
+
+    Raises:
+        PluginError: If no plugin and no database row with that name exist, or
+            if the plugin's ``uninstall()`` method raises.
+    """
+    app = None
+    for plugin in PluginManager.plugins():
+        if plugin.name == name:
+            app = plugin
+            break
+
+    if app is not None:
+        meta = getattr(app, "PluginMeta", None)
+        if meta is not None and hasattr(meta, "uninstall"):
+            logger.info(f" ⌛ Uninstalling plugin '{name}'...")
+            try:
+                meta.uninstall()
+            except Exception as e:
+                raise PluginError(
+                    f"Error calling uninstall() method of '{name}' plugin"
+                ) from e
+    else:
+        if not GdapsPlugin.objects.using(database).filter(name=name).exists():
+            raise PluginError(f"No plugin named '{name}' is installed.")
+        logger.warning(
+            f"Plugin '{name}' is not loaded (code removed?); its uninstall() hook "
+            f"cannot run. Removing its database record only."
+        )
+
+    deleted, _ = GdapsPlugin.objects.using(database).filter(name=name).delete()
+    if deleted:
+        logger.info(f"   ➤ {name} removed from database.")
