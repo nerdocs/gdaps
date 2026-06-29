@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `PluginMeta.uninstall()` lifecycle hook plus `uninstallplugins` management command — counterpart of `install()` for cleaning up vendor-owned data before a plugin's package is removed.
 
+### Removed
+- `PluginManager.load_app_submodules()` — redundant with Django's `autodiscover_modules`, which `find_hooks()` now calls directly.
+
 ## [0.17.0] - 2026-06-05
 ### Added
 - Plugins without an `alter_installed_apps` hook are now auto-registered by their own package path — defining the hook stays optional and is only needed to pull in dependencies or control ordering.

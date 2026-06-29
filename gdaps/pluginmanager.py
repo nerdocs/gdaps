@@ -5,12 +5,12 @@ import typing
 from types import ModuleType
 from typing import List, Union
 
-from django.apps import apps, AppConfig
+from django.apps import apps
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import QuerySet
 from django.urls import include, path
-from django.utils.module_loading import module_has_submodule
+from django.utils.module_loading import autodiscover_modules, module_has_submodule
 import importlib.metadata
 
 from gdaps.api import PluginConfig
@@ -337,23 +337,6 @@ class PluginManager:
 
         return plugins_list
 
-    @staticmethod
-    def load_app_submodules(submodule_name: str) -> list[AppConfig]:
-        """
-        Searches each app (not plugin!) for the given submodule and yields them.
-
-        Args:
-            submodule_name: Name of the submodule to search for in each app
-        Returns:
-            A list of AppConfigs of successfully imported submodules
-        """
-        configs = []
-        for app_config in apps.get_app_configs():
-            if module_has_submodule(app_config.module, submodule_name):
-                importlib.import_module(f"{app_config.name}.{submodule_name}")
-                configs.append(app_config)
-        return configs
-
     @classmethod
     def load_plugin_submodules(
         cls, submodule_name: str, mandatory=False
@@ -396,7 +379,7 @@ class PluginManager:
     @classmethod
     def find_hooks(cls):
         if not cls._searched_for_hooks:
-            cls.load_app_submodules("gdaps_hooks")
+            autodiscover_modules("gdaps_hooks")
             cls._searched_for_hooks = True
 
     @classmethod
