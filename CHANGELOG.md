@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Added
 - `PluginMeta.uninstall()` lifecycle hook plus `uninstallplugins` management command — counterpart of `install()` for cleaning up vendor-owned data before a plugin's package is removed.
+- `installplugins` management command — (re-)runs `PluginMeta.install()` for one or all plugins, independent of `syncplugins`' first-discovery-only behaviour. `install()` should be idempotent.
 
 ### Removed
 - `PluginManager.load_app_submodules()` — redundant with Django's `autodiscover_modules`, which `find_hooks()` now calls directly.

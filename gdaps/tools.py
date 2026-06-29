@@ -158,27 +158,12 @@ def sync_plugins(database: str = "default") -> None:
 
         except ObjectDoesNotExist:
             logger.info(f"     Plugin '{app.verbose_name}' is new, syncing to DB.")
-            db_plugin = GdapsPlugin()
-            version = None
-            try:
-                version = app.PluginMeta.version
-                Version(version)
-                db_plugin.version = version
-            except ValueError:
-                raise ImproperlyConfigured(
-                    f"Plugin '{app.name}' version number is incorrect: '{version}'"
-                )
-            _copy_plugin_to_db(app, db_plugin)
-
+            # A new plugin needs its record created and its install() hook run
+            # exactly once — which is precisely what install_plugin() does for a
+            # single, not-yet-synced plugin. Delegate so the install path lives
+            # in one place.
             # TODO: add requires check
-
-            if hasattr(app.PluginMeta, "install"):
-                try:
-                    app.PluginMeta.install()
-                except Exception:
-                    raise PluginError(
-                        f"Error calling install() method of '{app.name}' plugin"
-                    )
+            install_plugin(name=app.name, database=database)
 
     logger.info(" ⌛ Searching for orphaned plugins in database...")
     for plugin in PluginManager.orphaned_plugins():
@@ -187,6 +172,60 @@ def sync_plugins(database: str = "default") -> None:
             logger.info(f"   ➤ {plugin.name} removed from database.")
         else:
             logger.info(f"   ➤ {plugin.name}")
+
+
+def install_plugin(name: str | None = None, database: str = "default") -> None:
+    """Run plugins' ``install()`` hook and ensure their database record exists.
+
+    Counterpart of :func:`uninstall_plugin`. For each targeted plugin, makes sure a
+    :class:`GdapsPlugin` row exists (mirroring its ``PluginMeta``), then calls
+    ``PluginMeta.install()`` so it can set up the vendor-owned data it needs.
+
+    Unlike :func:`sync_plugins` — which only calls ``install()`` the first time a plugin
+    is discovered — this runs ``install()`` on *every* invocation. Plugins should
+    therefore make ``install()`` idempotent.
+
+    This is the routine invoked by the ``installplugins`` management command.
+
+    Args:
+        name: Dotted app name of a single plugin to install. If ``None`` (the default),
+            every installed plugin is processed.
+        database: Database alias the ``GdapsPlugin`` record is read from.
+
+    Raises:
+        PluginError: If ``name`` is given but no such plugin is loaded, or if a plugin's
+            ``install()`` method raises.
+        ImproperlyConfigured: If a new plugin's version string is not a valid SemVer.
+    """
+    if name is not None:
+        targets = [app for app in PluginManager.plugins() if app.name == name]
+        if not targets:
+            raise PluginError(f"No plugin named '{name}' is installed.")
+    else:
+        targets = PluginManager.plugins()
+
+    for app in targets:
+        try:
+            db_plugin = GdapsPlugin.objects.using(database).get(name=app.name)
+        except ObjectDoesNotExist:
+            db_plugin = GdapsPlugin()
+            version = app.PluginMeta.version
+            try:
+                Version(version)
+            except ValueError:
+                raise ImproperlyConfigured(
+                    f"Plugin '{app.name}' version number is incorrect: '{version}'"
+                )
+        _copy_plugin_to_db(app, db_plugin)
+
+        if hasattr(app.PluginMeta, "install"):
+            logger.info(f" ⌛ Installing plugin '{app.name}'...")
+            try:
+                app.PluginMeta.install()
+            except Exception as e:
+                raise PluginError(
+                    f"Error calling install() method of '{app.name}' plugin"
+                ) from e
 
 
 def uninstall_plugin(name: str, database: str = "default") -> None:

@@ -65,6 +65,14 @@ python manage.py startplugin myplugin
 python manage.py syncplugins
 ```
 
+`syncplugins` runs a plugin's `install()` hook only the first time it is discovered. To
+(re-)run the `install()` hook explicitly — for one plugin or all of them — use:
+
+```bash
+python manage.py installplugins                          # all plugins
+python manage.py installplugins myproject.plugins.myplugin  # one plugin
+```
+
 To remove a plugin, run its `uninstall()` cleanup hook and drop its database record
 *before* removing the package (while the code is still importable):
 

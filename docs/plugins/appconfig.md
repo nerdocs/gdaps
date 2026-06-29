@@ -84,6 +84,8 @@ class MyPluginConfig(PluginConfig):
 
 `install()`
 :   Called once when the plugin is first synchronized to the database via `syncplugins` command.
+    It can also be (re-)run explicitly with the `installplugins` command, which always calls
+    `install()` — so keep it idempotent.
 
 `uninstall()`
 :   Counterpart of `install()`. Called by the `uninstallplugins` command to remove the
