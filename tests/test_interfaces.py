@@ -197,6 +197,28 @@ def test_ep_len():
     assert len(ITestInterface4) == 2
 
 
+def test_truthiness():
+    """implementations and interfaces are truthy, regardless of plugin count"""
+
+    class ITruthyClassInterface(Interface):
+        __instantiate_plugins__ = False
+
+    class TruthyClassImpl(ITruthyClassInterface):
+        pass
+
+    assert bool(TruthyClassImpl) is True
+    assert bool(ITruthyClassInterface.enabled_plugins()[0]) is True
+    # an interface without any plugin is truthy too - use len() to count
+    assert bool(ITestInterface5) is True
+    assert len(ITestInterface5) == 0
+
+
+def test_all_enabled_plugins_are_truthy():
+    assert [impl for impl in ICount3Interface.enabled_plugins() if impl] == list(
+        ICount3Interface.enabled_plugins()
+    )
+
+
 def test_attribute():
     # directly instantiate a class, which should contain an attribute.
     a = Attribute2Class()

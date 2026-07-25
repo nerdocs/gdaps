@@ -110,6 +110,24 @@ Abstract interfaces:
 
 Note that `__abstract__` is **not inherited**. Subclasses of an abstract interface are considered real interfaces unless they also explicitly set `__abstract__ = True`.
 
+## Truthiness
+
+Interfaces and implementations are **always truthy** — `if impl:` tells you that you have an object, not how
+many plugins are involved:
+
+```python
+impl = IMyInterface.first()
+if impl:  # True whenever `first()` returned something
+    impl.do_something()
+```
+
+To ask whether an interface has any enabled plugins, count them explicitly:
+
+```python
+if len(IMyInterface) > 0:
+    ...
+```
+
 ## Interface Naming Convention
 
 Interface names should start with "I" (e.g., `IMyInterface`). This is a convention, not a requirement, but it helps identify interfaces in the codebase.

@@ -246,6 +246,17 @@ class InterfaceMeta(type):
             raise TypeError("Abstract interfaces cannot be iterated over.")
         return len(mcs.enabled_plugins())  # type: ignore[attr-defined]
 
+    def __bool__(mcs) -> bool:
+        """Interfaces and implementations are always truthy.
+
+        Without this, Python would fall back to :meth:`__len__` and derive falsiness
+        from the number of plugins — making an *existing* implementation evaluate to
+        ``False`` (its own ``_implementations`` is always empty), and an interface
+        without plugins as well. Both broke the natural ``if impl:`` check. Use
+        ``len(IFoo)`` if you want to know whether an interface has enabled plugins.
+        """
+        return True
+
     def __contains__(mcs, cls: type) -> bool:
         """Returns True if there is a plugin implementing this interface."""
         if mcs.__dict__.get("__abstract__", False):
