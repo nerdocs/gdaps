@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools >=75.8.0"]
+requires = ["setuptools >=77.0.0"]
 build-backend="setuptools.build_meta"
 
 [project]
@@ -7,9 +7,9 @@ name = "gdaps"
 authors = [{name = "Christian González", email = "office@nerdocs.at"}]
 description = "Generic plugin environment, perfectly fitting into the Django ecosystem"
 readme = "README.md"
-license = {file = "LICENSE.md"}
+license = "BSD-3-Clause"
+license-files = ["LICENSE.md"]
 classifiers = [
-    "License :: OSI Approved :: BSD License",
     "Development Status :: 3 - Alpha",
     "Environment :: Web Environment",
     "Framework :: Django :: 3.2",
