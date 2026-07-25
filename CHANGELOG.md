@@ -6,9 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.18.0] - 2026-07-25
 ### Added
 - `PluginMeta.uninstall()` lifecycle hook plus `uninstallplugins` management command — counterpart of `install()` for cleaning up vendor-owned data before a plugin's package is removed.
 - `installplugins` management command — (re-)runs `PluginMeta.install()` for one or all plugins, independent of `syncplugins`' first-discovery-only behaviour. `install()` should be idempotent.
+
+### Fixed
+- Interfaces and implementations are now always truthy — `bool()` no longer falls back to `__len__`, which made an existing implementation (and a plugin-less interface) evaluate to `False`. Use `len(IFoo)` to count enabled plugins.
 
 ### Removed
 - `PluginManager.load_app_submodules()` — redundant with Django's `autodiscover_modules`, which `find_hooks()` now calls directly.
