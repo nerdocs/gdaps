@@ -1,0 +1,27 @@
+/* The @demo/ui stylesheet.
+ *
+ * Listed in gdaps-library.json, so {% frontend_head %} emits exactly one
+ * <link rel="stylesheet"> for it — no matter how many plugins use Badge. */
+
+.demo-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35em;
+  padding: 0.15em 0.6em;
+  border-radius: 999px;
+  background: #eef3ff;
+  color: #2b4a8b;
+  font-size: 0.9em;
+}
+
+.demo-badge__label {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.75em;
+  opacity: 0.75;
+}
+
+.demo-badge__value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}

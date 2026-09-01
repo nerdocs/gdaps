@@ -2,19 +2,25 @@
 
 import json
 import logging
+from pathlib import Path
 
 import pytest
+from django.contrib.staticfiles.storage import StaticFilesStorage
+from django.core.exceptions import ImproperlyConfigured
+from django.core.management.base import CommandError
 from django.test import Client, override_settings
 
 from gdaps import state
 from gdaps.api.interfaces import IFrontendComponent, IFrontendRoute, ISlot
-from gdaps.frontend import active_engine
+from gdaps.frontend import active_engine, importmap, shared_libraries
 from gdaps.frontend.registry import (
     _reported_duplicates,
+    _reported_library_mismatches,
     _reported_routes,
     build,
     incompatible_plugins,
     is_compatible,
+    library_satisfies,
     resolve,
     resolve_routes,
     version_of,
@@ -711,3 +717,276 @@ def test_frontend_head_renders_nothing_without_urls(rf):
     template = Template("{% load gdaps %}{% frontend_head %}")
     rendered = template.render(Context({"request": rf.get("/")}))
     assert rendered.strip() == ""
+
+
+# --- shared libraries ------------------------------------------------------
+
+
+LIBRARY_APP = "tests.plugins.libprovider.frontend"
+
+#: An app that is obligatory, so it may provide a library — used as the second
+#: provider in the collision tests.
+OTHER_LIBRARY_APP = "gdaps.frontend"
+
+
+class HashingStorage(StaticFilesStorage):
+    """Stands in for ``ManifestStaticFilesStorage``: it renames what it serves.
+
+    Enough to prove that library URLs go through ``static()`` and are therefore
+    rewritten by a hashing storage, without needing a real ``collectstatic``.
+    """
+
+    def url(self, name):
+        head, dot, extension = name.rpartition(".")
+        return super().url(f"{head}.abc123.{extension}" if dot else name)
+
+
+hashing_storage = override_settings(
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "tests.test_frontend.HashingStorage"},
+    }
+)
+
+
+@pytest.fixture
+def extra_library():
+    """Let a test declare libraries without leaking them into the other tests."""
+    from gdaps.frontend.libraries import IFrontendLibrary
+
+    known = set(IFrontendLibrary._implementations)
+    yield IFrontendLibrary
+    IFrontendLibrary._implementations.clear()
+    IFrontendLibrary._implementations.update(known)
+
+
+def test_the_map_merges_engine_and_library_specifiers(monkeypatch):
+    monkeypatch.setattr(
+        active_engine(),
+        "importmap",
+        classmethod(lambda cls: {"imports": {"svelte": "/static/svelte.js"}}),
+    )
+    imports = importmap()["imports"]
+    assert imports["svelte"] == "/static/svelte.js"
+    assert imports["@test/ui"] == "/static/gdaps/frontend/lib/test-ui/index.js"
+    assert imports["@test/ui/"] == "/static/gdaps/frontend/lib/test-ui/"
+
+
+def test_two_libraries_claiming_one_specifier_is_an_error(extra_library):
+    class Colliding(extra_library):
+        __module__ = OTHER_LIBRARY_APP
+        name = "colliding"
+        specifiers = ["@test/ui"]
+        version = "1.0.0"
+
+    with pytest.raises(ImproperlyConfigured) as error:
+        importmap()
+
+    assert "@test/ui" in str(error.value)
+    assert "tests.plugins.libprovider" in str(error.value)
+    assert "gdaps" in str(error.value)
+
+
+def test_a_library_may_not_shadow_the_engine(extra_library):
+    class Shadowing(extra_library):
+        __module__ = LIBRARY_APP
+        name = "shadowing"
+        specifiers = ["svelte"]
+        version = "1.0.0"
+
+    with pytest.raises(ImproperlyConfigured) as error:
+        importmap()
+
+    assert "'svelte'" in str(error.value)
+    assert "engine" in str(error.value)
+
+
+def test_a_library_of_a_disableable_plugin_is_rejected(extra_library):
+    from gdaps.apps import check_frontend_libraries
+
+    class FromAPlugin(extra_library):
+        # plugin1 has a PluginMeta and is not obligatory, so it can be switched
+        # off — and a vanishing import map entry breaks *other* plugins.
+        __module__ = f"{PLUGIN1}.frontend"
+        name = "from-a-plugin"
+        specifiers = ["@plugin1/ui"]
+        version = "1.0.0"
+
+    ids = [message.id for message in check_frontend_libraries(None)]
+    assert "gdaps.E101" in ids
+    assert "@plugin1/ui" not in importmap()["imports"]
+
+
+def test_the_map_is_invariant_under_disabling_a_plugin(monkeypatch):
+    before = json.dumps(importmap(), sort_keys=True)
+    monkeypatch.setattr(Plugin1Meta, "enabled", False)
+    assert json.dumps(importmap(), sort_keys=True) == before
+
+
+@hashing_storage
+def test_library_urls_go_through_static():
+    imports = importmap()["imports"]
+    assert imports["@test/ui"] == "/static/gdaps/frontend/lib/test-ui/index.abc123.js"
+    # A prefix mapping points at a directory, which a hashing storage cannot
+    # rename — but it must still be an absolute URL, not a relative path.
+    assert imports["@test/ui/"] == "/static/gdaps/frontend/lib/test-ui/"
+    assert all(url.startswith("/static/") for url in imports.values())
+
+
+@frontend_urls
+def test_frontend_head_renders_the_merged_map_and_the_stylesheets(rf):
+    from django.template import Context, Template
+
+    request = rf.get("/")
+    request.csp_nonce = "n0nce"
+    rendered = Template("{% load gdaps %}{% frontend_head %}").render(
+        Context({"request": request})
+    )
+    assert 'nonce="n0nce"' in rendered
+    assert "@test/ui" in rendered
+    assert (
+        rendered.count(
+            '<link rel="stylesheet" '
+            'href="/static/gdaps/frontend/lib/test-ui/index.css">'
+        )
+        == 1
+    )
+
+
+def test_an_unbuilt_library_contributes_nothing(tmp_path, caplog):
+    with override_settings(GDAPS={"FRONTEND_BUILD_DIR": str(tmp_path)}):
+        with caplog.at_level(logging.WARNING, logger="gdaps.frontend.libraries"):
+            imports = importmap()["imports"]
+    assert "@test/ui" not in imports
+    assert "was never built" in caplog.text
+
+
+def test_library_versions_use_caret_semantics():
+    assert library_satisfies("1.2", "1.3.0")
+    assert library_satisfies("1.2", "1.2.0")
+    assert not library_satisfies("1.2", "2.0.0")
+    assert not library_satisfies("1.2", "1.1.9")
+    assert not library_satisfies("1.2", "not-a-version")
+
+
+@frontend_urls
+def test_an_incompatible_library_version_drops_the_components(
+    request_, monkeypatch, caplog
+):
+    _reported_library_mismatches.clear()
+    monkeypatch.setattr(
+        Plugin1Meta, "frontend_libraries", {"@test/ui": "2.0"}, raising=False
+    )
+    with caplog.at_level(logging.WARNING, logger="gdaps.frontend.registry"):
+        assert resolve(request_) == {}
+        assert resolve(request_) == {}
+    assert caplog.text.count("this host ships 1.2.0") == 1
+
+
+# --- shared libraries: the build -------------------------------------------
+
+
+def _bundle(tmp_path, source: str):
+    """Write ``source`` as a plugin bundle and point ``bundle_dir`` at it."""
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.js").write_text(source, encoding="utf-8")
+    return dist
+
+
+@pytest.fixture
+def build_command(monkeypatch, tmp_path):
+    """A ``buildfrontend`` command whose bundle directory is a temporary one."""
+    from gdaps.management.commands import buildfrontend
+
+    dist = tmp_path / "dist"
+    monkeypatch.setattr(buildfrontend, "bundle_dir", lambda app: dist)
+    return buildfrontend.Command()
+
+
+def _plugin1_app():
+    from django.apps import apps as django_apps
+
+    return django_apps.get_app_config("plugin1")
+
+
+def test_an_inlined_library_fails_the_build(build_command, tmp_path):
+    _bundle(tmp_path, 'const x = "__TEST_UI_BUILD__";\n')
+    with pytest.raises(CommandError) as error:
+        build_command._check_bundle(active_engine(), shared_libraries(), _plugin1_app())
+    assert "@test/ui" in str(error.value)
+    assert "__TEST_UI_BUILD__" in str(error.value)
+    assert "externals.js" in str(error.value)
+
+
+def test_using_a_library_without_declaring_it_fails_the_build(
+    build_command, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(Plugin1Meta, "frontend_libraries", {}, raising=False)
+    _bundle(tmp_path, 'import { count } from "@test/ui";\n')
+    with pytest.raises(CommandError) as error:
+        build_command._check_bundle(active_engine(), shared_libraries(), _plugin1_app())
+    assert "frontend_libraries" in str(error.value)
+
+
+def test_declaring_a_library_no_bundle_imports_fails_the_build(
+    build_command, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(
+        Plugin1Meta, "frontend_libraries", {"@test/ui": "1.2"}, raising=False
+    )
+    _bundle(tmp_path, 'import { mount } from "svelte";\n')
+    with pytest.raises(CommandError) as error:
+        build_command._check_bundle(active_engine(), shared_libraries(), _plugin1_app())
+    assert "no bundle imports it" in str(error.value)
+
+
+def test_generated_externals_carry_one_regex_per_library(build_command, tmp_path):
+    build_command._write_externals(active_engine(), shared_libraries(), tmp_path)
+    written = (tmp_path / ".gdaps" / "externals.js").read_text(encoding="utf-8")
+    assert "/^svelte($|\\/)/" in written
+    assert "/^@test\\/ui($|\\/)/" in written
+    assert '{"@test/ui": "1.2.0"}' in written
+
+
+def test_libraries_are_built_before_the_plugin_bundles(monkeypatch, tmp_path):
+    from django.core.management import call_command
+
+    from gdaps.management.commands import buildfrontend
+    from tests.plugins.libprovider.frontend import TestUI
+
+    source = tmp_path / "library"
+    source.mkdir()
+    (source / "package.json").write_text('{"version": "1.2.0"}', encoding="utf-8")
+    plugin_frontend = tmp_path / "plugin"
+    plugin_frontend.mkdir()
+
+    calls = []
+
+    class Recorder:
+        @classmethod
+        def install(cls, cwd):
+            calls.append(("install", Path(cwd)))
+
+        @classmethod
+        def run(cls, script, cwd, env=None):
+            calls.append((script, Path(cwd)))
+
+    monkeypatch.setattr(TestUI, "source_dir", classmethod(lambda cls: source))
+    monkeypatch.setattr(buildfrontend, "detect", lambda directory: Recorder)
+    monkeypatch.setattr(
+        buildfrontend.Command,
+        "_plugins",
+        lambda self, only: [(_plugin1_app(), plugin_frontend)],
+    )
+    monkeypatch.setattr(buildfrontend.Command, "_check_bundle", lambda *a: None)
+
+    with override_settings(
+        BASE_DIR=tmp_path, GDAPS={"FRONTEND_BUILD_DIR": str(tmp_path / "out")}
+    ):
+        call_command("buildfrontend", skip_runtime=True)
+
+    directories = [cwd for _, cwd in calls]
+    library_work = tmp_path / ".gdaps-frontend" / "lib" / "test-ui"
+    assert directories.index(library_work) < directories.index(plugin_frontend)
+    assert (plugin_frontend / ".gdaps" / "externals.js").is_file()

@@ -54,7 +54,7 @@ class PackageManager:
         cls._run([*cls.run_args, script], cwd, env)
 
     @classmethod
-    def spawn(cls, script: str, cwd: Path) -> subprocess.Popen:
+    def spawn(cls, script: str, cwd: Path, env: dict | None = None) -> subprocess.Popen:
         """Start a ``package.json`` script without waiting for it to finish.
 
         Used for watch and dev-server modes, where the process is meant to keep
@@ -62,7 +62,9 @@ class PackageManager:
         """
         argv = [*cls.run_args, script]
         logger.info(f"$ {' '.join(argv)}  (in {cwd})")
-        return subprocess.Popen(argv, cwd=str(cwd))
+        return subprocess.Popen(
+            argv, cwd=str(cwd), env={**os.environ, **env} if env else None
+        )
 
     @classmethod
     def _run(cls, argv: list[str], cwd: Path, env: dict | None = None) -> None:

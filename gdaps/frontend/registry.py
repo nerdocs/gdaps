@@ -15,7 +15,7 @@ from django.urls import reverse
 from semantic_version import SimpleSpec, Version
 
 from gdaps import state
-from gdaps.frontend import SUPPORTED_FRONTEND_API, active_engine
+from gdaps.frontend import SUPPORTED_FRONTEND_API, importmap, shared_libraries
 from gdaps.frontend.routes import PathError, normalize_path, segment_kinds
 
 logger = logging.getLogger(__name__)
@@ -30,6 +30,10 @@ _reported_routes: set[tuple[str, str]] = set()
 
 #: Normalized paths already reported as declared more than once.
 _reported_duplicates: set[str] = set()
+
+#: (plugin, "specifier@version") pairs already reported as built against a
+#: library version this host does not ship.
+_reported_library_mismatches: set[tuple[str, str]] = set()
 
 
 def _spec() -> SimpleSpec:
@@ -59,6 +63,89 @@ def is_compatible(declared: str) -> bool:
         return Version.coerce(declared) in _spec()
     except ValueError:
         return False
+
+
+def library_satisfies(declared: str, shipped: str) -> bool:
+    """Return whether a ``shipped`` library version satisfies a ``declared`` one.
+
+    Caret semantics, the npm ``^`` rule spelled out: ``"1.2"`` is satisfied by
+    ``X.Y.Z`` iff ``X == 1`` and ``(Y, Z) >= (2, 0)``. Missing components of the
+    declaration count as zero, so ``"1"`` accepts every ``1.x.y``.
+
+    There is deliberately no second range field on the library: one version per
+    document is the rule, so the only question is whether *this* build is new
+    enough for what the plugin was compiled against.
+    """
+
+    def parts(version: str) -> tuple[int, int, int] | None:
+        try:
+            numbers = [int(part) for part in version.split(".")[:3]]
+        except (AttributeError, ValueError):
+            return None
+        while len(numbers) < 3:
+            numbers.append(0)
+        return tuple(numbers)
+
+    wanted, have = parts(declared), parts(shipped)
+    if wanted is None or have is None:
+        return False
+    return have[0] == wanted[0] and have[1:] >= wanted[1:]
+
+
+def libraries_compatible(app) -> bool:
+    """Return whether ``app`` matches the shared libraries this host ships.
+
+    A plugin declares what it built against in
+    ``PluginMeta.frontend_libraries = {"@acme/ui": "1.2"}``. Not redundant with
+    the same check in ``buildfrontend``: a plugin shipped as a prebuilt wheel is
+    never rebuilt on the host, so the build-time check never runs for it — and
+    mounting a component against an incompatible library produces a broken UI
+    rather than a missing card.
+    """
+    meta = getattr(app, "PluginMeta", None)
+    declarations = getattr(meta, "frontend_libraries", None) or {}
+    if not declarations:
+        return True
+
+    shipped = {
+        specifier: library.version
+        for library in shared_libraries()
+        for specifier in library.specifiers
+    }
+
+    for specifier, declared in declarations.items():
+        available = shipped.get(specifier)
+        if available is None:
+            _report_library_mismatch(
+                app.name,
+                specifier,
+                declared,
+                f"Plugin '{app.name}' was built against the frontend library "
+                f"'{specifier}' {declared}, which this host does not provide. "
+                f"Its frontend components are not mounted.",
+            )
+            return False
+        if not library_satisfies(declared, available):
+            _report_library_mismatch(
+                app.name,
+                specifier,
+                declared,
+                f"Plugin '{app.name}' was built against the frontend library "
+                f"'{specifier}' {declared}, but this host ships {available}. "
+                f"Its frontend components are not mounted.",
+            )
+            return False
+    return True
+
+
+def _report_library_mismatch(
+    plugin_name: str, specifier: str, declared: str, message: str
+) -> None:
+    key = (plugin_name, f"{specifier}@{declared}")
+    if key in _reported_library_mismatches:
+        return
+    _reported_library_mismatches.add(key)
+    logger.warning(message)
 
 
 def _report_incompatible(plugin_name: str, declared: str) -> None:
@@ -180,7 +267,11 @@ def resolve(request) -> dict[str, list[dict]]:
     """Return the slot → component mapping visible to ``request``.
 
     Gated by :func:`_eligible`; on top of that, a component declaring no slot
-    is dropped, since there is nowhere to put it.
+    is dropped, since there is nowhere to put it, and so is one whose plugin was
+    built against a shared library version this host does not ship — see
+    :func:`libraries_compatible`. That check is deliberately *not* in
+    :func:`_eligible`: a library version constrains the plugin's own bundle,
+    while a route only names a slot that other plugins may well fill correctly.
 
     Entries are sorted by ``weight``, then by plugin name, so the order is
     stable across requests and across workers.
@@ -190,6 +281,9 @@ def resolve(request) -> dict[str, list[dict]]:
     slots: dict[str, list[dict]] = {}
 
     for component, app in _eligible(IFrontendComponent, request):
+        if not libraries_compatible(app):
+            continue
+
         if not component.slot:
             logger.warning(
                 f"Frontend component '{component.__name__}' declares no slot."
@@ -344,12 +438,11 @@ def version_of(resolved: dict) -> str:
 
 def build(request) -> dict:
     """Return the complete registry document for ``request``."""
-    engine = active_engine()
     slots = resolve(request)
     routes = resolve_routes(request, slots)
     return {
         "version": version_of({"slots": slots, "routes": routes}),
-        "importmap": engine.importmap() if engine else {"imports": {}},
+        "importmap": importmap(),
         "slots": slots,
         "routes": routes,
     }

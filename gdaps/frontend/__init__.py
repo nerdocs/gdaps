@@ -40,12 +40,21 @@ FRONTEND_API_VERSION = "1.1"
 #: outside is excluded from the registry and logged at WARNING.
 SUPPORTED_FRONTEND_API = ">=1.0,<2.0"
 
+#: Directory below :func:`build_dir` that every library's build output lands in,
+#: one subdirectory per :attr:`~gdaps.frontend.libraries.IFrontendLibrary.name`.
+LIBRARY_SUBDIR = "lib"
+
 __all__ = [
     "FRONTEND_API_VERSION",
+    "LIBRARY_SUBDIR",
     "SUPPORTED_FRONTEND_API",
     "active_engine",
     "autodiscover",
     "build_dir",
+    "importmap",
+    "library_build_dir",
+    "shared_libraries",
+    "stylesheets",
 ]
 
 
@@ -127,3 +136,171 @@ def active_engine():
             f"one engine app in INSTALLED_APPS."
         )
     return engines[0]
+
+
+def library_build_dir(name: str):
+    """Return the directory a library's build writes its output into."""
+    return build_dir() / LIBRARY_SUBDIR / name
+
+
+def provider_of(library):
+    """Return the app config declaring ``library``, or None if it is not installed."""
+    from django.apps import apps as django_apps
+
+    return django_apps.get_containing_app_config(library.__module__)
+
+
+def is_disableable(app) -> bool:
+    """Return whether ``app`` can be switched off at runtime.
+
+    An app without a ``PluginMeta`` is not a GDAPS plugin at all, and an
+    obligatory plugin cannot be disabled either — both may provide a library.
+    """
+    meta = getattr(app, "PluginMeta", None)
+    if meta is None:
+        return False
+    return not getattr(meta, "obligatory", False)
+
+
+def shared_libraries() -> list:
+    """Return the shared libraries that may contribute to the import map.
+
+    Sorted by :attr:`~gdaps.frontend.libraries.IFrontendLibrary.name`, so the
+    import map and the stylesheet links are deterministic.
+
+    Providers that are ordinary, disableable plugins are excluded here and
+    reported as ``gdaps.E101`` — see
+    :class:`~gdaps.frontend.libraries.IFrontendLibrary` for why that case is
+    designed out rather than handled.
+    """
+    from gdaps.frontend.libraries import IFrontendLibrary
+
+    # Deliberately `all_plugins()` and not `for library in IFrontendLibrary`:
+    # iteration would apply the enabled-filter, and the import map must be
+    # provably invariant under plugin enable/disable. Every bundle built against
+    # a library resolves its bare imports through this map, so an entry that
+    # comes and goes would break *other* plugins with no usable error. This is
+    # the one place in the frontend layer where live plugin state must not be
+    # consulted — the non-disableable rule above is what makes that safe.
+    found = []
+    for library in IFrontendLibrary.all_plugins():
+        app = provider_of(library)
+        if app is None or is_disableable(app):
+            continue
+        found.append(library)
+    return sorted(found, key=lambda library: library.name)
+
+
+def _asset_path(name: str, relative: str) -> str:
+    """Turn a manifest-relative path into a path below the static root.
+
+    Prefixing happens here, centrally, rather than in each library's build: a
+    provider that overrides ``manifest()`` cannot get the location wrong.
+    """
+    import posixpath
+
+    prefix = f"gdaps/frontend/{LIBRARY_SUBDIR}/{name}/"
+    joined = posixpath.normpath(posixpath.join(prefix, relative))
+    # normpath() drops a trailing slash, which is exactly what distinguishes a
+    # prefix mapping from a file entry.
+    return f"{joined}/" if relative.endswith("/") else joined
+
+
+def _static_url(path: str) -> str:
+    """Return the URL a built asset is served from."""
+    from urllib.parse import urljoin
+
+    from django.conf import settings
+    from django.templatetags.static import static
+
+    if path.endswith("/"):
+        # A prefix mapping points at a directory, and a hashing static files
+        # storage has no manifest entry for one. Subpath imports covered by such
+        # an entry are therefore served unhashed; declare explicit file
+        # specifiers for the ones that need cache busting.
+        return urljoin(settings.STATIC_URL or "/", path)
+    return static(path)
+
+
+def _merged_imports() -> tuple[dict[str, str], list[str]]:
+    """Return the merged ``imports`` mapping and every collision found.
+
+    Split out of :func:`importmap` so the system check can report *all*
+    collisions at startup while the runtime path raises on the first one.
+
+    Ownership of a specifier comes from what an engine or a library *declares*
+    (``externals`` / ``specifiers``), not from what was built — otherwise a
+    collision would go unnoticed until someone ran the build.
+    """
+    engine = active_engine()
+    imports: dict[str, str] = {}
+    owners: dict[str, str] = {}
+    problems: list[str] = []
+
+    if engine is not None:
+        engine_map = engine.importmap().get("imports", {})
+        for specifier in list(engine.externals) + list(engine_map):
+            owners.setdefault(specifier, f"the '{engine.name}' engine")
+        imports.update(engine_map)
+
+    for library in shared_libraries():
+        app = provider_of(library)
+        owner = f"'{app.name}' (library '{library.name}')"
+        claimed = []
+        for specifier in library.specifiers:
+            if specifier in owners:
+                problems.append(
+                    f"The import map specifier '{specifier}' is claimed by "
+                    f"{owners[specifier]} and by {owner}. A document has one "
+                    f"import map, so one of them would silently resolve to the "
+                    f"other's code — rename one of the two."
+                )
+                continue
+            owners[specifier] = owner
+            claimed.append(specifier)
+
+        manifest = library.manifest()
+        for specifier in claimed:
+            relative = manifest.get("imports", {}).get(specifier)
+            if relative is not None:
+                imports[specifier] = _static_url(_asset_path(library.name, relative))
+
+    return imports, problems
+
+
+def importmap() -> dict:
+    """Return the ``{"imports": {...}}`` mapping the whole document shares.
+
+    The engine's framework runtime plus every shared library, in one map —
+    there is only one per document, which is why GDAPS merges rather than lets
+    each provider emit its own.
+
+    Raises:
+        ImproperlyConfigured: If two providers claim the same specifier, or a
+            library shadows one of the engine's. Picking a winner would let some
+            consumer resolve to foreign code, which is worse than not booting;
+            dropping both would break every dependent bundle with an
+            unresolvable bare specifier and no hint why. The same condition is
+            reported as ``gdaps.E100`` at startup.
+    """
+    imports, problems = _merged_imports()
+    if problems:
+        from django.core.exceptions import ImproperlyConfigured
+
+        raise ImproperlyConfigured(problems[0])
+    return {"imports": imports}
+
+
+def stylesheets() -> list[str]:
+    """Return the stylesheet URLs the built libraries declared, ordered by name.
+
+    A library's build knows what CSS it emitted and records it in its manifest;
+    the host cannot hardcode those paths because a hashing static files storage
+    renames them. GDAPS therefore emits the ``<link>`` elements — it does not
+    bundle, order or scope CSS beyond that.
+    """
+    urls = []
+    for library in shared_libraries():
+        for relative in library.manifest().get("styles", []):
+            urls.append(_static_url(_asset_path(library.name, relative)))
+    return urls

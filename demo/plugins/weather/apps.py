@@ -16,3 +16,6 @@ class WeatherConfig(api.PluginConfig):
         # a plugin that never stated which frontend API it was built against
         # cannot be assumed to match the current one.
         frontend_api_version = "1.1"
+        # What this plugin built against. The registry drops its
+        # components if the host ever ships an incompatible @demo/ui.
+        frontend_libraries = {"@demo/ui": "1.0"}

@@ -16,7 +16,7 @@ from gdaps.signing import (
     verify_plugin_signature,
     SignatureVerificationError,
 )
-from django.core.checks import Error, register
+from django.core.checks import Error, Warning, register
 
 logger = logging.getLogger(__name__)
 
@@ -145,3 +145,73 @@ def check_for_project_vars(app_configs, **kwargs):
             )
         )
     return errors
+
+
+@register()
+def check_frontend_libraries(app_configs, **kwargs):
+    """Surface broken shared-library declarations at startup.
+
+    An import map is a single global namespace per document, so the failure
+    modes here are not per-request and not recoverable: they are reported by
+    ``manage.py check`` and ``runserver`` instead of on the first page view.
+
+    Does nothing at all unless some app declares an ``IFrontendLibrary`` — a
+    project without one must not pay for the build-directory lookups below.
+    """
+    from gdaps.frontend import (
+        _merged_imports,
+        is_disableable,
+        shared_libraries,
+        library_build_dir,
+        provider_of,
+    )
+    from gdaps.frontend.libraries import MANIFEST_FILE, IFrontendLibrary
+
+    declared = IFrontendLibrary.all_plugins()
+    if not declared:
+        return []
+
+    messages = []
+
+    for library in declared:
+        app = provider_of(library)
+        if app is not None and is_disableable(app):
+            messages.append(
+                Error(
+                    f"The frontend library '{library.name}' is provided by "
+                    f"'{app.name}', which is a disableable plugin.",
+                    hint="Every bundle built against a library resolves its bare "
+                    "imports through the import map. If the entry disappears "
+                    "because the providing plugin was switched off, *other* "
+                    "plugins stop loading. Move the library to an app that "
+                    "cannot be disabled, or set PluginMeta.obligatory = True.",
+                    obj=library,
+                    id="gdaps.E101",
+                )
+            )
+
+    for message in _merged_imports()[1]:
+        messages.append(
+            Error(
+                message,
+                hint="A specifier may be claimed by exactly one provider.",
+                id="gdaps.E100",
+            )
+        )
+
+    for library in shared_libraries():
+        path = library_build_dir(library.name) / MANIFEST_FILE
+        if not path.is_file():
+            messages.append(
+                Warning(
+                    f"The frontend library '{library.name}' was never built — "
+                    f"no manifest at {path}.",
+                    hint="Run 'manage.py buildfrontend'. Until then the library "
+                    "contributes nothing to the import map, and every plugin "
+                    "bundle importing it fails to resolve in the browser.",
+                    obj=library,
+                    id="gdaps.W102",
+                )
+            )
+
+    return messages

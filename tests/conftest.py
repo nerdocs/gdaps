@@ -21,6 +21,9 @@ def pytest_configure(config):
             "gdaps.frontend.svelte",
             "django.contrib.staticfiles",
             "tests.plugins.plugin1",
+            # Not a plugin — it provides the shared frontend library the
+            # library tests build on.
+            "tests.plugins.libprovider",
         ],
         ALLOWED_HOSTS=["testserver"],
         ROOT_URLCONF="tests.urls_empty",

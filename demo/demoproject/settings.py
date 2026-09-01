@@ -29,6 +29,9 @@ INSTALLED_APPS = [
     "gdaps.frontend.svelte",
     # The app that declares the slot both plugins contribute to.
     "demoproject.core",
+    # The app that ships @demo/ui, the library both plugins build against.
+    # Like core, it has no PluginMeta and therefore cannot be switched off.
+    "demoproject.ui",
     # Two GDAPS plugins, statically installed. In a real project they would
     # usually be separate pip packages discovered via entry points; nothing
     # about the frontend layer depends on which of the two it is.

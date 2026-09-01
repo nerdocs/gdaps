@@ -123,5 +123,10 @@ node_modules/
 **/frontend/dist/
 # …except the checked-in stand-in the bundle view tests serve
 !tests/plugins/*/frontend/dist/
-# the shared runtime, built into the demo's static dir
+# …and except the library manifest the shared-library tests read, which the
+# generic 'lib/' rule above would otherwise swallow
+!tests/static/gdaps/frontend/lib/
+# generated externals, written by buildfrontend into each plugin's frontend
+**/frontend/.gdaps/
+# the shared runtime and the shared libraries, built into the demo's static dir
 demo/static/gdaps/

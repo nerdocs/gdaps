@@ -1,0 +1,8 @@
+{
+  "imports": {
+    "@test/ui": "index.js",
+    "@test/ui/": "./"
+  },
+  "styles": ["index.css"],
+  "version": "1.2.0"
+}

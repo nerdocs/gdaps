@@ -3,6 +3,7 @@
 A minimal project that proves the three things the frontend layer promises:
 
 - **one shared Svelte runtime** across the shell and every plugin bundle,
+- **one shared library** — `@demo/ui` — likewise shared instead of copied,
 - **weight ordering** of components within a slot,
 - **live enable/disable** of one plugin while the other keeps running, with its
   state intact,
@@ -10,7 +11,8 @@ A minimal project that proves the three things the frontend layer promises:
 
 Two plugins — `weather` and `notes` — contribute a component each to the single
 slot `demo.dashboard`, declared by `demoproject.core`. Each also declares a
-screen slot of its own and the client route that renders it.
+screen slot of its own and the client route that renders it. Both build against
+`@demo/ui`, the library `demoproject.ui` ships.
 
 ## Running it
 
@@ -27,10 +29,13 @@ python manage.py runserver
 
 Then open <http://localhost:8000/>.
 
-`buildfrontend` does two things: it builds the shared Svelte runtime into
+`buildfrontend` runs three steps in this order: the shared Svelte runtime into
 `static/gdaps/frontend/svelte/` together with the import map that points every
-bare `svelte` import at it, and it builds each plugin's bundle into
-`<plugin>/frontend/dist/`.
+bare `svelte` import at it; then the shared library into
+`static/gdaps/frontend/lib/demo-ui/`; then each plugin's bundle into
+`<plugin>/frontend/dist/`. Libraries come before the plugins because each plugin
+build reads `<plugin>/frontend/.gdaps/externals.js`, which is written from what
+the libraries declared.
 
 ## What to try
 
@@ -90,6 +95,37 @@ performance.getEntriesByType("resource")
 Both plugin bundles import `svelte/internal/client`, and it is fetched once.
 That is the import map doing its job; without it each bundle would carry its own
 runtime and Svelte context would silently stop working across plugins.
+
+**One store, two plugins.** Click *Report it* on the weather card and watch the
+`reports` badge on the notes card count up. Those are two bundles that were
+built separately, in separate npm projects, and know nothing about each other —
+they simply both import `{ count }` from `@demo/ui`, and the import map resolves
+both to the same module. The badge itself is `Badge.svelte` from that same
+library, styled by the single `<link rel="stylesheet">` that `{% frontend_head %}`
+emits from the library's manifest.
+
+Both plugins list `@demo/ui` in their own `package.json` — as a `file:` path
+here, because the library lives in this repository; a real project would use a
+published version. That dependency is what lets Vite *resolve* the import;
+`external` is what keeps it from *inlining* it. Two different things, and you
+need both.
+
+If each bundle carried its own copy, the number would just never move in the
+other card, with nothing in the console to say why. Which is the next step:
+
+**Break it on purpose.** Open `plugins/weather/frontend/vite.config.js` and
+replace `external,` with `external: [/^svelte($|\/)/]` — dropping the library
+from the externals while keeping the framework. Then:
+
+```bash
+python manage.py buildfrontend --plugin weather
+```
+
+The build exits non-zero and names the cause, not the symptom: the bundle
+contains the `@demo/ui` marker `__DEMO_UI_BUILD__`, so it carries a second copy
+of the store. Put `external,` back and it builds again. That is the check that
+stands between you and an afternoon of wondering why one card's number is stuck
+at zero.
 
 ## What this demo is not
 

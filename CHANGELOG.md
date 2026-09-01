@@ -9,9 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `IFrontendRoute`: plugins declare client paths for SPA hosts. A route names an `ISlot`, so screens stay extensible.
 - `registry.json` gained `routes`; the shell gained `window.gdaps.routes`, `gdaps:routes-changed` and `sync()`.
+- `IFrontendLibrary`: a host shares one design system, store layer or API client with every plugin bundle instead of
+  each inlining its own copy. Adds `PluginMeta.frontend_libraries`, `--skip-libraries`, a generated
+  `frontend/.gdaps/externals.js`, library stylesheet links, and checks `gdaps.E100`/`E101`/`W102`.
 
 ### Changed
 - The registry `version` hash now covers routes too, so a route appearing or disappearing invalidates it.
+- The import map is now merged from the engine *and* every shared library by `gdaps.frontend.importmap()`.
 
 ## [0.19.0] - 2026-09-01
 ### Added

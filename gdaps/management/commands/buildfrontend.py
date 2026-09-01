@@ -1,5 +1,6 @@
-"""Builds the shared frontend runtime and every plugin's component bundle."""
+"""Builds the shared frontend runtime, the shared libraries and every plugin bundle."""
 
+import json
 import logging
 import re
 import shutil
@@ -8,8 +9,14 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from gdaps.frontend import active_engine, build_dir
+from gdaps.frontend import (
+    active_engine,
+    build_dir,
+    library_build_dir,
+    shared_libraries,
+)
 from gdaps.frontend.pkgmgr import detect
+from gdaps.frontend.registry import library_satisfies
 from gdaps.frontend.views import bundle_dir
 from gdaps.pluginmanager import PluginManager
 
@@ -19,22 +26,71 @@ logger = logging.getLogger(__name__)
 #: it, so it must carry at least one bare import of it.
 _BARE_IMPORT = re.compile(r"""from\s*["'](svelte|vue)(/|["'])""")
 
+#: Regex metacharacters, plus the ``/`` that would end a JavaScript regex
+#: literal early.
+_JS_REGEX_SPECIALS = set(r"\^$.|?*+()[]{}/")
+
+
+def _js_regex(specifier: str) -> str:
+    """Return a JS regex literal matching ``specifier`` and all its subpaths."""
+    escaped = "".join(
+        f"\\{char}" if char in _JS_REGEX_SPECIALS else char for char in specifier
+    )
+    return f"/^{escaped}($|\\/)/"
+
+
+def _bases(specifiers) -> list[str]:
+    """Return the distinct base specifiers, with prefix entries folded in.
+
+    ``["@acme/ui", "@acme/ui/"]`` describes one package: one regex covers both,
+    so the trailing-slash form is not a separate entry.
+    """
+    bases = []
+    for specifier in specifiers:
+        base = specifier.rstrip("/")
+        if base and base not in bases:
+            bases.append(base)
+    return bases
+
+
+def _import_patterns(specifiers) -> list[re.Pattern]:
+    """Return patterns matching a bare import of any of these specifiers."""
+    return [
+        re.compile(rf"""from\s*["']{re.escape(base)}(/|["'])""")
+        for base in _bases(specifiers)
+    ]
+
+
+def _library_work_dir(library) -> Path:
+    """Return the directory a library is copied into to be built."""
+    return Path(settings.BASE_DIR) / ".gdaps-frontend" / "lib" / library.name
+
+
+def _declared_libraries(app) -> dict:
+    """Return the ``PluginMeta.frontend_libraries`` of ``app``."""
+    meta = getattr(app, "PluginMeta", None)
+    return getattr(meta, "frontend_libraries", None) or {}
+
 
 class Command(BaseCommand):
     """Build the JavaScript assets of GDAPS plugins.
 
-    Runs the shared framework runtime build once, then each plugin that has a
-    ``frontend/`` directory with a ``package.json``. A plugin without one is
-    skipped silently — Node is only needed for plugins that actually ship a
-    frontend.
+    Runs the shared framework runtime build once, then every shared library the
+    host declares, then each plugin that has a ``frontend/`` directory with a
+    ``package.json``. A plugin without one is skipped silently — Node is only
+    needed for plugins that actually ship a frontend.
 
-    Each plugin's build output is verified against the single-runtime rule: a
-    bundle that inlined its own copy of the framework would silently break
-    context, stores and cross-plugin reactivity, so it is rejected here rather
-    than debugged in a browser later.
+    Libraries come before the plugins because each plugin build reads the
+    generated ``frontend/.gdaps/externals.js``, which is written from what the
+    libraries actually declared.
+
+    Each plugin's build output is verified against the single instance rule: a
+    bundle that inlined its own copy of the framework or of a shared library
+    would silently break context, stores and cross-plugin reactivity, so it is
+    rejected here rather than debugged in a browser later.
     """
 
-    help = "Builds the shared frontend runtime and all plugin frontend bundles."
+    help = "Builds the shared frontend runtime, the shared libraries and all plugin bundles."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -60,6 +116,11 @@ class Command(BaseCommand):
             action="store_true",
             help="Do not rebuild the shared runtime (it changes rarely).",
         )
+        parser.add_argument(
+            "--skip-libraries",
+            action="store_true",
+            help="Do not rebuild the shared libraries (they change rarely).",
+        )
 
     def handle(self, *args, **options):
         engine = active_engine()
@@ -79,20 +140,29 @@ class Command(BaseCommand):
             )
 
         plugins = self._plugins(options["plugin"])
-        if not plugins:
-            self.stdout.write("No plugin has a frontend/ directory — nothing to do.")
-            return
+        libs = shared_libraries()
 
         if not options["skip_runtime"]:
             self._build_runtime(engine)
+        if not options["skip_libraries"]:
+            self._build_libraries(libs)
+
+        if not plugins:
+            self.stdout.write(
+                "No plugin has a frontend/ directory — nothing else to do."
+            )
+            return
+
+        for app, frontend in plugins:
+            self._write_externals(engine, libs, frontend)
 
         if options["dev"]:
             self._dev(plugins)
         elif options["watch"]:
-            self._watch(plugins)
+            self._watch(plugins, libs)
         else:
             for app, frontend in plugins:
-                self._build_plugin(engine, app, frontend)
+                self._build_plugin(engine, libs, app, frontend)
 
     # -- plugin discovery ---------------------------------------------------
 
@@ -136,21 +206,99 @@ class Command(BaseCommand):
         manager.install(work)
         manager.run("build", work, env={"GDAPS_OUT_DIR": str(output)})
 
+    # -- the shared libraries -----------------------------------------------
+
+    def _build_libraries(self, libs) -> None:
+        """Build every shared library the host declares.
+
+        Like the runtime, each library is copied into a working directory inside
+        the project first: a library shipped inside an installed package must
+        not grow a ``node_modules/`` in site-packages.
+        """
+        for library in libs:
+            work = _library_work_dir(library)
+            shutil.copytree(
+                library.source_dir(),
+                work,
+                ignore=shutil.ignore_patterns("node_modules", "dist"),
+                dirs_exist_ok=True,
+            )
+            self._verify_library_version(library, work)
+
+            output = library_build_dir(library.name)
+            output.mkdir(parents=True, exist_ok=True)
+
+            self.stdout.write(f"Building the '{library.name}' library → {output}")
+            manager = detect(work)
+            manager.install(work)
+            manager.run("build", work, env={"GDAPS_OUT_DIR": str(output)})
+
+    def _verify_library_version(self, library, work: Path) -> None:
+        """Fail if the built package disagrees with the declared version.
+
+        Plugins are gated on the version the ``IFrontendLibrary`` declares, so
+        the two must not be able to drift apart.
+        """
+        try:
+            package = json.loads((work / "package.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as e:
+            raise CommandError(
+                f"Could not read {work / 'package.json'} of the "
+                f"'{library.name}' library: {e}"
+            )
+        built = package.get("version", "")
+        if built != library.version:
+            raise CommandError(
+                f"The '{library.name}' library declares version "
+                f"'{library.version}', but its package.json says '{built}'. "
+                f"Plugins are gated on the declared version, so the two must "
+                f"agree."
+            )
+
+    def _write_externals(self, engine, libs, frontend: Path) -> None:
+        """Write ``<plugin>/frontend/.gdaps/externals.js`` for one plugin.
+
+        A per-plugin file, not a central one: each plugin is its own npm project
+        in its own repository, possibly installed into site-packages, so only a
+        path relative to its own ``vite.config.js`` is stable. Written by the
+        build that is about to consume it, so it cannot go stale.
+        """
+        patterns = [_js_regex(base) for base in _bases(engine.externals)]
+        versions = {}
+        for library in libs:
+            patterns += [_js_regex(base) for base in _bases(library.specifiers)]
+            for specifier in library.specifiers:
+                if not specifier.endswith("/"):
+                    versions[specifier] = library.version
+
+        target = frontend / ".gdaps"
+        target.mkdir(exist_ok=True)
+        (target / "externals.js").write_text(
+            "// Generated by `manage.py buildfrontend`. Do not edit, do not commit.\n"
+            f"export const external = [{', '.join(patterns)}];\n"
+            "\n"
+            "// What the host currently ships. Compared against "
+            "PluginMeta.frontend_libraries.\n"
+            f"export const libraries = {json.dumps(versions)};\n",
+            encoding="utf-8",
+        )
+
     # -- plugin bundles -----------------------------------------------------
 
-    def _build_plugin(self, engine, app, frontend: Path) -> None:
+    def _build_plugin(self, engine, libs, app, frontend: Path) -> None:
         self.stdout.write(f"Building {app.label} → {bundle_dir(app)}")
         manager = detect(frontend)
         manager.install(frontend)
         manager.run("build", frontend)
-        self._check_bundle(engine, app)
+        self._check_bundle(engine, libs, app)
 
-    def _check_bundle(self, engine, app) -> None:
-        """Fail if a bundle carries its own copy of the framework runtime.
+    def _check_bundle(self, engine, libs, app) -> None:
+        """Fail if a bundle carries its own copy of a shared instance.
 
         Two runtime instances break Svelte context, stores and cross-plugin
-        reactivity — and they do it silently, which is why this is a hard error
-        at build time rather than a warning.
+        reactivity; two copies of a library mean two sets of stores and two
+        stylesheets. Both do it silently, which is why this is a hard error at
+        build time rather than a warning.
         """
         from gdaps.conf import gdaps_settings
 
@@ -163,7 +311,11 @@ class Command(BaseCommand):
             )
 
         limit = gdaps_settings.FRONTEND_MAX_BUNDLE_SIZE
+        patterns = {
+            library.name: _import_patterns(library.specifiers) for library in libs
+        }
         externalised = False
+        imported: set[str] = set()
 
         for file in files:
             size = file.stat().st_size
@@ -177,17 +329,35 @@ class Command(BaseCommand):
                     f"vite.config.js — every bundle must share the one runtime "
                     f"the import map points at."
                 )
+
+            for library in libs:
+                if library.marker and library.marker in source:
+                    raise CommandError(
+                        f"{app.label}: {file.name} contains the "
+                        f"'{library.specifiers[0] if library.specifiers else library.name}' "
+                        f"library (found '{library.marker}'). Its code must come "
+                        f"from the import map, not from this bundle — two copies "
+                        f"mean two sets of stores and two stylesheets, and nothing "
+                        f"will report it at runtime. Run 'manage.py buildfrontend', "
+                        f"which writes frontend/.gdaps/externals.js, and make sure "
+                        f"vite.config.js uses the 'external' list exported from it."
+                    )
+                if any(pattern.search(source) for pattern in patterns[library.name]):
+                    imported.add(library.name)
+
             if size > limit:
                 raise CommandError(
                     f"{app.label}: {file.name} is {size // 1024} KiB, above the "
                     f"{limit // 1024} KiB limit — it most likely inlined the "
-                    f"runtime. Check the 'external' setting in its "
-                    f"vite.config.js, or raise "
+                    f"framework runtime or a shared library. Check the 'external' "
+                    f"setting in its vite.config.js, or raise "
                     f"GDAPS['FRONTEND_MAX_BUNDLE_SIZE'] if the bundle is "
                     f"legitimately that large."
                 )
             if _BARE_IMPORT.search(source):
                 externalised = True
+
+        self._check_library_contract(libs, app, imported)
 
         if not externalised:
             self.stderr.write(
@@ -198,17 +368,95 @@ class Command(BaseCommand):
                 )
             )
 
+    def _check_library_contract(self, libs, app, imported: set[str]) -> None:
+        """Cross-check what the bundles import against what the plugin declared.
+
+        The declaration in ``PluginMeta.frontend_libraries`` is what the registry
+        gate relies on at runtime, so it is enforced at the only moment the
+        author is present to fix it.
+        """
+        declared = _declared_libraries(app)
+        by_specifier = {
+            specifier: library for library in libs for specifier in library.specifiers
+        }
+
+        for library in libs:
+            if library.name in imported and not declared.keys() & set(
+                library.specifiers
+            ):
+                raise CommandError(
+                    f"{app.label}: a bundle imports the '{library.name}' library, "
+                    f"but PluginMeta.frontend_libraries does not name it. Add "
+                    f"the version it was built against, e.g. "
+                    f"frontend_libraries = {{'{library.specifiers[0]}': "
+                    f"'{library.version}'}} — the registry uses that declaration "
+                    f"to keep the plugin from mounting against an incompatible "
+                    f"library."
+                )
+
+        for specifier, version in declared.items():
+            library = by_specifier.get(specifier)
+            if library is None:
+                raise CommandError(
+                    f"{app.label}: PluginMeta.frontend_libraries names "
+                    f"'{specifier}', which no shared library of this host "
+                    f"provides."
+                )
+            if not library_satisfies(version, library.version):
+                raise CommandError(
+                    f"{app.label}: PluginMeta.frontend_libraries declares "
+                    f"'{specifier}' {version}, but this host ships the "
+                    f"'{library.name}' library {library.version}. Rebuild the "
+                    f"plugin against it, or raise the host's library version."
+                )
+            if library.name not in imported:
+                raise CommandError(
+                    f"{app.label}: PluginMeta.frontend_libraries declares "
+                    f"'{specifier}', but no bundle imports it as a bare "
+                    f"specifier. Either the library was inlined — check the "
+                    f"'external' list in vite.config.js against "
+                    f"frontend/.gdaps/externals.js — or the declaration is "
+                    f"stale and should be removed."
+                )
+
     # -- watch / dev --------------------------------------------------------
 
-    def _watch(self, plugins) -> None:
-        """Run every plugin's ``watch`` script until interrupted."""
+    def _watch(self, plugins, libs) -> None:
+        """Run every plugin's ``watch`` script until interrupted.
+
+        Libraries were already built once above; those whose ``package.json``
+        defines a ``watch`` script are watched alongside the plugins, because
+        editing the design system and a plugin in one session is the normal
+        case. Libraries without one are skipped silently.
+        """
         processes = []
+        for library in libs:
+            work = _library_work_dir(library)
+            if not self._has_watch_script(work):
+                continue
+            manager = detect(work)
+            self.stdout.write(f"Watching the '{library.name}' library …")
+            processes.append(
+                manager.spawn(
+                    "watch",
+                    work,
+                    env={"GDAPS_OUT_DIR": str(library_build_dir(library.name))},
+                )
+            )
+
         for app, frontend in plugins:
             manager = detect(frontend)
             manager.install(frontend)
             self.stdout.write(f"Watching {app.label} …")
             processes.append(manager.spawn("watch", frontend))
         self._wait(processes)
+
+    def _has_watch_script(self, work: Path) -> bool:
+        try:
+            package = json.loads((work / "package.json").read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return False
+        return "watch" in (package.get("scripts") or {})
 
     def _dev(self, plugins) -> None:
         """Run a Vite dev server per plugin and print the mapping to configure.
@@ -217,6 +465,10 @@ class Command(BaseCommand):
         own port; Vite picks the next free one. The registry has to be told
         where they ended up — there is no reliable way to guess the ports, so
         the mapping is explicit.
+
+        Shared libraries are never served from a dev server: the import map
+        points at static URLs, and a Vite dev server applies its own resolution
+        — two competing mechanisms for one specifier.
         """
         processes = []
         for app, frontend in plugins:

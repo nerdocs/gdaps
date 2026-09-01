@@ -1,4 +1,10 @@
 <script>
+  // The same two imports the weather card makes, resolved through the same
+  // import map entry. One store, one Badge implementation, one stylesheet —
+  // across two bundles that were built independently and know nothing of each
+  // other.
+  import { Badge, count } from "@demo/ui";
+
   /**
    * Demonstrates the unmount veto.
    *
@@ -46,7 +52,7 @@
 </script>
 
 <section class="card" class:stale>
-  <h2>{label}</h2>
+  <h2>{label} <Badge label="reports" value={$count} /></h2>
 
   {#if stale}
     <p class="warning">

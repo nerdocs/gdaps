@@ -209,12 +209,15 @@ False or raising), a route is dropped when:
 ## Building
 
 ```
-manage.py buildfrontend [--plugin NAME] [--watch] [--dev] [--skip-runtime]
+manage.py buildfrontend [--plugin NAME] [--watch] [--dev] [--skip-runtime] [--skip-libraries]
 ```
 
-It builds the shared framework runtime once, then every plugin that has a `frontend/package.json`. Which package
-manager it uses is decided per plugin by the lockfile in that directory; without one, `GDAPS["FRONTEND_PKG_MANAGER"]`
-and then whatever is installed decides. pnpm, bun, yarn and npm are supported.
+It builds the shared framework runtime, then every [shared library](#sharing-a-library-between-plugins), then every
+plugin that has a `frontend/package.json`. That order matters: each plugin build reads
+`<plugin>/frontend/.gdaps/externals.js`, which is written from what the libraries declared.
+
+Which package manager it uses is decided per plugin by the lockfile in that directory; without one,
+`GDAPS["FRONTEND_PKG_MANAGER"]` and then whatever is installed decides. pnpm, bun, yarn and npm are supported.
 
 `manage.py startplugin <name> --frontend` scaffolds the `frontend/` directory, a `vite.config.js` with the externals
 already set, and one example component wired to a slot.
@@ -224,7 +227,9 @@ already set, and one example component wired to a slot.
 | What | Where | Why |
 | --- | --- | --- |
 | shared runtime + import map | `STATICFILES_DIRS[0]/gdaps/frontend/<engine>/` | Not secret; goes through the normal static pipeline. Override with `GDAPS["FRONTEND_BUILD_DIR"]`. |
+| shared libraries + manifest | `STATICFILES_DIRS[0]/gdaps/frontend/lib/<name>/` | Not secret; must resolve even with every plugin off. |
 | plugin bundles | `<plugin>/frontend/dist/` | Deliberately **not** under `static/`. |
+| generated externals | `<plugin>/frontend/.gdaps/externals.js` | Regenerated on every build; `.gitignore` it. |
 
 A plugin bundle is not a static file. If it were collected by `collectstatic`, the web server would serve it directly
 and a disabled plugin's code would stay publicly fetchable. Bundles are therefore served only through
@@ -286,12 +291,13 @@ GDAPS = {
 with a matching `internal` location in nginx pointing at the bundle directories. The gate still runs in Django; only
 the delivery is offloaded.
 
-### The single runtime rule
+### The single instance rule
 
-Shell and every plugin bundle must share **one** framework runtime instance. Two copies break Svelte context, stores and
-cross-plugin reactivity — silently, and painfully to debug.
+Shell and every plugin bundle must share **one** instance of everything they have in common — starting with the
+framework runtime. Two copies of Svelte break context, stores and cross-plugin reactivity; two copies of a shared
+library mean two sets of stores and two stylesheets. Both fail silently, and both are painful to debug.
 
-That is what the import map is for. Each plugin builds in library mode with `svelte` and `svelte/*` marked external:
+That is what the import map is for. Each plugin builds in library mode with the framework marked external:
 
 ```js
 export default defineConfig({
@@ -305,14 +311,171 @@ export default defineConfig({
 ```
 
 Marking only the bare `svelte` specifier is not enough: Svelte 5 compiles components down to imports from
-`svelte/internal/client`, so the pattern has to cover the subpaths too.
+`svelte/internal/client`, so the pattern has to cover the subpaths too. Once the host shares libraries as well, do not
+maintain that list by hand — take it from the [generated externals file](#the-generated-externals-file).
 
-`buildfrontend` verifies this and **fails the build** if a bundle carries its own runtime, detected by a runtime-only
-marker string and by a size threshold (`GDAPS["FRONTEND_MAX_BUNDLE_SIZE"]`, 300 KiB). A correctly externalised Svelte
-card bundle is a couple of kilobytes.
+`buildfrontend` verifies this and **fails the build** if a bundle carries its own copy of the runtime or of a library,
+detected by a marker string that only the shared build contains and by a size threshold
+(`GDAPS["FRONTEND_MAX_BUNDLE_SIZE"]`, 300 KiB). A correctly externalised Svelte card bundle is a couple of kilobytes.
 
 `emitCss: false` keeps component styles inside the bundle. The shell loads a bundle by importing one module URL; a
-separately emitted `.css` file would never be applied.
+separately emitted `.css` file would never be applied. A shared *library* is the exception — see below.
+
+## Sharing a library between plugins
+
+The rule above applies one level up too. A host that hands its plugins a design system, a set of reactive stores, an API
+client or an i18n runtime does not want every plugin bundle to inline its own copy: two copies of a store means two
+plugins no longer see the same state, stylesheets are duplicated, and every bundle grows by the size of the library.
+
+An `IFrontendLibrary` puts those specifiers into the import map, exactly as the engine does for the framework:
+
+```python
+# myproject/core/frontend/__init__.py
+from pathlib import Path
+
+from gdaps.frontend.libraries import IFrontendLibrary
+
+
+class AcmeUI(IFrontendLibrary):
+    name = "acme-ui"                        # build output directory and error-message name
+    specifiers = ["@acme/ui", "@acme/ui/"]  # what it claims in the import map
+    version = "1.2.0"                       # what plugins declare they built against
+    marker = "__ACME_UI_BUILD__"            # a string only this library's own build contains
+
+    @classmethod
+    def source_dir(cls) -> Path:
+        return Path(__file__).parent / "library"
+```
+
+!!! warning "Only a non-disableable app may provide a library"
+
+    An `IFrontendLibrary` must be declared by an app without a `PluginMeta`, or by one whose
+    `PluginMeta.obligatory` is True. A provider that is an ordinary plugin is reported as `gdaps.E101` and contributes
+    nothing.
+
+    Gating is a per-plugin promise ("*this* plugin's code stops being fetchable"), while a library is a cross-plugin
+    contract. If a library entry disappeared, every bundle built against it would die at module-resolution time — the
+    shell could not even mount it, and the blast radius would be *other* plugins. Library discovery therefore
+    deliberately ignores the enabled state: the merged import map is byte-identical whatever you toggle.
+
+### The build contract
+
+`source_dir()` points at an npm project whose `build` script writes into `$GDAPS_OUT_DIR` — the same contract the
+engine's runtime build follows. `buildfrontend` copies that directory (without `node_modules/` and `dist/`) into
+`BASE_DIR/.gdaps-frontend/lib/<name>/`, installs there and runs the build, so a library shipped inside an installed
+package never grows a `node_modules` in site-packages.
+
+The build emits a manifest next to what it built:
+
+```json
+{
+  "imports": { "@acme/ui": "index.js", "@acme/ui/": "./" },
+  "styles": ["index.css"],
+  "version": "1.2.0"
+}
+```
+
+Paths are **relative**. GDAPS prefixes them with `gdaps/frontend/lib/<name>/` and runs them through `static()` at
+request time, so a hashing static files storage rewrites them. Prefixing is central, so a provider that overrides
+`manifest()` cannot get it wrong. A trailing-slash entry is a prefix mapping and resolves to a directory URL, which no
+hashing storage can rename — declare explicit file specifiers for anything that needs cache busting.
+
+The `version` appears both in the class and in the manifest on purpose: the class is the single source for the runtime
+gate, and `buildfrontend` fails if the built `package.json` disagrees with it, so the two cannot drift.
+
+**A library must externalise the framework itself.** It sits one level above Svelte, not next to it — inlining the
+runtime there breaks the single instance rule just as badly as inlining it in a plugin bundle.
+
+The merged map as delivered:
+
+```json
+{
+  "imports": {
+    "svelte": "/static/gdaps/frontend/svelte/svelte.abc123.js",
+    "svelte/store": "/static/gdaps/frontend/svelte/store.def456.js",
+    "@acme/ui": "/static/gdaps/frontend/lib/acme-ui/index.789abc.js",
+    "@acme/ui/": "/static/gdaps/frontend/lib/acme-ui/"
+  }
+}
+```
+
+A specifier claimed twice — by two libraries, or by a library shadowing one of the engine's — is a hard
+`ImproperlyConfigured` from `gdaps.frontend.importmap()`, and `gdaps.E100` from `manage.py check`. Picking a winner
+would let some consumer silently resolve to foreign code, which is worse than not booting; dropping both would break
+every dependent bundle with an unresolvable bare specifier and no hint why.
+
+### The generated externals file
+
+Before each plugin's build, `buildfrontend` writes `<plugin>/frontend/.gdaps/externals.js`:
+
+```js
+// Generated by `manage.py buildfrontend`. Do not edit, do not commit.
+export const external = [/^svelte($|\/)/, /^@acme\/ui($|\/)/];
+
+// What the host currently ships. Compared against PluginMeta.frontend_libraries.
+export const libraries = { "@acme/ui": "1.2.0" };
+```
+
+and the plugin's `vite.config.js` consumes it:
+
+```js
+// Written by `manage.py buildfrontend` right before this build runs. The
+// fallback keeps a plain `npm run build` outside Django working.
+let external = [/^svelte($|\/)/];
+try {
+  ({ external } = await import("./.gdaps/externals.js"));
+} catch {}
+
+export default defineConfig({
+  plugins: [svelte({ emitCss: false })],
+  build: {
+    outDir: "dist",
+    emptyOutDir: true,
+    lib: { entry: "src/index.js", formats: ["es"], fileName: () => "index.js" },
+    rollupOptions: { external },
+  },
+});
+```
+
+A per-plugin file, not a central one: each plugin is its own npm project in its own repository, possibly installed into
+site-packages, so only a path relative to its own `vite.config.js` is stable. It is regenerated on every build and
+belongs in `.gitignore` — a file written by the build that is about to consume it cannot go stale.
+
+The plugin also needs the library as an ordinary npm dependency of its own, so its bundler can *resolve* the import in
+the first place:
+
+```json
+"devDependencies": { "@acme/ui": "^1.2.0" }
+```
+
+Resolvable and external are not the same thing: without the dependency the build fails to resolve `@acme/ui` at all;
+without `external` it resolves it and inlines it. Both are errors, and `buildfrontend` names which one you hit.
+
+### What `buildfrontend` rejects
+
+For every library, on every built bundle:
+
+1. **Marker match** — the library's `marker` inside a plugin bundle is a hard error. This is the load-bearing check;
+   leave `marker` empty only if the library genuinely has no such string.
+2. **Undeclared use** — a bundle importing a library specifier the plugin does not name in
+   `PluginMeta.frontend_libraries`. The declaration is what the registry gate relies on at runtime, so it is enforced at
+   the only moment the author is present.
+3. **Declared but absent** — a plugin naming a library that no bundle imports. The universal fallback for libraries
+   without a marker, and an error rather than a warning because the plugin explicitly declared the dependency.
+
+### Stylesheets
+
+`{% frontend_head %}` renders one `<link rel="stylesheet">` per entry of every library's `styles`, libraries ordered by
+`name`. GDAPS emits the links; it does not bundle, order or scope CSS. A library that must win the cascade over another
+is your stylesheet architecture's problem, not the plugin framework's.
+
+The host cannot hand-write those `<link>` elements: the moment a hashing static files storage renames the file, the host
+would have to hardcode a path GDAPS generated. The library build already knows what it emitted.
+
+### No new settings
+
+This feature deliberately introduces **none**. `GDAPS["FRONTEND_BUILD_DIR"]` decides where libraries are built, and
+`GDAPS["FRONTEND_MAX_BUNDLE_SIZE"]` catches the bundle that inlined one.
 
 ## How the shell reacts to changes
 
@@ -501,6 +664,28 @@ plugin's components keep mounting, its routes are simply invisible).
 Declare `"1.1"` in a plugin that contributes routes anyway — as documentation of intent. Be aware that this is not
 enforceable until the lower bound of `SUPPORTED_FRONTEND_API` moves.
 
+### `PluginMeta.frontend_libraries`
+
+Shared libraries have their own, independent contract. A plugin declares what it built against:
+
+```python
+class PluginMeta:
+    frontend_api_version = "1.1"
+    frontend_libraries = {"@acme/ui": "1.2"}
+```
+
+Compatibility is caret semantics: `"1.2"` is satisfied by `X.Y.Z` iff `X == 1` and `(Y, Z) >= (2, 0)`. There is no
+second range field on the library — one version per document is the rule, so the only question is whether *this* build
+is new enough.
+
+Checked in both places: `buildfrontend` fails the plugin's build on a mismatch, so the author fixes it while looking at
+it; and `resolve()` drops that plugin's components with one WARNING, because a plugin shipped as a prebuilt wheel is
+never rebuilt on the host and mounting it against an incompatible library produces a broken UI rather than a missing
+card.
+
+Import map `scopes` — letting two plugins each get their own version of a library — are deliberately not supported.
+That reintroduces exactly the duplicate-store problem shared libraries exist to remove.
+
 ## Development mode
 
 ```
@@ -523,6 +708,11 @@ Externalising the framework against a dev server is the fiddly part of this setu
 dependencies in dev, which can conflict with the import map. Treat `--dev` as a convenience, and verify against a real
 build before releasing.
 
+Shared libraries are **never** served from a dev server — `--dev` builds them as ordinary static files first. The import
+map points at those static URLs, and a dev server would apply its own resolution to the same specifier; two competing
+mechanisms is precisely the fiddly part above. Use `--watch` to work on a library and a plugin in one session: libraries
+whose `package.json` defines a `watch` script are watched alongside the plugin watchers.
+
 ## Content Security Policy
 
 Import maps must be inline — browsers do not support external ones — and there may be only one per document, which is
@@ -531,6 +721,15 @@ by nonce or by hash.
 
 `{% frontend_head %}` picks up `request.csp_nonce` (the django-csp convention) and puts it on both the import map and
 the shell script. With django-csp installed, nothing further is needed. Without it, add the map's hash to your policy.
+
+!!! warning "Whitelisting the map by hash"
+
+    If you whitelist the import map by **hash** instead of by nonce, recompute that hash whenever a shared library is
+    added, removed or rebuilt: with a hashing static files storage the URLs *inside* the map change on every content
+    change. A nonce does not care how large the map is or how many sources contributed to it.
+
+The stylesheet links a library contributes are ordinary external resources: they are not covered by the script nonce,
+and `style-src` has to allow the static origin — normally `'self'`.
 
 If your project already emits its own import map, the two will conflict — merge yours into the engine's or drop it.
 
@@ -548,8 +747,12 @@ If your project already emits its own import map, the two will conflict — merg
 | `FRONTEND_DEV` | `False` | Serve from Vite dev servers. Requires `DEBUG`. |
 | `FRONTEND_DEV_SERVERS` | `{}` | Dev server base URL per plugin app label. |
 
+Shared libraries add **no** setting: `FRONTEND_BUILD_DIR` decides where they are built and `FRONTEND_MAX_BUNDLE_SIZE`
+catches a bundle that inlined one.
+
 ## A working example
 
 `demo/` in the GDAPS repository is a runnable project with two plugins contributing to one slot. Its README walks
-through the three things worth seeing: the shared runtime, weight ordering, and disabling one plugin while the other
-keeps running with its state intact.
+through the things worth seeing: the shared runtime, one store shared across two independently built bundles, weight
+ordering, disabling one plugin while the other keeps running with its state intact — and a *break it on purpose* step
+that produces the library-inlining error.
