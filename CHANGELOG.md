@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.20.0] - 2026-09-01
 ### Added
 - `IFrontendRoute`: plugins declare client paths for SPA hosts. A route names an `ISlot`, so screens stay extensible.
 - `registry.json` gained `routes`; the shell gained `window.gdaps.routes`, `gdaps:routes-changed` and `sync()`.
