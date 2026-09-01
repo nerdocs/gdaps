@@ -114,3 +114,14 @@ venv.bak/
 
 # AI
 .claude/
+
+# Frontend build artefacts
+node_modules/
+# working directory buildfrontend uses for the shared runtime build
+.gdaps-frontend/
+# built plugin bundles — served through the gated bundle view, never committed
+**/frontend/dist/
+# …except the checked-in stand-in the bundle view tests serve
+!tests/plugins/*/frontend/dist/
+# the shared runtime, built into the demo's static dir
+demo/static/gdaps/

@@ -65,6 +65,13 @@ class PluginMeta:
     #: 1.0.0 up to (but not including) 2.0.0.
     requires = "gdaps>=1.0.0"
 
+    #: The GDAPS frontend API version this plugin's JavaScript components were
+    #: built against, e.g. ``"1.0"``. Only relevant for plugins that ship a
+    #: frontend; leave it empty otherwise. Components of a plugin whose version
+    #: is outside the range GDAPS supports are excluded from the frontend
+    #: registry and never mounted — see :mod:`gdaps.frontend`.
+    frontend_api_version = ""
+
     def install(self):
         """
         Callback to setup the plugin for the first time.
@@ -120,15 +127,19 @@ _module_app_cache: dict = {}
 
 
 def _owning_plugin_enabled(impl) -> bool:
-    """Return False if ``impl`` belongs to a GDAPS plugin whose PluginMeta is disabled.
+    """Return False if ``impl`` belongs to a GDAPS plugin that is disabled.
 
     An implementation is bound to the Django app it is defined in. If that app is a
-    GDAPS plugin (has a ``PluginMeta``) and its ``PluginMeta.enabled`` is False, the
-    implementation must be filtered out — even when its own ``enabled()`` returns True.
-    Apps without a PluginMeta (core / third-party) and obligatory plugins always count
-    as enabled.
+    GDAPS plugin and it is currently disabled, the implementation must be filtered
+    out — even when its own ``enabled()`` returns True. Apps without a ``PluginMeta``
+    (core / third-party) and obligatory plugins always count as enabled.
+
+    The current state is resolved by :func:`gdaps.state.plugin_enabled`: the
+    persisted ``GdapsPlugin`` row wins, and ``PluginMeta.enabled`` is the fallback
+    for plugins that were never synced to the database.
     """
     from django.apps import apps as django_apps
+    from gdaps import state
 
     module = impl.__module__ if isinstance(impl, type) else type(impl).__module__
     if module not in _module_app_cache:
@@ -139,13 +150,7 @@ def _owning_plugin_enabled(impl) -> bool:
     app = _module_app_cache[module]
     if app is None:
         return True
-    meta = getattr(app, "PluginMeta", None)
-    if meta is None or getattr(meta, "obligatory", False):
-        return True
-    enabled = getattr(meta, "enabled", True)
-    if isinstance(enabled, str):
-        enabled = enabled.lower() not in ("false", "0", "no", "off")
-    return bool(enabled)
+    return state.plugin_enabled(app.name)
 
 
 def is_enabled(plugin_cls_or_instance):

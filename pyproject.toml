@@ -79,3 +79,14 @@ drf = [
 ]
 [tool.setuptools.dynamic]
 version = {attr = "gdaps.__version__"}
+
+# Explicit, because the demo/ project would otherwise make setuptools' flat-layout
+# auto-discovery see two top-level packages and refuse to build.
+[tool.setuptools.packages.find]
+include = ["gdaps*"]
+
+[tool.setuptools.package-data]
+gdaps = ["templates/**/*.html"]
+# The shell is shipped as-is (it needs no build step); the runtime/ sources are
+# what buildfrontend copies into the project to build the shared runtime with.
+"gdaps.frontend.svelte" = ["static/**/*.js", "runtime/*.json", "runtime/*.mjs"]

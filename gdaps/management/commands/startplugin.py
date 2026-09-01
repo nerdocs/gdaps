@@ -88,6 +88,15 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("name")
+        parser.add_argument(
+            "--frontend",
+            action="store_true",
+            help=(
+                "Scaffold a frontend/ directory: vite.config.js with the "
+                "framework marked external, a package.json, and one example "
+                "component wired to a slot."
+            ),
+        )
 
     def handle(self, name: str, **options):
         try:
@@ -113,6 +122,10 @@ class Command(BaseCommand):
             "app_name": name,
             "author": get_user_data("name"),
             "author_email": get_user_data("email"),
+            # Consumed by the cookiecutter template to decide whether to render
+            # the frontend/ scaffolding. Always passed, so the template can rely
+            # on the key existing.
+            "use_frontend": "y" if options.get("frontend") else "n",
         }
 
         # Merge host-project defaults (workspace_siblings, main_dependency,

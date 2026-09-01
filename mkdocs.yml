@@ -42,6 +42,7 @@ nav:
   - Advanced Features:
       - advanced/plugin-forms.md
       - advanced/template-plugins.md
+      - advanced/frontend.md
       - advanced/url-routing.md
       - advanced/plugin-settings.md
       - advanced/settings-hooks.md

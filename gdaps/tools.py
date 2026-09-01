@@ -16,6 +16,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.utils.translation import gettext_lazy as _
 from semantic_version import Version
 
+from gdaps import state
 from gdaps.exceptions import PluginError
 from gdaps.models import GdapsPlugin
 from gdaps.pluginmanager import PluginManager
@@ -41,48 +42,46 @@ def set_plugin_enabled(name: str, enabled: bool) -> None:
             enabled = True
         meta.enabled = bool(enabled)
         GdapsPlugin.objects.filter(name=name).update(enabled=bool(enabled))
+        # .update() bypasses signals, so invalidate the state snapshot by hand.
+        state.invalidate()
         return
 
 
 def hydrate_plugin_enabled_from_db() -> bool:
-    """Load persisted ``enabled`` flags from the DB into each plugin's PluginMeta.
+    """Mirror the persisted ``enabled`` flags onto each plugin's ``PluginMeta``.
 
-    Mirrors the persistent ``GdapsPlugin.enabled`` rows onto the in-memory
-    ``PluginMeta.enabled`` (the runtime source the interface iteration reads), so a
-    disable survives a restart. Returns True on success, False when the database/table
-    is not ready yet (e.g. before the first ``migrate``).
+    The authoritative runtime source is :mod:`gdaps.state`; this function keeps
+    ``PluginMeta.enabled`` in sync with it so plugin code that reads the flag
+    directly sees the same value. Returns True on success, False when the
+    database/table is not ready yet (e.g. before the first ``migrate``).
     """
-    try:
-        rows = dict(GdapsPlugin.objects.values_list("name", "enabled"))
-    except Exception:
-        # DB/table not ready (pre-migrate), unavailable, or blocked (e.g. in
-        # tests without DB access) — skip; ``ensure_hydrated`` retries later.
+    if not state.refresh(force=True):
         return False
+    _mirror_to_plugin_meta(state.snapshot())
+    return True
+
+
+def _mirror_to_plugin_meta(rows: dict) -> None:
+    """Copy ``enabled`` from a state snapshot onto the plugins' ``PluginMeta``."""
     for app in PluginManager.plugins():
         if app.name not in rows:
             continue
         meta = getattr(app, "PluginMeta", None)
         if meta is None or getattr(meta, "obligatory", False):
             continue
-        meta.enabled = rows[app.name]
-    return True
-
-
-_hydrated = False
+        meta.enabled = rows[app.name]["enabled"]
 
 
 def ensure_hydrated() -> None:
-    """Hydrate persisted enabled flags once, lazily, on first interface iteration.
+    """Refresh the plugin state if stale, and mirror it onto ``PluginMeta``.
 
-    Done lazily (rather than in ``AppConfig.ready()``) so the DB is queried only at
-    request time, when the connection is guaranteed ready — avoiding Django's
-    "database access during app initialization" warning and the not-yet-migrated case.
+    Called on every interface iteration. The underlying snapshot is only re-read
+    from the database once per ``GDAPS["PLUGIN_STATE_TTL"]``, so this is cheap
+    enough for the request path — see :mod:`gdaps.state` for the convergence
+    window this implies.
     """
-    global _hydrated
-    if _hydrated:
-        return
-    if hydrate_plugin_enabled_from_db():
-        _hydrated = True
+    if state.refresh():
+        _mirror_to_plugin_meta(state.snapshot())
 
 
 def _is_database_synchronized(database: str) -> bool:

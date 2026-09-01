@@ -1,0 +1,17 @@
+{
+  "name": "gdaps-svelte-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Builds the one Svelte runtime shared by the GDAPS shell and every plugin bundle.",
+  "license": "BSD-3-Clause",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

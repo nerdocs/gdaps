@@ -42,6 +42,33 @@ class GdapsAdmin(ReadOnlyAdmin):
     ]
     sortable_by: list[str] = ["category", "hidden", "enabled", "obligatory"]
 
+    def get_list_display(self, request: HttpRequest) -> list[str]:
+        """Add the frontend column only when a frontend engine is in use."""
+        from gdaps.frontend import active_engine
+
+        if active_engine() is None:
+            return self.list_display
+        return [*self.list_display, "frontend"]
+
+    @admin.display(description="Frontend")
+    def frontend(self, obj: GdapsPlugin) -> str:
+        """Show whether this plugin's frontend components can be mounted.
+
+        A plugin whose declared frontend API version is outside the supported
+        range is never mounted — surfacing that here is the only way an admin
+        would find out, since the components simply do not appear.
+        """
+        from gdaps.frontend import SUPPORTED_FRONTEND_API
+        from gdaps.frontend.registry import incompatible_plugins
+
+        declared = incompatible_plugins().get(obj.name)
+        if declared is None:
+            return "—"
+        return (
+            f"incompatible: declares "
+            f"{declared or 'no version'}, supported is {SUPPORTED_FRONTEND_API}"
+        )
+
     def get_readonly_fields(
         self, request: HttpRequest, obj: admin.ModelAdmin | None = None
     ) -> list[str]:

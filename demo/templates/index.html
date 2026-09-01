@@ -1,0 +1,33 @@
+{% load gdaps %}<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>{{ PROJECT_TITLE|default:"GDAPS Frontend Demo" }}</title>
+    {% comment %}
+        Emits the import map, the shell configuration and the shell module.
+        It has to come before any other module script, because a document may
+        only carry one import map and it must precede the first import it
+        resolves.
+    {% endcomment %}
+    {% frontend_head %}
+</head>
+<body>
+<h1>GDAPS frontend demo</h1>
+
+<p>
+    The column below is a slot. Both demo plugins mount a component into it.
+    Disable one of them in the
+    <a href="/admin/gdaps/gdapsplugin/">plugin admin</a> and watch it disappear
+    here within a few seconds — without reloading this page, and without the
+    other plugin being touched.
+</p>
+
+{% comment %}
+    A slot is just an element carrying data-gdaps-slot. Everything in
+    data-gdaps-props is passed to every component mounted here.
+{% endcomment %}
+<div data-gdaps-slot="demo.dashboard"
+     data-gdaps-props='{"user": "demo"}'></div>
+
+</body>
+</html>

@@ -9,7 +9,8 @@ from django.apps import apps
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.db.models import QuerySet
-from django.urls import include, path
+from django.urls import include, path, Resolver404
+from django.urls.resolvers import URLResolver
 from django.utils.module_loading import autodiscover_modules, module_has_submodule
 import importlib.metadata
 
@@ -32,6 +33,59 @@ if typing.TYPE_CHECKING:
 __all__ = ["PluginManager"]
 
 logger = logging.getLogger(__name__)
+
+
+class PluginGateResolver(URLResolver):
+    """A URL resolver that hides its routes while its plugin is disabled.
+
+    Django builds ``urlpatterns`` once, at import time; routes cannot be added
+    to or removed from a live URLconf cheaply. So instead of rewriting the
+    URLconf when a plugin is toggled, every plugin's patterns are wrapped in
+    this resolver, which checks the plugin's current state per request.
+
+    A disabled plugin raises :class:`~django.urls.Resolver404` *before* any of
+    its patterns are matched. Django turns that into an ordinary 404 — the
+    response is indistinguishable from a route that never existed, so a
+    disabled plugin does not leak its own existence.
+
+    The state lookup goes through :func:`gdaps.state.plugin_enabled`, which
+    serves a cached snapshot; see :mod:`gdaps.state` for the cost and the
+    cross-worker convergence window.
+    """
+
+    def __init__(self, plugin_name: str, resolver: URLResolver):
+        self.plugin_name = plugin_name
+        super().__init__(
+            resolver.pattern,
+            resolver.urlconf_name,
+            resolver.default_kwargs,
+            resolver.app_name,
+            resolver.namespace,
+        )
+
+    def resolve(self, path):
+        from gdaps import state
+
+        if not state.plugin_enabled(self.plugin_name):
+            raise Resolver404({"path": path})
+        return super().resolve(path)
+
+
+def _gate(module: ModuleType, resolver: URLResolver) -> URLResolver:
+    """Wrap ``resolver`` in a gate bound to the plugin owning ``module``.
+
+    Returns the resolver unchanged if the urls module does not belong to an
+    installed app (then there is no plugin whose state could gate it).
+    """
+    from django.apps import apps as django_apps
+
+    try:
+        app = django_apps.get_containing_app_config(module.__name__)
+    except Exception:
+        app = None
+    if app is None:
+        return resolver
+    return PluginGateResolver(app.name, resolver)
 
 
 def _get_module_path_from_entry_point(entry_point) -> str | None:
@@ -420,6 +474,10 @@ class PluginManager:
         This is maybe not the best approach, but it allows plugins to
         have "global" URLs, and not only namespaced, and it is flexible
 
+        Every plugin's patterns are wrapped in a :class:`PluginGateResolver`, so
+        disabling a plugin at runtime makes its URLs return 404 without a server
+        restart and without rebuilding the URLconf.
+
         :returns: a list of urlpatterns that can be merged with the global
                   urls.urlpattern."""
 
@@ -441,7 +499,10 @@ class PluginManager:
                     f" ✓ Added urlpatterns from module '{module.__name__}' to "
                     f"global list."
                 )
-                urlpatterns += root_urlpatterns
+                # Wrapped in an empty-prefix resolver purely so the gate has
+                # something to sit on; "" adds no path segment, so the patterns
+                # stay global exactly as before.
+                urlpatterns.append(_gate(module, path("", include(root_urlpatterns))))
 
             namespace = getattr(module, "app_name", None)
             if not namespace:
@@ -459,7 +520,9 @@ class PluginManager:
                 continue
             seen_namespaces[namespace] = module.__name__
             if getattr(module, "urlpatterns", None):
-                urlpatterns += [path(namespace + "/", include(module))]
+                urlpatterns.append(
+                    _gate(module, path(namespace + "/", include(module)))
+                )
 
         return urlpatterns
 

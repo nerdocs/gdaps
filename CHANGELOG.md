@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Svelte 5 frontend layer: plugins ship components that are mounted into named `ISlot`s and appear/disappear live when a plugin is toggled. Enable with `"gdaps.frontend.svelte"` in `INSTALLED_APPS`.
+- `ISlot` / `IFrontendComponent` interfaces, `GET /gdaps/frontend/registry.json`, and a gated bundle view with `X-Accel-Redirect` / `X-Sendfile` support.
+- `buildfrontend` management command plus npm/pnpm/yarn/bun detection; fails the build if a plugin bundle inlines the framework runtime.
+- `gdaps.state`: process-local plugin enable/hidden snapshot with a documented convergence window (`GDAPS["PLUGIN_STATE_TTL"]`, default 5s), plus `refreshplugins` for diagnosis.
+- `PluginMeta.frontend_api_version` — plugins outside the supported range are excluded from the registry and flagged in the admin.
+- `startplugin --frontend` passes `use_frontend` to the cookiecutter template.
+- `demo/` project: two plugins in one slot, proving shared runtime, weight ordering and live enable/disable.
+
+### Changed
+- Plugin URLs are now wrapped in a per-request gate: a disabled plugin's routes return a plain 404 instead of staying reachable until the next restart.
+- Plugin enable state is re-read from the DB once per TTL instead of being hydrated once per process, so admin toggles reach every worker. `PluginMeta.enabled` remains the fallback for plugins with no DB row.
+
 
 ## [0.18.0] - 2026-07-25
 ### Added

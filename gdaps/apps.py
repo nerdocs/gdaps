@@ -94,6 +94,20 @@ class GdapsConfig(api.PluginConfig):
 
         PluginManager.find_hooks()
 
+        # Keep the plugin state snapshot honest in the worker that performs a
+        # write. Other workers converge within GDAPS["PLUGIN_STATE_TTL"].
+        from django.db.models.signals import post_delete, post_save
+
+        from gdaps import state
+        from gdaps.models import GdapsPlugin
+
+        post_save.connect(
+            state.invalidate, sender=GdapsPlugin, dispatch_uid="gdaps.state.invalidate"
+        )
+        post_delete.connect(
+            state.invalidate, sender=GdapsPlugin, dispatch_uid="gdaps.state.invalidate"
+        )
+
         from django.apps import apps as django_apps
 
         if django_apps.is_installed("django.contrib.admin"):

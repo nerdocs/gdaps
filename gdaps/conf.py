@@ -20,6 +20,32 @@ DEFAULTS = {
     "PLUGIN_SIGNING_PUBKEY": None,  # single key string (simple config)
     "PLUGIN_SIGNING_PUBKEYS": [],  # list of key strings (rotation support)
     "REQUIRE_SIGNED_PLUGINS": False,
+    # Seconds a worker may serve a cached plugin enabled/hidden state before
+    # re-reading it. Also the cross-worker convergence window — see gdaps.state.
+    "PLUGIN_STATE_TTL": 5,
+    # --- frontend -----------------------------------------------------------
+    # How often (seconds) the JS shell polls the registry for changes.
+    "FRONTEND_POLL_INTERVAL": 10,
+    # Package manager for buildfrontend. None = autodetect per plugin.
+    "FRONTEND_PKG_MANAGER": None,
+    # Where buildfrontend writes the shared runtime. None = STATICFILES_DIRS[0]
+    # + "gdaps/frontend".
+    "FRONTEND_BUILD_DIR": None,
+    # A plugin bundle larger than this (bytes) is assumed to have inlined the
+    # framework runtime, which would break the single-runtime guarantee.
+    "FRONTEND_MAX_BUNDLE_SIZE": 300 * 1024,
+    # Serve bundles from running Vite dev servers instead of built files.
+    # Refused unless DEBUG is True.
+    "FRONTEND_DEV": False,
+    # Dev server base URL per plugin app label, e.g.
+    # {"fooplugin": "http://localhost:5173"}. `buildfrontend --dev` prints the
+    # exact mapping for the servers it starts.
+    "FRONTEND_DEV_SERVERS": {},
+    # Offload bundle delivery to the web server: None, "nginx" (X-Accel-Redirect)
+    # or "apache" (X-Sendfile).
+    "FRONTEND_SENDFILE": None,
+    # Internal location prefix nginx maps to the bundle root, e.g. "/protected/".
+    "FRONTEND_SENDFILE_ROOT": "",
 }
 
 # List of settings that may be in string import notation.

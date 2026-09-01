@@ -143,6 +143,119 @@ class ITemplatePlugin(Interface):
         return context
 
 
+class ISlot(Interface):
+    """Declares a named extension point in the JavaScript frontend.
+
+    A slot is the frontend counterpart of an interface: the host application
+    declares *where* plugins may contribute UI, and plugins implement
+    :class:`IFrontendComponent` to fill it. Slots are declared by whoever owns
+    the surrounding page — usually the core application, sometimes a plugin
+    that itself wants to be extended.
+
+    Example::
+
+        # myproject/core/frontend/__init__.py
+        from gdaps.api.interfaces import ISlot
+
+        class PatientSidebarSlot(ISlot):
+            name = "patient.sidebar"
+            description = "Cards shown in the right sidebar of a patient's chart."
+            props_schema = {
+                "type": "object",
+                "properties": {"patientId": {"type": "string"}},
+                "required": ["patientId"],
+            }
+
+    .. note::
+        ``props_schema`` is documentation and a development-time aid — it
+        describes the props the shell passes into every component mounted
+        here. GDAPS does **not** validate props against it at runtime; doing
+        so on every mount would cost more than it catches.
+    """
+
+    __instantiate_plugins__ = False
+
+    #: Unique, namespaced identifier of this slot, e.g. ``"patient.sidebar"``.
+    #: This is the string plugins put into ``IFrontendComponent.slot``.
+    name: str = ""
+
+    #: Human-readable explanation of what belongs in this slot.
+    description: str = ""
+
+    #: The prop contract of this slot: a plain dict or a JSON-Schema fragment.
+    #: Used for documentation and dev-time checks, not enforced at runtime.
+    props_schema: dict = {}
+
+
+class IFrontendComponent(Interface):
+    """A Svelte component a plugin contributes to a named :class:`ISlot`.
+
+    Implementations are declarative: they carry no behaviour beyond
+    :meth:`is_available`, so they are never instantiated
+    (``__instantiate_plugins__ = False``). Declare them in your plugin's
+    ``frontend/__init__.py``, next to the JavaScript sources they describe.
+
+    Example::
+
+        # fooplugin/frontend/__init__.py
+        from gdaps.api.interfaces import IFrontendComponent
+
+        class FooSidebarCard(IFrontendComponent):
+            slot = "patient.sidebar"
+            component = "FooSidebar"
+            weight = 10
+            label = "Foo"
+            frontend_api_version = "1.0"
+
+            @classmethod
+            def is_available(cls, request) -> bool:
+                return request.user.has_perm("fooplugin.view_foo")
+
+    .. warning::
+        GDAPS interfaces are declared before Django's app registry is ready, so
+        this module must not import models. Do every permission or model lookup
+        **inside** :meth:`is_available`, which is only ever called during a
+        request.
+    """
+
+    __instantiate_plugins__ = False
+
+    #: The :attr:`ISlot.name` this component is mounted into.
+    slot: str = ""
+
+    #: Name of the export inside the plugin's bundle, e.g. ``"FooSidebar"``.
+    #: Must be a named export — the shell imports the bundle as a module and
+    #: picks this key out of it.
+    component: str = ""
+
+    #: Ordering within the slot; lower values are mounted first. Components
+    #: with equal weight are ordered by plugin name, so the result is stable.
+    weight: int = 0
+
+    #: Optional caption, for slots that render tabs, menu entries or headings.
+    label: str | None = None
+
+    #: The frontend API version this component was written against, e.g.
+    #: ``"1.0"``. Empty means "inherit from the plugin's
+    #: ``PluginMeta.frontend_api_version``"; if that is empty too, the
+    #: component is excluded from the registry and a warning is logged.
+    frontend_api_version: str = ""
+
+    @classmethod
+    def is_available(cls, request) -> bool:
+        """Return whether this component should be offered to ``request``.
+
+        Called once per registry request. Override to hide the component from
+        users who must not see it — permissions, feature flags, tenant scope.
+        Keep it fast: it runs for every component on every registry poll.
+
+        Returning False removes the component from the registry, but it does
+        **not** protect the data behind it. Authorize in the views the
+        component talks to as well.
+        """
+        return True
+
+
 class IViewExtension(Interface):
     """Abstract base interface for hooks that extend Django views.
 

@@ -173,7 +173,11 @@ def test_handle_without_overlay_keeps_legacy_extra_context(fake_settings, monkey
         "app_name",
         "author",
         "author_email",
+        "use_frontend",
     }
+    # Always passed, so the cookiecutter template can branch on it
+    # unconditionally; "n" unless --frontend was given.
+    assert extra_context["use_frontend"] == "n"
     assert "workspace_siblings" not in extra_context
     assert "main_dependency" not in extra_context
 
