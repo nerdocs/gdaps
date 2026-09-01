@@ -134,6 +134,50 @@ A plugin bundle is not a static file. If it were collected by `collectstatic`, t
 and a disabled plugin's code would stay publicly fetchable. Bundles are therefore served only through
 `/gdaps/frontend/bundle/<plugin>/…`, which applies the same gate as the plugin's own URLs.
 
+### Shipping a plugin that has a frontend
+
+The frontend lives in the plugin's own repository, next to its Python code — one repository per plugin, as before:
+
+```
+fooplugin/
+├── apps.py
+├── urls.py
+├── frontend/
+│   ├── __init__.py        # the IFrontendComponent declarations
+│   ├── package.json       # its own npm project, its own lockfile
+│   ├── vite.config.js
+│   ├── src/
+│   │   ├── index.js       # named exports, one per component
+│   │   └── FooSidebar.svelte
+│   └── dist/              # build output — not in git, but in the wheel
+└── pyproject.toml
+```
+
+`dist/` is a build artefact and belongs in `.gitignore`. It does **not** belong out of the wheel, though: without it the
+installed plugin has no bundle and the bundle view answers 404 for every component it declares. So the plugin has to
+declare it as package data:
+
+```toml
+# fooplugin/pyproject.toml
+[tool.setuptools.package-data]
+fooplugin = ["frontend/dist/*.js"]
+```
+
+and `manage.py buildfrontend` (or plain `npm run build` in `frontend/`) has to run **before** the wheel is built — in
+CI, that is one step in front of `python -m build`.
+
+!!! warning "sdist and gitignored build output"
+
+    If your plugin uses `setuptools_scm`, its file finder builds the sdist from what git tracks — and drops the
+    gitignored `dist/`. A wheel built *from that sdist* is then missing the bundle, while a wheel built directly from
+    the working tree is fine, which makes the failure look random.
+
+    Either build the wheel directly, or commit `dist/` after all. Do not rely on the sdist path without checking
+    `python -m zipfile -l` on the resulting wheel.
+
+Each plugin being its own npm project is what lets the package manager be detected per plugin — and it is also why the
+shared runtime matters: without the externals below, every plugin would ship its own copy of Svelte.
+
 For production, hand the bytes to the web server instead of streaming them through Python:
 
 ```python
