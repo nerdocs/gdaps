@@ -15,4 +15,4 @@ class NotesConfig(api.PluginConfig):
         author = "GDAPS demo"
         category = "Demo"
         requires = "gdaps>=0.18.0"
-        frontend_api_version = "1.0"
+        frontend_api_version = "1.1"

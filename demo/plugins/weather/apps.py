@@ -15,4 +15,4 @@ class WeatherConfig(api.PluginConfig):
         # Without this, the plugin's components are excluded from the registry:
         # a plugin that never stated which frontend API it was built against
         # cannot be assumed to match the current one.
-        frontend_api_version = "1.0"
+        frontend_api_version = "1.1"

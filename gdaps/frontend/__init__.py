@@ -1,11 +1,16 @@
 """Runtime support for JavaScript frontends contributed by GDAPS plugins.
 
-This package is engine-agnostic: it resolves which components are currently
-available (:mod:`gdaps.frontend.registry`), serves that resolution and the
-plugin bundles (:mod:`gdaps.frontend.views`), and defines the build-tool
+This package is engine-agnostic: it resolves which components and client routes
+are currently available (:mod:`gdaps.frontend.registry`), serves that resolution
+and the plugin bundles (:mod:`gdaps.frontend.views`), and defines the build-tool
 abstraction (:mod:`gdaps.frontend.pkgmgr`). What a *component* actually is —
 Svelte today, possibly Vue tomorrow — is supplied by an engine app such as
 ``gdaps.frontend.svelte``.
+
+A plugin contributes two kinds of thing: components (``IFrontendComponent``)
+that fill a slot of a page the host already renders, and client routes
+(``IFrontendRoute``) that tell an SPA host which paths exist and which slot to
+render for each. GDAPS ships no router — it publishes the resolved list.
 
 Nothing here is activated implicitly. A project opts in by adding the engine
 app to ``INSTALLED_APPS`` and including the URLs::
@@ -29,7 +34,7 @@ unaffected.
 #: The frontend API version this GDAPS release implements. Plugins declare the
 #: version they were built against in ``PluginMeta.frontend_api_version`` (or
 #: per component in ``IFrontendComponent.frontend_api_version``).
-FRONTEND_API_VERSION = "1.0"
+FRONTEND_API_VERSION = "1.1"
 
 #: The range of plugin frontend API versions this release can mount. Anything
 #: outside is excluded from the registry and logged at WARNING.

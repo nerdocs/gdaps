@@ -1,18 +1,22 @@
 """Tests for the frontend layer: registry resolution, gating and invalidation."""
 
 import json
+import logging
 
 import pytest
 from django.test import Client, override_settings
 
 from gdaps import state
-from gdaps.api.interfaces import IFrontendComponent, ISlot
+from gdaps.api.interfaces import IFrontendComponent, IFrontendRoute, ISlot
 from gdaps.frontend import active_engine
 from gdaps.frontend.registry import (
+    _reported_duplicates,
+    _reported_routes,
     build,
     incompatible_plugins,
     is_compatible,
     resolve,
+    resolve_routes,
     version_of,
 )
 from gdaps.models import GdapsPlugin
@@ -73,6 +77,106 @@ class Exploding(_Component):
         raise RuntimeError("is_available is broken")
 
 
+class EmptyScreenSlot(ISlot):
+    name = "test.empty"
+    description = "A declared slot that no visible component fills."
+
+
+class _Route(IFrontendRoute):
+    """Base for the test routes, so they all appear to ship with plugin1."""
+
+    __abstract__ = True
+
+    slot = "test.dashboard"
+    frontend_api_version = "1.0"
+
+
+class ListRoute(_Route):
+    name = "test.list"
+    path = "/things"
+    label = "Things"
+    icon = "list"
+    nav = True
+    weight = 10
+
+
+class DuplicateListRoute(_Route):
+    name = "test.list-again"
+    path = "/things"
+    weight = 99
+
+
+class NewRoute(_Route):
+    name = "test.new"
+    path = "/things/new"
+
+
+class DetailRoute(_Route):
+    name = "test.detail"
+    path = "/things/:thingId"
+
+
+class RestRoute(_Route):
+    name = "test.rest"
+    path = "/things/*rest"
+
+
+class TrailingSlashRoute(_Route):
+    name = "test.trailing"
+    path = "/trailing/"
+
+
+class NoLeadingSlashRoute(_Route):
+    name = "test.no-leading-slash"
+    path = "things"
+
+
+class MisplacedCatchallRoute(_Route):
+    name = "test.misplaced-catchall"
+    path = "/things/*rest/more"
+
+
+class BadParamNameRoute(_Route):
+    name = "test.bad-param"
+    path = "/things/:1bad"
+
+
+class UnknownSlotRoute(_Route):
+    name = "test.unknown-slot"
+    path = "/unknown-slot"
+    slot = "test.nosuchslot"
+
+
+class EmptySlotRoute(_Route):
+    name = "test.empty-slot"
+    path = "/empty"
+    slot = "test.empty"
+
+
+class ConditionalRoute(_Route):
+    name = "test.conditional"
+    path = "/conditional"
+
+    @classmethod
+    def is_available(cls, request):
+        return getattr(request, "may_route", False)
+
+
+class RouteFromTheFuture(_Route):
+    name = "test.future"
+    path = "/future"
+    frontend_api_version = "99.0"
+
+
+class ExplodingRoute(_Route):
+    name = "test.exploding"
+    path = "/exploding"
+
+    @classmethod
+    def is_available(cls, request):
+        raise RuntimeError("is_available is broken")
+
+
 # The implementations are registered as classes, so patching __module__ makes
 # them look like they were declared inside plugin1 — which is what binds them
 # to that plugin's enabled/hidden state.
@@ -82,6 +186,20 @@ for _component in (
     HiddenFromUser,
     FromTheFuture,
     Exploding,
+    ListRoute,
+    DuplicateListRoute,
+    NewRoute,
+    DetailRoute,
+    RestRoute,
+    TrailingSlashRoute,
+    NoLeadingSlashRoute,
+    MisplacedCatchallRoute,
+    BadParamNameRoute,
+    UnknownSlotRoute,
+    EmptySlotRoute,
+    ConditionalRoute,
+    RouteFromTheFuture,
+    ExplodingRoute,
 ):
     _component.__module__ = PLUGIN1
 
@@ -218,6 +336,167 @@ def test_version_differs_per_permission(request_, rf):
     assert build(request_)["version"] != build(privileged)["version"]
 
 
+# --- client routes ---------------------------------------------------------
+
+
+def _route(routes, name):
+    return next((r for r in routes if r["name"] == name), None)
+
+
+def _index(routes, name):
+    return [r["name"] for r in routes].index(name)
+
+
+@frontend_urls
+def test_route_entry_carries_exactly_the_declared_data(request_):
+    # No bundle URL and no component name: a route names a slot, and the slot's
+    # components are resolved the usual way.
+    assert _route(resolve_routes(request_), "test.list") == {
+        "name": "test.list",
+        "path": "/things",
+        "slot": "test.dashboard",
+        "plugin": "plugin1",
+        "label": "Things",
+        "icon": "list",
+        "weight": 10,
+        "nav": True,
+    }
+
+
+@frontend_urls
+def test_static_beats_dynamic_beats_catchall(request_):
+    routes = resolve_routes(request_)
+    assert (
+        _index(routes, "test.new")
+        < _index(routes, "test.detail")
+        < _index(routes, "test.rest")
+    )
+
+
+@frontend_urls
+def test_trailing_slash_is_normalized_away(request_):
+    assert _route(resolve_routes(request_), "test.trailing")["path"] == "/trailing"
+
+
+@frontend_urls
+def test_a_malformed_path_drops_only_that_route(request_):
+    names = [r["name"] for r in resolve_routes(request_)]
+    assert "test.no-leading-slash" not in names
+    assert "test.misplaced-catchall" not in names
+    assert "test.bad-param" not in names
+    assert "test.list" in names
+
+
+@frontend_urls
+def test_a_route_pointing_at_an_undeclared_slot_is_dropped(request_):
+    names = [r["name"] for r in resolve_routes(request_)]
+    assert "test.unknown-slot" not in names
+
+
+@frontend_urls
+def test_a_route_whose_slot_has_no_visible_component_is_dropped(request_):
+    # The slot is declared, but nothing the user may see fills it — routing
+    # there would show a blank screen.
+    names = [r["name"] for r in resolve_routes(request_)]
+    assert "test.empty-slot" not in names
+
+
+@frontend_urls
+def test_is_available_gates_a_route(request_, rf):
+    assert _route(resolve_routes(request_), "test.conditional") is None
+    allowed = rf.get("/")
+    allowed.may_route = True
+    assert _route(resolve_routes(allowed), "test.conditional") is not None
+
+
+@frontend_urls
+def test_a_broken_is_available_does_not_break_the_routes(request_):
+    names = [r["name"] for r in resolve_routes(request_)]
+    assert "test.exploding" not in names
+    assert "test.list" in names
+
+
+@frontend_urls
+def test_a_route_with_an_unsupported_api_version_is_excluded(request_):
+    names = [r["name"] for r in resolve_routes(request_)]
+    assert "test.future" not in names
+
+
+@frontend_urls
+def test_disabled_plugin_has_no_routes(request_, monkeypatch):
+    monkeypatch.setattr(Plugin1Meta, "enabled", False, raising=False)
+    assert resolve_routes(request_) == []
+
+
+@frontend_urls
+@pytest.mark.django_db
+def test_hidden_plugin_has_no_routes(request_):
+    GdapsPlugin.objects.create(
+        name=PLUGIN1, verbose_name="Plugin 1", enabled=True, hidden=True
+    )
+    state.reset()
+    assert resolve_routes(request_) == []
+
+
+@frontend_urls
+def test_two_routes_on_the_same_path_are_both_kept(request_):
+    routes = resolve_routes(request_)
+    same_path = [r["name"] for r in routes if r["path"] == "/things"]
+    # Both survive, ordered by weight — GDAPS does not raise, because a
+    # collision may exist for one user only.
+    assert same_path == ["test.list", "test.list-again"]
+
+
+@frontend_urls
+def test_a_duplicated_path_is_reported_once(request_, caplog):
+    _reported_duplicates.clear()
+    with caplog.at_level(logging.WARNING, logger="gdaps.frontend.registry"):
+        resolve_routes(request_)
+        resolve_routes(request_)
+    assert caplog.text.count("is declared more than once") == 1
+
+
+@frontend_urls
+def test_a_broken_route_is_reported_once(request_, caplog):
+    _reported_routes.clear()
+    with caplog.at_level(logging.WARNING, logger="gdaps.frontend.registry"):
+        resolve_routes(request_)
+        resolve_routes(request_)
+    assert caplog.text.count("test.nosuchslot") == 1
+
+
+@frontend_urls
+def test_build_emits_the_routes(request_):
+    document = build(request_)
+    assert isinstance(document["routes"], list)
+    assert _route(document["routes"], "test.list") is not None
+
+
+@frontend_urls
+def test_version_changes_when_only_the_routes_change(request_, rf):
+    routed = rf.get("/")
+    routed.may_route = True
+    # Same components, one route more — the shell must still notice.
+    assert resolve(request_) == resolve(routed)
+    assert build(request_)["version"] != build(routed)["version"]
+
+
+@frontend_urls
+def test_routes_are_stable_across_registration_order(request_, monkeypatch):
+    first = build(request_)
+    # The registrations live in a set, so their iteration order is already
+    # nothing to rely on. Reverse it to make sure the total sort is what
+    # decides — two workers must emit the same list and the same hash.
+    monkeypatch.setattr(
+        IFrontendRoute,
+        "_implementations",
+        list(IFrontendRoute._implementations)[::-1],
+    )
+    second = build(request_)
+    assert first["routes"] == second["routes"]
+    assert first["version"] == second["version"]
+
+
 # --- registry view ---------------------------------------------------------
 
 
@@ -245,7 +524,8 @@ def test_registry_view_answers_304_for_a_known_version():
 @frontend_urls
 def test_registry_view_payload():
     payload = json.loads(Client().get("/gdaps/frontend/registry.json").content)
-    assert set(payload) == {"version", "importmap", "slots"}
+    assert set(payload) == {"version", "importmap", "slots", "routes"}
+    assert isinstance(payload["routes"], list)
     assert "imports" in payload["importmap"]
 
 

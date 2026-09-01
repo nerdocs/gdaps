@@ -5,10 +5,12 @@ A minimal project that proves the three things the frontend layer promises:
 - **one shared Svelte runtime** across the shell and every plugin bundle,
 - **weight ordering** of components within a slot,
 - **live enable/disable** of one plugin while the other keeps running, with its
-  state intact.
+  state intact,
+- **plugin-declared client routes** driving a host-owned router.
 
 Two plugins — `weather` and `notes` — contribute a component each to the single
-slot `demo.dashboard`, declared by `demoproject.core`.
+slot `demo.dashboard`, declared by `demoproject.core`. Each also declares a
+screen slot of its own and the client route that renders it.
 
 ## Running it
 
@@ -61,6 +63,22 @@ by `collectstatic` and served by the web server, past the gate.
 disable the *Notes* plugin. The card does not vanish — it vetoes its own removal
 because it holds unsaved input, marks itself stale and says so. Save or discard,
 and it closes itself. See `NotesCard.svelte` for the eight lines that do it.
+
+**Client routes.** Open <http://localhost:8000/routes/>. That page has no
+server-rendered slots: the navigation is built from `window.gdaps.routes`, the
+client paths both plugins declare with `IFrontendRoute`. Clicking an entry swaps
+the screen without a reload — GDAPS publishes the list, the ~60 lines in
+`static/demo/router.js` do the matching, the history and the 404.
+
+Try `#/notes/42`. It matches the notes plugin's `/notes/:noteId` route, which is
+deliberately *not* in the navigation (`nav = False`), and the matched parameter
+is handed into the slot as a prop.
+
+Now disable *Weather* in the admin while that page is open: its entry drops out
+of the navigation within `PLUGIN_STATE_TTL` + one poll, live. And if you are
+standing on the weather screen when it goes, GDAPS does not navigate you away —
+the router shows its own notice instead, because yanking a user off a screen is
+the host's decision, not the framework's.
 
 **One runtime.** In the browser console:
 

@@ -256,6 +256,101 @@ class IFrontendComponent(Interface):
         return True
 
 
+class IFrontendRoute(Interface):
+    """A client-side route a plugin contributes to an SPA host.
+
+    A route says: *when the client URL matches ``path``, render the slot
+    ``slot``*. It deliberately does not name a component — the slot is filled
+    by the usual :class:`IFrontendComponent` implementations, so a routed
+    screen is extensible by other plugins exactly like any other slot, and the
+    shell needs no separate mounting path for routes.
+
+    Implementations are declarative and are never instantiated
+    (``__instantiate_plugins__ = False``). Declare them in your plugin's
+    ``frontend/__init__.py``, next to the slot they render.
+
+    Example::
+
+        # patients/frontend/__init__.py
+        from gdaps.api.interfaces import IFrontendComponent, IFrontendRoute, ISlot
+
+
+        class PatientDetailSlot(ISlot):
+            name = "patients.detail.screen"
+            description = "The patient detail screen. Plugins may add panels."
+            props_schema = {"type": "object",
+                            "properties": {"patientId": {"type": "string"}}}
+
+
+        class PatientDetailScreen(IFrontendComponent):
+            slot = "patients.detail.screen"
+            component = "PatientScreen"
+
+
+        class PatientDetailRoute(IFrontendRoute):
+            name = "patients.detail"
+            path = "/patients/:patientId"
+            slot = "patients.detail.screen"
+            label = "Patient"
+            frontend_api_version = "1.1"
+
+            @classmethod
+            def is_available(cls, request) -> bool:
+                return request.user.has_perm("patients.view_patient")
+
+    .. warning::
+        Like every GDAPS interface, this module is imported before Django's app
+        registry is ready — do not import models here. Every permission or
+        model lookup belongs inside :meth:`is_available`.
+    """
+
+    __instantiate_plugins__ = False
+
+    #: Unique, namespaced identifier, e.g. ``"patients.detail"``. The host uses
+    #: it to navigate without hard-coding a path.
+    name: str = ""
+
+    #: Client path pattern, always starting with ``/``. Segments are literals,
+    #: ``:param`` (exactly one segment) or ``*rest`` (catch-all, last segment
+    #: only), e.g. ``"/patients/:patientId"``.
+    path: str = ""
+
+    #: The :attr:`ISlot.name` the host renders while this route is active. The
+    #: matched path parameters are passed into it as props.
+    slot: str = ""
+
+    #: Human-readable title of the screen. Also the caption when the host puts
+    #: the route into a navigation menu.
+    label: str | None = None
+
+    #: Icon identifier for navigation. GDAPS passes the string through
+    #: untouched — what it means is the host's design system's business.
+    icon: str | None = None
+
+    #: Whether the host should offer this route in its navigation. Detail
+    #: screens are reachable but do not belong in a menu, so this is opt-in.
+    nav: bool = False
+
+    #: Ordering in navigation, and the tie-breaker between two routes of equal
+    #: path specificity. Lower comes first.
+    weight: int = 0
+
+    #: The frontend API version this route was written against. Empty inherits
+    #: from ``PluginMeta.frontend_api_version``; if that is empty too, the route
+    #: is excluded and a warning is logged once.
+    frontend_api_version: str = ""
+
+    @classmethod
+    def is_available(cls, request) -> bool:
+        """Return whether this route should be offered to ``request``.
+
+        Called once per registry request. Returning False removes the route
+        from the registry — it hides the entry point, it does not protect
+        anything. Authorize in the endpoints the screen talks to as well.
+        """
+        return True
+
+
 class IViewExtension(Interface):
     """Abstract base interface for hooks that extend Django views.
 

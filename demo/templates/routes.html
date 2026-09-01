@@ -1,0 +1,48 @@
+{% load gdaps static %}<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Client routes — {{ PROJECT_TITLE|default:"GDAPS Frontend Demo" }}</title>
+    {% comment %}
+        As on the dashboard: the import map, the shell config and the shell
+        module. The router below is a plain module script that comes after it,
+        so window.gdaps already exists when it runs.
+    {% endcomment %}
+    {% frontend_head %}
+    <script type="module" src="{% static 'demo/router.js' %}"></script>
+</head>
+<body>
+<h1>Client routes</h1>
+
+<p>
+    This page has no server-rendered slots. The navigation below is built from
+    <code>window.gdaps.routes</code> — the client paths the two plugins declare
+    with <code>IFrontendRoute</code>. Clicking one swaps the screen without a
+    reload; GDAPS supplies the list, the ~60 lines in
+    <code>static/demo/router.js</code> do the matching.
+</p>
+
+<p>
+    Try <a href="#/notes/42">#/notes/42</a>: that path matches the plugin's
+    <code>/notes/:noteId</code> route, which is deliberately not in the
+    navigation. The matched parameter is handed to the slot as a prop.
+</p>
+
+<nav id="nav"></nav>
+
+<p id="notice" hidden>
+    The plugin behind this screen was just disabled, so its route is gone.
+    Nothing was torn away from you — pick another entry above when you are
+    ready.
+</p>
+
+{% comment %}
+    The router replaces this element's content with a data-gdaps-slot element
+    for the matched route, then calls window.gdaps.sync().
+{% endcomment %}
+<div id="screen"></div>
+
+<p><a href="/">Back to the dashboard</a></p>
+
+</body>
+</html>

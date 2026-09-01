@@ -1,8 +1,9 @@
-"""Resolves which frontend components a given request may see.
+"""Resolves which frontend components and client routes a request may see.
 
 The result is deliberately computed per request: two users with different
 permissions get different registries, and a plugin that was disabled a moment
-ago disappears from the next poll. See :func:`resolve`.
+ago disappears from the next poll. See :func:`resolve` and
+:func:`resolve_routes`.
 """
 
 import hashlib
@@ -15,12 +16,20 @@ from semantic_version import SimpleSpec, Version
 
 from gdaps import state
 from gdaps.frontend import SUPPORTED_FRONTEND_API, active_engine
+from gdaps.frontend.routes import PathError, normalize_path, segment_kinds
 
 logger = logging.getLogger(__name__)
 
 #: (plugin, version) pairs already reported as incompatible, so a mismatch is
 #: logged once instead of on every registry poll.
 _reported_mismatches: set[tuple[str, str]] = set()
+
+#: Route declarations already reported as broken, keyed by declaration and
+#: reason, so a bad pattern is logged once instead of on every registry poll.
+_reported_routes: set[tuple[str, str]] = set()
+
+#: Normalized paths already reported as declared more than once.
+_reported_duplicates: set[str] = set()
 
 
 def _spec() -> SimpleSpec:
@@ -114,65 +123,76 @@ def _bundle_url(app_label: str) -> str:
     return reverse("gdaps-frontend:bundle", args=[app_label, "index.js"])
 
 
-def resolve(request) -> dict[str, list[dict]]:
-    """Return the slot → component mapping visible to ``request``.
+def _eligible(interface, request):
+    """Yield ``(declaration, app)`` for every implementation ``request`` may see.
 
-    Filtering, in order:
+    The single place the gating chain lives, so components and routes cannot
+    drift apart:
 
-    1. Components of plugins that are not installed or whose module was never
+    1. Declarations of plugins that are not installed or whose module was never
        imported are absent by construction — they never registered.
-    2. Components of disabled plugins are dropped. Interface iteration already
+    2. Declarations of disabled plugins are dropped. Interface iteration already
        applies this via :func:`gdaps.state.plugin_enabled`, so the state is
        read live, not from a startup snapshot.
-    3. Components of plugins marked *hidden* are dropped. ``hidden`` keeps a
+    3. Declarations of plugins marked *hidden* are dropped. ``hidden`` keeps a
        plugin out of user-facing surfaces without switching it off; the bundle
        URL itself stays reachable, since hidden is presentation, not access
        control.
-    4. Components whose declared frontend API version is unsupported are
-       dropped and reported once.
-    5. Components whose ``is_available(request)`` returns False are dropped.
-
-    Entries are sorted by ``weight``, then by plugin name, so the order is
-    stable across requests and across workers.
+    4. Declarations whose frontend API version is unsupported are dropped and
+       reported once.
+    5. Declarations whose ``is_available(request)`` returns False are dropped —
+       and so are those whose check raises, because one broken plugin must not
+       take down the registry for all the others.
     """
     from django.apps import apps as django_apps
 
-    from gdaps.api.interfaces import IFrontendComponent
-
-    slots: dict[str, list[dict]] = {}
-
-    for component in IFrontendComponent:
-        app = django_apps.get_containing_app_config(component.__module__)
+    for declaration in interface:
+        app = django_apps.get_containing_app_config(declaration.__module__)
         if app is None:
             logger.warning(
-                f"Frontend component '{component.__name__}' is not part of an "
-                f"installed app and cannot be served."
+                f"'{declaration.__name__}' is not part of an installed app and "
+                f"cannot be served."
             )
             continue
 
         if state.plugin_hidden(app.name):
             continue
 
-        declared = api_version_of(component, app)
+        declared = api_version_of(declaration, app)
         if not is_compatible(declared):
             _report_incompatible(app.name, declared)
             continue
 
-        if not component.slot:
-            logger.warning(
-                f"Frontend component '{component.__name__}' declares no slot."
+        try:
+            if not declaration.is_available(request):
+                continue
+        except Exception:
+            logger.exception(
+                f"is_available() of '{declaration.__name__}' raised; it is "
+                f"treated as unavailable."
             )
             continue
 
-        try:
-            if not component.is_available(request):
-                continue
-        except Exception:
-            # A broken availability check must not take down the whole
-            # registry — treat it as "not available" and keep going.
-            logger.exception(
-                f"is_available() of '{component.__name__}' raised; the component "
-                f"is treated as unavailable."
+        yield declaration, app
+
+
+def resolve(request) -> dict[str, list[dict]]:
+    """Return the slot → component mapping visible to ``request``.
+
+    Gated by :func:`_eligible`; on top of that, a component declaring no slot
+    is dropped, since there is nowhere to put it.
+
+    Entries are sorted by ``weight``, then by plugin name, so the order is
+    stable across requests and across workers.
+    """
+    from gdaps.api.interfaces import IFrontendComponent
+
+    slots: dict[str, list[dict]] = {}
+
+    for component, app in _eligible(IFrontendComponent, request):
+        if not component.slot:
+            logger.warning(
+                f"Frontend component '{component.__name__}' declares no slot."
             )
             continue
 
@@ -192,15 +212,133 @@ def resolve(request) -> dict[str, list[dict]]:
     return slots
 
 
-def version_of(slots: dict) -> str:
+def _report_route(route, reason: str, message: str) -> None:
+    key = (f"{route.__module__}.{route.__name__}", reason)
+    if key in _reported_routes:
+        return
+    _reported_routes.add(key)
+    logger.warning(message)
+
+
+def _report_duplicate(path: str, plugins: list[str]) -> None:
+    if path in _reported_duplicates:
+        return
+    _reported_duplicates.add(path)
+    logger.warning(
+        f"The client route '{path}' is declared more than once (by "
+        f"{', '.join(plugins)}). All declarations are kept, in a deterministic "
+        f"order; the host's router will use the first one that matches."
+    )
+
+
+def resolve_routes(request, slots: dict[str, list[dict]] | None = None) -> list[dict]:
+    """Return the client routes visible to ``request``, in precedence order.
+
+    Gated by exactly the same chain as :func:`resolve` — see :func:`_eligible` —
+    plus the checks only a route can fail:
+
+    * its ``path`` must parse, see :func:`~gdaps.frontend.routes.normalize_path`;
+    * it must name a ``slot``, and that slot must be declared by an
+      :class:`~gdaps.api.interfaces.ISlot` — a typo there is the single most
+      likely mistake, so it is dropped and warned about;
+    * that slot must currently resolve to at least one component visible to this
+      request, so a route never points at a blank screen. This is why the
+      permission check is written once, on the component.
+
+    A route failing any of these is dropped alone, with one WARNING: a
+    malformed pattern from one plugin must not break the registry for the rest.
+    Two plugins declaring the same path are *both* kept — routes resolve per
+    request, so a collision may exist for one user only, and raising would let
+    one plugin turn it into a 500 for everybody.
+
+    Args:
+        request: the current request.
+        slots: the already resolved slot mapping, to avoid resolving twice.
+            Resolved on demand when omitted.
+
+    Returns:
+        The routes, sorted by path specificity, then ``weight``, then plugin,
+        then path, then name — a total order, so two workers resolving the same
+        content emit the same list and the same hash.
+    """
+    from gdaps.api.interfaces import IFrontendRoute, ISlot
+
+    if slots is None:
+        slots = resolve(request)
+    declared_slots = {slot.name for slot in ISlot if slot.name}
+
+    ordered: list[tuple[tuple, dict]] = []
+
+    for route, app in _eligible(IFrontendRoute, request):
+        try:
+            path = normalize_path(route.path)
+        except PathError as error:
+            _report_route(
+                route,
+                "path",
+                f"Client route '{route.__name__}' is dropped: {error}.",
+            )
+            continue
+
+        if not route.slot:
+            _report_route(
+                route,
+                "slot",
+                f"Client route '{route.__name__}' declares no slot.",
+            )
+            continue
+
+        if route.slot not in declared_slots:
+            _report_route(
+                route,
+                "unknown-slot",
+                f"Client route '{route.__name__}' renders the slot "
+                f"'{route.slot}', which no ISlot declares. The route is dropped.",
+            )
+            continue
+
+        # An empty slot would route the user to a blank screen — usually because
+        # every component in it is hidden from them, which is not an error.
+        if not slots.get(route.slot):
+            continue
+
+        entry = {
+            "name": route.name,
+            "path": path,
+            "slot": route.slot,
+            "plugin": app.label,
+            "label": route.label,
+            "icon": route.icon,
+            "weight": route.weight,
+            "nav": route.nav,
+        }
+        ordered.append(
+            ((segment_kinds(path), route.weight, app.label, path, route.name), entry)
+        )
+
+    ordered.sort(key=lambda item: item[0])
+    entries = [entry for _, entry in ordered]
+
+    by_path: dict[str, list[str]] = {}
+    for entry in entries:
+        by_path.setdefault(entry["path"], []).append(entry["plugin"])
+    for path, plugins in by_path.items():
+        if len(plugins) > 1:
+            _report_duplicate(path, plugins)
+
+    return entries
+
+
+def version_of(resolved: dict) -> str:
     """Return a short, stable hash of a resolved registry.
 
     The client compares this to decide whether anything changed. It must
     therefore depend only on the resolved content — the serialisation is
     key-sorted so two workers producing the same registry produce the same
-    hash.
+    hash. :func:`build` hands in both the slots and the routes, so a route
+    appearing or disappearing is a change the shell notices.
     """
-    payload = json.dumps(slots, sort_keys=True, separators=(",", ":"))
+    payload = json.dumps(resolved, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
@@ -208,8 +346,10 @@ def build(request) -> dict:
     """Return the complete registry document for ``request``."""
     engine = active_engine()
     slots = resolve(request)
+    routes = resolve_routes(request, slots)
     return {
-        "version": version_of(slots),
+        "version": version_of({"slots": slots, "routes": routes}),
         "importmap": engine.importmap() if engine else {"imports": {}},
         "slots": slots,
+        "routes": routes,
     }
