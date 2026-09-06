@@ -41,6 +41,7 @@ nav:
       - core/hooks.md
   - Advanced Features:
       - advanced/plugin-forms.md
+      - advanced/plugin-submodules.md
       - advanced/template-plugins.md
       - advanced/frontend.md
       - advanced/url-routing.md

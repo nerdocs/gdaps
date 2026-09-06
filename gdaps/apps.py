@@ -148,6 +148,32 @@ def check_for_project_vars(app_configs, **kwargs):
 
 
 @register()
+def check_plugin_submodule_imports(app_configs, **kwargs):
+    """E002: a plugin submodule that failed to import must not pass unnoticed.
+
+    :meth:`PluginManager.load_plugin_submodules` skips a submodule whose import
+    raises, so that one broken plugin cannot take the whole site down. What it
+    contributes is then simply absent - a menu entry, a widget, an API router -
+    and the symptom surfaces far from the cause: a route answering 404 as if it
+    had never been declared, with nothing in the log tying that back to the
+    ImportError. Report the failures here so ``manage.py check`` and
+    ``runserver`` refuse to start on a half-loaded installation.
+    """
+    return [
+        Error(
+            f"The plugin submodule '{name}' exists but could not be imported: {exc}",
+            hint=(
+                "Fix the import inside that module - usually a dependency that "
+                "is not installed in this environment. Until then everything "
+                "the module contributes is silently missing."
+            ),
+            id="gdaps.E002",
+        )
+        for name, exc in PluginManager.submodule_import_errors.items()
+    ]
+
+
+@register()
 def check_frontend_libraries(app_configs, **kwargs):
     """Surface broken shared-library declarations at startup.
 

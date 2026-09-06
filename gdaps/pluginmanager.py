@@ -149,6 +149,11 @@ class PluginManager:
     _default_router = None
     _searched_for_hooks: bool = False
 
+    #: Submodules that :meth:`load_plugin_submodules` found but could not
+    #: import, as ``{"<app>.<submodule>": ImportError}``. Reported by the
+    #: ``gdaps.E002`` system check - see :meth:`load_plugin_submodules`.
+    submodule_import_errors: dict[str, ImportError] = {}
+
     def __init__(self):
         raise PluginError(
             "PluginManager is not meant to be instantiated. Please use "
@@ -393,7 +398,7 @@ class PluginManager:
 
     @classmethod
     def load_plugin_submodules(
-        cls, submodule_name: str, mandatory=False
+        cls, submodule_name: str, mandatory=False, strict=False
     ) -> list[ModuleType]:
         """
         Search plugin apps for specific submodules and load them.
@@ -407,6 +412,11 @@ class PluginManager:
             mandatory: If set to True, each found plugin _must_ contain the given
                 submodule. If any installed plugin doesn't have it, a PluginError
                 is raised.
+            strict: If set to True, an ImportError raised *inside* a submodule
+                that exists is re-raised instead of being skipped. Use it where
+                a missing submodule breaks a feature far away from the cause -
+                an unmounted API router answering 404 as if its routes had
+                never been declared, say.
         Returns:
             A list of successfully imported submodules
         """
@@ -420,9 +430,21 @@ class PluginManager:
                 try:
                     module = importlib.import_module(dotted_name)
                     modules.append(module)
+                    cls.submodule_import_errors.pop(dotted_name, None)
                 except ImportError as e:
-                    # the importing has another reason, like syntax errors in that module, etc.
-                    logger.error(f" ✘ Error importing submodule '{dotted_name}': {e}")
+                    # module_has_submodule() already confirmed the file is
+                    # there, so this is a failure *inside* it: a dependency
+                    # missing from the environment, a bad import, a typo.
+                    # Skipping it silently leaves whatever the module
+                    # contributes absent, and the symptom shows up much later
+                    # and somewhere else. Log the traceback and remember the
+                    # failure, so `gdaps.E002` can refuse to start on it.
+                    logger.exception(
+                        f" ✘ Error importing submodule '{dotted_name}': {e}"
+                    )
+                    cls.submodule_import_errors[dotted_name] = e
+                    if strict:
+                        raise
             elif mandatory:
                 raise PluginError(
                     f"The '{app.name}' app does not contain a (mandatory) '"
