@@ -28,6 +28,10 @@ dependencies = [
     "django>=5.2",
     "semantic-version >=2.9",
     "cryptography >=46.0.7",
+    # gdaps.apps imports packaging.requirements/version. It used to arrive
+    # transitively (pytest, setuptools), which held in a dev checkout but not
+    # in a production install.
+    "packaging",
 ]
 keywords = ["django", "plugins"]
 requires-python = ">=3.12"

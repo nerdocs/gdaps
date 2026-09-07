@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.21.0] - 2026-09-07
 ### Added
 - `gdaps.E002`: a plugin submodule that exists but fails to import is reported by `manage.py check`/`runserver`.
 - `load_plugin_submodules(..., strict=True)` re-raises the `ImportError` instead of silently skipping the submodule.
@@ -13,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - A failed plugin submodule import logs the full traceback (`logger.exception`) instead of a one-line summary.
+
+### Fixed
+- `packaging` is declared as a dependency. `gdaps.apps` imports it, but it only arrived transitively — a
+  production install without pytest/setuptools failed at startup with `ModuleNotFoundError: packaging`.
 
 ## [0.20.0] - 2026-09-01
 ### Added
