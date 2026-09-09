@@ -853,6 +853,33 @@ def test_frontend_head_renders_the_merged_map_and_the_stylesheets(rf):
     )
 
 
+@frontend_urls
+def test_frontend_head_takes_the_nonce_from_djangos_own_csp(rf):
+    """Django's built-in CSP keeps the nonce where django-csp's name misses it.
+
+    django-csp publishes ``request.csp_nonce``; Django 6 keeps it private and
+    publishes :func:`django.middleware.csp.get_nonce` instead. Reading only the
+    first name found nothing there, so the import map went out without a nonce
+    — which an enforcing ``script-src 'self'`` drops, taking every bare
+    specifier with it and the whole frontend along, reported as nothing but
+    *"svelte was a bare specifier"*.
+    """
+    from django.template import Context, Template
+
+    csp = pytest.importorskip("django.utils.csp", reason="Django < 6.0")
+
+    request = rf.get("/")
+    request._csp_nonce = csp.LazyNonce()
+    rendered = Template("{% load gdaps %}{% frontend_head %}").render(
+        Context({"request": request})
+    )
+
+    assert f'nonce="{request._csp_nonce}"' in rendered
+    # And asking for it is what puts 'nonce-…' into the header: an ungenerated
+    # nonce is falsy, and Django strips the sentinel from the policy.
+    assert bool(request._csp_nonce)
+
+
 def test_an_unbuilt_library_contributes_nothing(tmp_path, caplog):
     with override_settings(GDAPS={"FRONTEND_BUILD_DIR": str(tmp_path)}):
         with caplog.at_level(logging.WARNING, logger="gdaps.frontend.libraries"):

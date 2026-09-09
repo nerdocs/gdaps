@@ -719,8 +719,16 @@ Import maps must be inline — browsers do not support external ones — and the
 why GDAPS owns it. Under a CSP your `script-src` therefore has to allow that inline `<script type="importmap">`, either
 by nonce or by hash.
 
-`{% frontend_head %}` picks up `request.csp_nonce` (the django-csp convention) and puts it on both the import map and
-the shell script. With django-csp installed, nothing further is needed. Without it, add the map's hash to your policy.
+`{% frontend_head %}` finds the nonce under either convention — django-csp's `request.csp_nonce`, or Django 6's own CSP
+middleware, which keeps it private and publishes `django.middleware.csp.get_nonce()` — and puts it on both the import
+map and the shell script. With either in place, nothing further is needed. Without one, add the map's hash to your
+policy.
+
+The tag resolves the nonce to a string itself rather than leaving that to the template. Both implementations generate it
+*lazily*, and an ungenerated nonce is falsy: a template-side `{% if nonce %}` would skip the attribute and, by never
+asking for the value, also keep `'nonce-…'` out of the response header — losing both halves of the protection and
+emitting a bare map. Under an enforcing `script-src` the browser then drops the map, and the frontend fails to boot with
+nothing to go on but *"… was a bare specifier, but was not remapped to anything"*.
 
 !!! warning "Whitelisting the map by hash"
 

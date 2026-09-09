@@ -5,8 +5,10 @@
 
     The import map must be inline: external import maps are not supported by
     browsers. Under a Content-Security-Policy this means script-src has to
-    allow it — either via the nonce below (django-csp sets request.csp_nonce)
-    or by whitelisting the map's hash. See docs/advanced/frontend.md.
+    allow it — either via the nonce below (from django-csp or from Django's own
+    CSP, see the frontend_head tag) or by whitelisting the map's hash. Without
+    it the browser drops the map and the frontend does not boot at all.
+    See docs/advanced/frontend.md.
 
     The import map must also come before the first module script on the page,
     and there may only be one per document — which is why GDAPS owns it.

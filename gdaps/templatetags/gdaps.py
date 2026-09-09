@@ -60,10 +60,42 @@ def frontend_head(context) -> dict:
             "pollInterval": gdaps_settings.FRONTEND_POLL_INTERVAL,
         },
         "shell_url": engine.shell_url(),
-        # django-csp puts a nonce on the request; without it the attribute is
-        # simply omitted.
-        "nonce": getattr(request, "csp_nonce", "") if request else "",
+        "nonce": _csp_nonce(request),
     }
+
+
+def _csp_nonce(request) -> str:
+    """The per-request CSP nonce, from whichever CSP implementation is in play.
+
+    The two put it in different places, and reading only one of them yields no
+    attribute at all — which renders an import map without a nonce. Under a
+    ``script-src`` that does not allow inline scripts the browser then drops the
+    map and every bare specifier in it, so the whole frontend fails to boot with
+    nothing but *"svelte was a bare specifier"* to go on.
+
+    * **django-csp** publishes it as ``request.csp_nonce``.
+    * **Django's own CSP** (6.0+) keeps it private as ``request._csp_nonce`` and
+      publishes it through :func:`django.middleware.csp.get_nonce`.
+
+    Returns the empty string when neither is active, so the attribute is simply
+    omitted.
+
+    Resolved to a ``str`` here, deliberately. The nonce is lazy and stays
+    *falsy* until something asks for its value — so leaving that to the template
+    would make ``{% if nonce %}`` skip the attribute *and* leave the nonce
+    ungenerated, which is also what keeps ``'nonce-…'`` out of the header. Both
+    halves of the protection would be missing, and the map would go out bare.
+    """
+    if request is None:
+        return ""
+    nonce = getattr(request, "csp_nonce", None)
+    if nonce is None:
+        try:
+            from django.middleware.csp import get_nonce
+        except ImportError:  # Django < 6.0 — django-csp or nothing
+            return ""
+        nonce = get_nonce(request)
+    return str(nonce) if nonce is not None else ""
 
 
 @register.tag(name="render_plugins")
