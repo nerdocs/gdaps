@@ -736,6 +736,16 @@ nothing to go on but *"… was a bare specifier, but was not remapped to anythin
     added, removed or rebuilt: with a hashing static files storage the URLs *inside* the map change on every content
     change. A nonce does not care how large the map is or how many sources contributed to it.
 
+!!! warning "The same symptom without any CSP: browser extensions"
+
+    *"… was a bare specifier …"* on a page whose headers and map are provably correct is usually not CSP at all, but
+    a browser extension. Firefox rejects an import map once **any** module load has started, and an extension content
+    script running at `document_start` that injects a `<script type="module">` (Alpine.js devtools does, on every
+    page) always wins that race — no server-side ordering can beat it. Chromium is unaffected: it implements the
+    updated spec that accepts import maps after module loads. Diagnose by loading the page in a private window with
+    extensions disabled; the fix is revoking the extension's site access or disabling it. GDAPS cannot defend
+    against this.
+
 The stylesheet links a library contributes are ordinary external resources: they are not covered by the script nonce,
 and `style-src` has to allow the static origin — normally `'self'`.
 
