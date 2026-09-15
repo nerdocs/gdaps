@@ -434,6 +434,61 @@ def resolve_routes(request, slots: dict[str, list[dict]] | None = None) -> list[
     return entries
 
 
+def family_slug(family: str, slot: str) -> str:
+    """Return the part of ``slot`` after ``"<family>."``, or the whole name.
+
+    The slug is what a host puts into a URL or a DOM id for a member — a tab
+    named ``patients.file.tab.history`` is reached as ``…/history``. A member
+    that ignores the naming convention is still a member; it just has nothing
+    shorter to be addressed by.
+    """
+    prefix = f"{family}."
+    if slot.startswith(prefix) and len(slot) > len(prefix):
+        return slot[len(prefix) :]
+    return slot
+
+
+def resolve_families(slots: dict[str, list[dict]]) -> dict[str, list[dict]]:
+    """Return the family → member slots mapping for an already resolved registry.
+
+    A member is listed only while at least one of its components is visible to
+    the request — a tab nobody may open must not appear in the bar — and only
+    when its family is declared; a slot naming an unknown family is reported
+    by ``gdaps.E102`` at startup, and dropped here rather than surfacing as a
+    family the host never asked for.
+
+    Weight and label of a member are those of its first (lowest-weight)
+    component: the plugin owning the slot captions it, a second plugin adding
+    to the same slot contributes content. Ties are broken by label, then by
+    slot name, so two members choosing the same weight keep a stable order.
+    """
+    from gdaps.api.interfaces import ISlot, ISlotFamily
+
+    declared = {family.name for family in ISlotFamily if family.name}
+    families: dict[str, list[dict]] = {name: [] for name in declared}
+
+    for slot in ISlot:
+        if not slot.family or slot.family not in declared:
+            continue
+        entries = slots.get(slot.name)
+        if not entries:
+            continue
+        first = entries[0]
+        families[slot.family].append(
+            {
+                "slot": slot.name,
+                "slug": family_slug(slot.family, slot.name),
+                "label": first["label"],
+                "weight": first["weight"],
+            }
+        )
+
+    for members in families.values():
+        members.sort(key=lambda m: (m["weight"], m["label"] or "", m["slot"]))
+
+    return families
+
+
 def version_of(resolved: dict) -> str:
     """Return a short, stable hash of a resolved registry.
 
@@ -451,9 +506,11 @@ def build(request) -> dict:
     """Return the complete registry document for ``request``."""
     slots = resolve(request)
     routes = resolve_routes(request, slots)
+    families = resolve_families(slots)
     return {
-        "version": version_of({"slots": slots, "routes": routes}),
+        "version": version_of({"slots": slots, "routes": routes, "families": families}),
         "importmap": importmap(),
         "slots": slots,
         "routes": routes,
+        "families": families,
     }

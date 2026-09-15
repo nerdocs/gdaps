@@ -174,6 +174,73 @@ def check_plugin_submodule_imports(app_configs, **kwargs):
 
 
 @register()
+def check_slot_families(app_configs, **kwargs):
+    """Surface slot-family drift at startup.
+
+    A family exists so a host can enumerate its members without scanning slot
+    names for a prefix. Both failure modes are silent at runtime — a member
+    naming an undeclared family is simply not listed, a slot named like a
+    member but not declaring the family is simply not found — so they are
+    reported here instead of on the first page view.
+    """
+    from gdaps.api.interfaces import ISlot, ISlotFamily
+
+    declared: dict[str, list] = {}
+    for family in ISlotFamily:
+        if family.name:
+            declared.setdefault(family.name, []).append(family)
+    if not declared and not any(slot.family for slot in ISlot):
+        return []
+
+    messages = []
+
+    for name, providers in declared.items():
+        if len(providers) > 1:
+            names = ", ".join(sorted(p.__name__ for p in providers))
+            messages.append(
+                Error(
+                    f"The slot family '{name}' is declared more than once: {names}.",
+                    hint="A family is declared by the host that enumerates it, "
+                    "exactly once. Members declare it by name on ISlot.family.",
+                    id="gdaps.E104",
+                )
+            )
+
+    for slot in ISlot:
+        if not slot.name:
+            continue
+        if slot.family:
+            if slot.family not in declared:
+                messages.append(
+                    Error(
+                        f"The slot '{slot.name}' names the family '{slot.family}', "
+                        f"which no ISlotFamily declares.",
+                        hint="Declare the family where the host enumerates it, or "
+                        "fix the name. Until then the slot is not listed under "
+                        "registry.families and the host will not find it.",
+                        obj=slot,
+                        id="gdaps.E102",
+                    )
+                )
+            continue
+        for name in declared:
+            if slot.name.startswith(f"{name}."):
+                messages.append(
+                    Warning(
+                        f"The slot '{slot.name}' is named like a member of the "
+                        f"family '{name}' but does not declare family = '{name}'.",
+                        hint="Set ISlot.family so the host lists it under "
+                        "registry.families. A prefix alone is not membership.",
+                        obj=slot,
+                        id="gdaps.W103",
+                    )
+                )
+                break
+
+    return messages
+
+
+@register()
 def check_frontend_libraries(app_configs, **kwargs):
     """Surface broken shared-library declarations at startup.
 

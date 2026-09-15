@@ -12,7 +12,12 @@ from django.test import Client, override_settings
 from django.utils.translation import gettext_lazy
 
 from gdaps import state
-from gdaps.api.interfaces import IFrontendComponent, IFrontendRoute, ISlot
+from gdaps.api.interfaces import (
+    IFrontendComponent,
+    IFrontendRoute,
+    ISlot,
+    ISlotFamily,
+)
 from gdaps.frontend import active_engine, importmap, shared_libraries
 from gdaps.frontend.registry import (
     _reported_duplicates,
@@ -23,6 +28,7 @@ from gdaps.frontend.registry import (
     is_compatible,
     library_satisfies,
     resolve,
+    resolve_families,
     resolve_routes,
     version_of,
 )
@@ -93,6 +99,61 @@ class Exploding(_Component):
 class EmptyScreenSlot(ISlot):
     name = "test.empty"
     description = "A declared slot that no visible component fills."
+
+
+class TabFamily(ISlotFamily):
+    name = "test.tab"
+    description = "A family the frontend tests enumerate."
+
+
+class SecondTabSlot(ISlot):
+    name = "test.tab.second"
+    family = "test.tab"
+
+
+class FirstTabSlot(ISlot):
+    name = "test.tab.first"
+    family = "test.tab"
+
+
+class OddlyNamedTabSlot(ISlot):
+    # A member outside the naming convention: listed, with its full name as slug.
+    name = "test.oddtab"
+    family = "test.tab"
+
+
+class EmptyTabSlot(ISlot):
+    # A member without a visible component: declared, but not listed.
+    name = "test.tab.empty"
+    family = "test.tab"
+
+
+class SecondTab(_Component):
+    slot = "test.tab.second"
+    component = "SecondTab"
+    weight = 20
+    label = "Second tab"
+
+
+class FirstTab(_Component):
+    slot = "test.tab.first"
+    component = "FirstTab"
+    weight = 10
+    label = "First tab"
+
+
+class FirstTabExtra(_Component):
+    # A second plugin adding to a tab contributes content, not the caption.
+    slot = "test.tab.first"
+    component = "FirstTabExtra"
+    weight = 30
+    label = "Not the caption"
+
+
+class OddTab(_Component):
+    slot = "test.oddtab"
+    component = "OddTab"
+    weight = 15
 
 
 class _Route(IFrontendRoute):
@@ -214,6 +275,10 @@ for _component in (
     ConditionalRoute,
     RouteFromTheFuture,
     ExplodingRoute,
+    SecondTab,
+    FirstTab,
+    FirstTabExtra,
+    OddTab,
 ):
     _component.__module__ = PLUGIN1
 
@@ -363,6 +428,118 @@ def test_version_differs_per_permission(request_, rf):
     privileged = rf.get("/")
     privileged.may_see_it = True
     assert build(request_)["version"] != build(privileged)["version"]
+
+
+# --- slot families ---------------------------------------------------------
+
+
+@frontend_urls
+def test_families_list_members_in_weight_order(request_):
+    members = resolve_families(resolve(request_))["test.tab"]
+    assert [m["slot"] for m in members] == [
+        "test.tab.first",
+        "test.oddtab",
+        "test.tab.second",
+    ]
+
+
+@frontend_urls
+def test_a_member_carries_its_first_components_caption(request_):
+    first = resolve_families(resolve(request_))["test.tab"][0]
+    assert first == {
+        "slot": "test.tab.first",
+        "slug": "first",
+        "label": "First tab",
+        "weight": 10,
+    }
+
+
+@frontend_urls
+def test_a_member_outside_the_convention_keeps_its_full_name_as_slug(request_):
+    odd = next(
+        m
+        for m in resolve_families(resolve(request_))["test.tab"]
+        if m["slot"] == "test.oddtab"
+    )
+    assert odd["slug"] == "test.oddtab"
+
+
+@frontend_urls
+def test_a_member_without_a_visible_component_is_not_listed(request_):
+    slots = [m["slot"] for m in resolve_families(resolve(request_))["test.tab"]]
+    assert "test.tab.empty" not in slots
+
+
+@frontend_urls
+def test_a_declared_family_without_members_is_an_empty_list(request_):
+    class Lonely(ISlotFamily):
+        name = "test.lonely"
+
+    try:
+        assert resolve_families(resolve(request_))["test.lonely"] == []
+    finally:
+        ISlotFamily._implementations.discard(Lonely)
+
+
+@frontend_urls
+def test_the_document_carries_families_and_hashes_them(request_):
+    document = build(request_)
+    assert "test.tab" in document["families"]
+    assert document["version"] == version_of(
+        {
+            "slots": document["slots"],
+            "routes": document["routes"],
+            "families": document["families"],
+        }
+    )
+
+
+def test_check_reports_an_undeclared_family():
+    from gdaps.apps import check_slot_families
+
+    class Stray(ISlot):
+        name = "test.stray"
+        family = "test.nobody"
+
+    try:
+        messages = {m.id: m for m in check_slot_families(None)}
+        assert "gdaps.E102" in messages
+        assert "test.nobody" in messages["gdaps.E102"].msg
+    finally:
+        ISlot._implementations.discard(Stray)
+
+
+def test_check_warns_on_a_prefix_without_the_declaration():
+    from gdaps.apps import check_slot_families
+
+    class Drifted(ISlot):
+        name = "test.tab.drifted"
+
+    try:
+        messages = {m.id: m for m in check_slot_families(None)}
+        assert "gdaps.W103" in messages
+        assert "test.tab.drifted" in messages["gdaps.W103"].msg
+    finally:
+        ISlot._implementations.discard(Drifted)
+
+
+def test_check_reports_a_family_declared_twice():
+    from gdaps.apps import check_slot_families
+
+    class Again(ISlotFamily):
+        name = "test.tab"
+
+    try:
+        ids = [m.id for m in check_slot_families(None)]
+        assert "gdaps.E104" in ids
+    finally:
+        ISlotFamily._implementations.discard(Again)
+
+
+def test_check_is_quiet_for_the_declared_members():
+    from gdaps.apps import check_slot_families
+
+    assert check_slot_families(None) == []
 
 
 # --- client routes ---------------------------------------------------------
@@ -553,7 +730,7 @@ def test_registry_view_answers_304_for_a_known_version():
 @frontend_urls
 def test_registry_view_payload():
     payload = json.loads(Client().get("/gdaps/frontend/registry.json").content)
-    assert set(payload) == {"version", "importmap", "slots", "routes"}
+    assert set(payload) == {"version", "importmap", "slots", "routes", "families"}
     assert isinstance(payload["routes"], list)
     assert "imports" in payload["importmap"]
 

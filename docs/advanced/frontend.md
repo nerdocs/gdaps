@@ -110,6 +110,65 @@ class PluginMeta:
     frontend_api_version = "1.1"
 ```
 
+## Slot families
+
+A slot is a hole the host knows by name. Sometimes the host does *not* know the names in advance: a patient's file has
+a tab bar, and which tabs exist depends on which plugins are installed. Each tab has to be its own slot — so a second
+plugin can add a panel *to* the medication tab — but the file has to draw the bar without learning the medication
+plugin's name. That is a **slot family**: the host declares it, members are slots that name it.
+
+```python
+# patients/frontend/__init__.py — the host of the tab bar
+from gdaps.api.interfaces import ISlot, ISlotFamily
+
+
+class PatientFileTabs(ISlotFamily):
+    name = "patients.file.tab"
+    description = "Tabs of the patient file. One slot per tab; a second plugin may add to a tab."
+    props_schema = {"type": "object", "properties": {"publicId": {"type": "string"}}}
+
+
+# medication/frontend/__init__.py — a member
+class MedicationTabSlot(ISlot):
+    name = "patients.file.tab.medication"
+    family = "patients.file.tab"
+```
+
+The registry lists the members under `families`:
+
+```json
+"families": {
+  "patients.file.tab": [
+    { "slot": "patients.file.tab.history",    "slug": "history",    "label": "History",    "weight": 10 },
+    { "slot": "patients.file.tab.medication", "slug": "medication", "label": "Medication", "weight": 20 }
+  ]
+}
+```
+
+and the host reads that list instead of scanning slot names for a prefix:
+
+```js
+let tabs = $state(window.gdaps.registry?.families["patients.file.tab"] ?? []);
+window.gdaps.events.addEventListener("gdaps:registry-changed", (e) => {
+  tabs = e.detail.registry.families["patients.file.tab"] ?? [];
+});
+```
+
+- A member is listed only while at least one of its components is visible to the request. A tab this user may not
+  open is not in the bar, and the permission check is written once, on the component.
+- `weight` and `label` are those of the member's first (lowest-weight) component: the plugin owning a tab captions it;
+  a second plugin adding to the same tab contributes content, not a second caption. Members sort by weight, then
+  label, then slot name.
+- `slug` is the part after `<family>.` — what a host puts into a URL (`/patients/42/medication`) or a DOM id. A member
+  named outside the convention is still a member; its slug is its full name.
+- `props_schema` on the family documents what the host passes into every member's components. Like
+  `ISlot.props_schema` it is not enforced at runtime.
+
+`manage.py check` reports the two ways this drifts silently: a slot naming a family nobody declares is `gdaps.E102`
+(the member would never be listed), a slot named `<family>.…` that does not declare the family is `gdaps.W103` (the
+prefix convention without the declaration is exactly what the family exists to replace). A family declared twice is
+`gdaps.E104`.
+
 ## Client routes
 
 Slots fill holes in pages the server already renders. A pure SPA host has no such pages: there, plugins contribute whole
@@ -487,7 +546,7 @@ The shell polls `registry.json` every `GDAPS["FRONTEND_POLL_INTERVAL"]` seconds 
 
 | | |
 | --- | --- |
-| `events` | an `EventTarget` emitting `gdaps:mounted`, `gdaps:unmounted`, `gdaps:slot-stale` and `gdaps:routes-changed` |
+| `events` | an `EventTarget` emitting `gdaps:registry-changed` (a new document arrived; `detail.registry`), `gdaps:mounted`, `gdaps:unmounted`, `gdaps:slot-stale` and `gdaps:routes-changed` |
 | `registry` | the registry document the mounted set was built from |
 | `routes` | the client routes of that document, in precedence order |
 | `refresh()` | re-read the registry now — call this when something may have changed server-side, e.g. after an htmx swap |
@@ -627,7 +686,12 @@ useful from in-process code such as a deployment hook or `manage.py shell`.
       "plugin": "patients", "label": "Patients", "icon": "users", "weight": 10, "nav": true },
     { "name": "patients.detail", "path": "/patients/:patientId", "slot": "patients.detail.screen",
       "plugin": "patients", "label": "Patient", "icon": null, "weight": 20, "nav": false }
-  ]
+  ],
+  "families": {
+    "patients.file.tab": [
+      { "slot": "patients.file.tab.history", "slug": "history", "label": "History", "weight": 10 }
+    ]
+  }
 }
 ```
 
@@ -637,7 +701,7 @@ name, so the order is stable across requests and workers. Routes go through exac
 checks above, and arrive in precedence order. A route entry carries no bundle URL and no component name — it names a
 slot, and that slot's entries say what to mount.
 
-`version` is a hash of the resolved slots **and** routes *for that request*. Two users with different permissions see
+`version` is a hash of the resolved slots, routes **and** families *for that request*. Two users with different permissions see
 different registries and different hashes, which is what the shell's change detection needs — and a route appearing or
 disappearing on its own is a change the shell notices too.
 

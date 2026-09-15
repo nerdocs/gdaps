@@ -186,6 +186,65 @@ class ISlot(Interface):
     #: Used for documentation and dev-time checks, not enforced at runtime.
     props_schema: dict = {}
 
+    #: The :class:`ISlotFamily` this slot is a member of, by name — or ``""``
+    #: for a slot that stands alone. Members are listed under
+    #: ``registry.families[<family>]``, which is how a host enumerates them
+    #: without scanning slot names for a prefix.
+    family: str = ""
+
+
+class ISlotFamily(Interface):
+    """A group of slots a host enumerates as one list — tabs, sections, rows.
+
+    A single :class:`ISlot` is a hole the host knows by name. A *family* is
+    for the case where the host does **not** know the names in advance: a
+    patient's file has a tab bar, and which tabs exist depends on which
+    plugins are installed. Each tab is its own slot, so a second plugin can
+    add a panel *to* the medication tab; the family is what lets the file
+    draw the bar without learning the medication plugin's name.
+
+    The host declares the family, plugins declare member slots naming it::
+
+        # patients/frontend/__init__.py  (the host of the tab bar)
+        class PatientFileTabs(ISlotFamily):
+            name = "patients.file.tab"
+            description = "Tabs of the patient file. One slot per tab."
+            props_schema = {"type": "object", "properties": {"publicId": {"type": "string"}}}
+
+        # medication/frontend/__init__.py  (a member)
+        class MedicationTabSlot(ISlot):
+            name = "patients.file.tab.medication"
+            family = "patients.file.tab"
+
+    The registry lists every member slot that currently has a visible
+    component, under ``families[<name>]``, in weight order — the weight and
+    label of a member are those of its first component, so the plugin that
+    owns a tab captions it and a second plugin adding to the same tab
+    contributes content, not a second caption. A member whose name is
+    ``<family>.<slug>`` carries that ``slug``; one named otherwise carries its
+    full name as the slug.
+
+    ``props_schema`` documents what the host passes into every member's
+    components; it is not enforced at runtime, like :attr:`ISlot.props_schema`.
+
+    Membership is checked by ``manage.py check``: a slot naming a family
+    nobody declares is ``gdaps.E102``; a slot named ``<family>.…`` that does
+    not declare the family is ``gdaps.W103`` — the prefix convention without
+    the declaration is exactly the silent drift the family exists to catch.
+    """
+
+    __instantiate_plugins__ = False
+
+    #: Unique, namespaced identifier, e.g. ``"patients.file.tab"``. Members
+    #: are conventionally named ``"<name>.<slug>"``.
+    name: str = ""
+
+    #: Human-readable explanation of what a member slot is.
+    description: str = ""
+
+    #: The prop contract shared by every member slot. Documentation only.
+    props_schema: dict = {}
+
 
 class IFrontendComponent(Interface):
     """A Svelte component a plugin contributes to a named :class:`ISlot`.

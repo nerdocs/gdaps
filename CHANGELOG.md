@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Slot families: `ISlotFamily` plus `ISlot.family`. The registry lists a family's member slots under `families`, in
+  weight order with `slug`/`label`, so a host enumerates tabs or sections without scanning slot names for a prefix.
+  Checks `gdaps.E102` (undeclared family), `gdaps.W103` (prefix without declaration), `gdaps.E104` (declared twice).
+- The shell emits `gdaps:registry-changed` whenever a new registry document arrives.
+
 ### Changed
 - `IFrontendComponent.label` and `IFrontendRoute.label` may be `gettext_lazy` strings: the registry resolves
   them per request, in the requesting user's language.
