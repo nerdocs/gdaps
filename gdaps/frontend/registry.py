@@ -182,6 +182,17 @@ def incompatible_plugins() -> dict[str, str]:
     return result
 
 
+def _caption(label) -> str | None:
+    """A component's or route's ``label``, resolved for this request.
+
+    Plugins may declare it with ``gettext_lazy`` — the registry is built per
+    request, so the string comes out in the requesting user's language. Left
+    as the lazy object it would fail to serialize and would also defeat
+    :func:`version_of`, which hashes the JSON.
+    """
+    return None if label is None else str(label)
+
+
 def _bundle_url(app_label: str) -> str:
     """URL the shell imports a plugin's bundle from.
 
@@ -296,7 +307,7 @@ def resolve(request) -> dict[str, list[dict]]:
                 "component": component.component,
                 "url": _bundle_url(app.label),
                 "weight": component.weight,
-                "label": component.label,
+                "label": _caption(component.label),
             }
         )
 
@@ -401,7 +412,7 @@ def resolve_routes(request, slots: dict[str, list[dict]] | None = None) -> list[
             "path": path,
             "slot": route.slot,
             "plugin": app.label,
-            "label": route.label,
+            "label": _caption(route.label),
             "icon": route.icon,
             "weight": route.weight,
             "nav": route.nav,

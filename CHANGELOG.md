@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Changed
+- `IFrontendComponent.label` and `IFrontendRoute.label` may be `gettext_lazy` strings: the registry resolves
+  them per request, in the requesting user's language.
 - The frontend shell fetches the bundles of all slots on the page in parallel instead of one after another as each
   component is mounted. Mount order is unchanged.
 

@@ -233,6 +233,8 @@ class IFrontendComponent(Interface):
     weight: int = 0
 
     #: Optional caption, for slots that render tabs, menu entries or headings.
+    #: May be a ``gettext_lazy`` string — it is resolved per request, in the
+    #: requesting user's language.
     label: str | None = None
 
     #: The frontend API version this component was written against, e.g.
@@ -320,7 +322,8 @@ class IFrontendRoute(Interface):
     slot: str = ""
 
     #: Human-readable title of the screen. Also the caption when the host puts
-    #: the route into a navigation menu.
+    #: the route into a navigation menu. May be a ``gettext_lazy`` string — it
+    #: is resolved per request, in the requesting user's language.
     label: str | None = None
 
     #: Icon identifier for navigation. GDAPS passes the string through

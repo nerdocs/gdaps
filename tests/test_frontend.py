@@ -9,6 +9,7 @@ from django.contrib.staticfiles.storage import StaticFilesStorage
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management.base import CommandError
 from django.test import Client, override_settings
+from django.utils.translation import gettext_lazy
 
 from gdaps import state
 from gdaps.api.interfaces import IFrontendComponent, IFrontendRoute, ISlot
@@ -57,6 +58,12 @@ class FirstCard(_Component):
     component = "FirstCard"
     weight = 10
     label = "First"
+
+
+class TranslatedCard(_Component):
+    component = "TranslatedCard"
+    weight = 30
+    label = gettext_lazy("Translated")
 
 
 class HiddenFromUser(_Component):
@@ -189,6 +196,7 @@ class ExplodingRoute(_Route):
 for _component in (
     SecondCard,
     FirstCard,
+    TranslatedCard,
     HiddenFromUser,
     FromTheFuture,
     Exploding,
@@ -255,6 +263,21 @@ def test_resolve_reports_plugin_and_url(request_):
     assert entry["plugin"] == "plugin1"
     assert entry["url"] == "/gdaps/frontend/bundle/plugin1/index.js"
     assert entry["label"] == "First"
+
+
+@frontend_urls
+def test_a_lazy_label_is_resolved_to_a_string(request_):
+    """Plugins translate captions with ``gettext_lazy``; the registry is built
+    per request, so the label is resolved there — into a plain string, which
+    is what the JSON and the version hash need."""
+    entry = next(
+        e
+        for e in resolve(request_)["test.dashboard"]
+        if e["component"] == "TranslatedCard"
+    )
+    assert entry["label"] == "Translated"
+    assert type(entry["label"]) is str
+    version_of(resolve(request_))
 
 
 @frontend_urls
