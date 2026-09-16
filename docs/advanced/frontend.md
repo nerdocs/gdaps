@@ -84,7 +84,7 @@ from gdaps.api.interfaces import IFrontendComponent
 class FooSidebarCard(IFrontendComponent):
     slot = "patient.sidebar"
     component = "FooSidebar"     # the named export in the plugin's bundle
-    weight = 10                  # lower is mounted first
+    weight = 10                  # lower is drawn first
     label = "Foo"                # for slots that render tabs or headings
 
     @classmethod
@@ -540,6 +540,11 @@ This feature deliberately introduces **none**. `GDAPS["FRONTEND_BUILD_DIR"]` dec
 
 The shell re-reads `registry.json` and compares the `version` hash. On a change it unmounts the components that
 vanished and mounts the ones that appeared, using Svelte 5's `mount()` and `unmount()`. Everything else stays as it is.
+
+The mounts of one pass run **in parallel**: each component waits only for its own bundle, never for the one in front
+of it. `weight` decides where a component *stands* in its slot, not when it mounts — a host is inserted at its
+weight-ranked position among the hosts already there, so a slot with components from four plugins reads in registry
+order whichever bundle arrived first. A component must not assume the one above it is mounted yet.
 
 It re-reads on three occasions: when the host calls `window.gdaps.refresh()`, when the tab becomes visible again, and
 on a fallback interval of `GDAPS["FRONTEND_POLL_INTERVAL"]` seconds (120 by default; `0` turns it off). The interval is

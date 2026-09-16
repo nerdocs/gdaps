@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - `FRONTEND_POLL_INTERVAL` defaults to 120 seconds instead of 10 — the poll is the fallback, the push the mechanism.
+- The shell mounts every component of a sync in parallel, each waiting only for its own bundle; the DOM order stays
+  the registry order through weight-ranked insertion instead of the mount order.
 
 ## [0.22.0] - 2026-09-15
 ### Added
