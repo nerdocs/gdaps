@@ -24,8 +24,10 @@ DEFAULTS = {
     # re-reading it. Also the cross-worker convergence window — see gdaps.state.
     "PLUGIN_STATE_TTL": 5,
     # --- frontend -----------------------------------------------------------
-    # How often (seconds) the JS shell polls the registry for changes.
-    "FRONTEND_POLL_INTERVAL": 10,
+    # How often (seconds) the JS shell re-reads the registry on its own. A
+    # fallback: a host with a push channel forwards gdaps.frontend.signals.
+    # registry_changed and calls window.gdaps.refresh() instead. 0 disables it.
+    "FRONTEND_POLL_INTERVAL": 120,
     # Package manager for buildfrontend. None = autodetect per plugin.
     "FRONTEND_PKG_MANAGER": None,
     # Where buildfrontend writes the shared runtime. None = STATICFILES_DIRS[0]

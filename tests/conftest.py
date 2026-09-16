@@ -20,6 +20,9 @@ def pytest_configure(config):
             # tag are covered by the test suite.
             "gdaps.frontend.svelte",
             "django.contrib.staticfiles",
+            # For the permission sources of gdaps.frontend.signals.
+            "django.contrib.contenttypes",
+            "django.contrib.auth",
             "tests.plugins.plugin1",
             # Not a plugin — it provides the shared frontend library the
             # library tests build on.

@@ -538,9 +538,14 @@ This feature deliberately introduces **none**. `GDAPS["FRONTEND_BUILD_DIR"]` dec
 
 ## How the shell reacts to changes
 
-The shell polls `registry.json` every `GDAPS["FRONTEND_POLL_INTERVAL"]` seconds (10 by default) and compares the
-`version` hash. On a change it unmounts the components that vanished and mounts the ones that appeared, using Svelte 5's
-`mount()` and `unmount()`. Everything else stays as it is.
+The shell re-reads `registry.json` and compares the `version` hash. On a change it unmounts the components that
+vanished and mounts the ones that appeared, using Svelte 5's `mount()` and `unmount()`. Everything else stays as it is.
+
+It re-reads on three occasions: when the host calls `window.gdaps.refresh()`, when the tab becomes visible again, and
+on a fallback interval of `GDAPS["FRONTEND_POLL_INTERVAL"]` seconds (120 by default; `0` turns it off). The interval is
+a safety net, not the mechanism: a registry build runs every `is_available()` there is, and a practice with ten open
+tabs polling every few seconds spends a measurable share of a worker on nothing. A host that can push to its tabs
+should tell them instead — see below — and leave the interval long.
 
 `window.gdaps` exposes:
 
@@ -549,10 +554,38 @@ The shell polls `registry.json` every `GDAPS["FRONTEND_POLL_INTERVAL"]` seconds 
 | `events` | an `EventTarget` emitting `gdaps:registry-changed` (a new document arrived; `detail.registry`), `gdaps:mounted`, `gdaps:unmounted`, `gdaps:slot-stale` and `gdaps:routes-changed` |
 | `registry` | the registry document the mounted set was built from |
 | `routes` | the client routes of that document, in precedence order |
-| `refresh()` | re-read the registry now — call this when something may have changed server-side, e.g. after an htmx swap |
+| `refresh()` | re-read the registry now — call this when the server pushed `registry_changed`, or after an htmx swap |
 | `sync()` | re-fill the slots from the registry already in hand, without a network request — call this after a client-side route change inserted new slot elements |
 | `release(slot, plugin, component)` | withdraw an unmount veto, see below |
-| `stop()` | stop polling |
+| `stop()` | stop the fallback interval |
+
+### Pushing changes to the shell
+
+GDAPS sends `gdaps.frontend.signals.registry_changed` whenever a registry may have changed: a plugin was enabled,
+disabled, hidden or shown (a `GdapsPlugin` save or delete, or `set_plugin_enabled()`), or a user's permissions changed
+(their groups, their own permissions, or the permissions of a group). The keyword argument `user` names whose registry
+is affected; `None` means everyone's. The signal is sent once the change is committed, so a receiver may push at once.
+
+A host with a Server-Sent Events or WebSocket channel forwards it, and the tab calls `refresh()`:
+
+```python
+from django.dispatch import receiver
+from gdaps.frontend.signals import registry_changed
+
+@receiver(registry_changed)
+def push_to_tabs(sender, user, **kwargs):
+    channel = "everyone" if user is None else f"user-{user.pk}"
+    bus.publish(channel, {"topic": "registry"})
+```
+
+```js
+stream.on("registry", () => window.gdaps.refresh());
+```
+
+`refresh()` coalesces: calls that arrive while a request is in flight wait for it and share one more, so a burst —
+every plugin re-synced on a deploy — costs two reads per tab, not one per push. GDAPS does not know what changes an
+`is_available()` beyond permissions; a host whose checks depend on something else (a tenant setting, a feature flag)
+sends the signal itself: `gdaps.frontend.signals.send_registry_changed(sender, user=None)`.
 
 ### Unsaved input: the unmount veto
 
@@ -585,7 +618,7 @@ framework's. A component that vetoes therefore takes on the obligation to call `
 one that never does keeps itself alive until the page is left.
 
 This also covers **a route disappearing under the user** — the plugin was disabled while its screen was open. No new
-mechanism is needed: the screen's components vanish from `slots` in the same poll, so the normal sync tears them down
+mechanism is needed: the screen's components vanish from `slots` in the same read, so the normal sync tears them down
 through the same veto. A component holding unsaved input vetoes, stays mounted and stale, and the host shows its own
 banner until `release()` is called. GDAPS does **not** navigate the user away; yanking someone off a half-filled form is
 exactly what the veto exists to prevent. The host's side of that bargain: on `gdaps:routes-changed`, if the current
@@ -820,7 +853,7 @@ If your project already emits its own import map, the two will conflict — merg
 | Setting | Default | |
 | --- | --- | --- |
 | `PLUGIN_STATE_TTL` | `5` | Seconds before a worker re-reads the plugin state. Also the cross-worker convergence window. |
-| `FRONTEND_POLL_INTERVAL` | `10` | Seconds between the shell's registry polls. |
+| `FRONTEND_POLL_INTERVAL` | `120` | Seconds between the shell's fallback registry reads; `0` turns them off. |
 | `FRONTEND_PKG_MANAGER` | `None` | Force a package manager instead of detecting one. |
 | `FRONTEND_BUILD_DIR` | `None` | Where the shared runtime is built. Defaults to `STATICFILES_DIRS[0]/gdaps/frontend`. |
 | `FRONTEND_MAX_BUNDLE_SIZE` | `307200` | Bundle size above which `buildfrontend` assumes the runtime was inlined. |

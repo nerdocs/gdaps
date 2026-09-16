@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- `gdaps.frontend.signals.registry_changed`: sent (on commit) when a plugin is enabled, disabled, hidden or shown, or
+  a user's permissions change, with `user=None` for everyone. A host with a push channel forwards it to its tabs.
+- `window.gdaps.refresh()` coalesces: calls during a request in flight share one follow-up read.
+
+### Changed
+- `FRONTEND_POLL_INTERVAL` defaults to 120 seconds instead of 10 — the poll is the fallback, the push the mechanism.
 
 ## [0.22.0] - 2026-09-15
 ### Added

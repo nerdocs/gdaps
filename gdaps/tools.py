@@ -18,6 +18,7 @@ from semantic_version import Version
 
 from gdaps import state
 from gdaps.exceptions import PluginError
+from gdaps.frontend.signals import send_registry_changed
 from gdaps.models import GdapsPlugin
 from gdaps.pluginmanager import PluginManager
 
@@ -42,8 +43,10 @@ def set_plugin_enabled(name: str, enabled: bool) -> None:
             enabled = True
         meta.enabled = bool(enabled)
         GdapsPlugin.objects.filter(name=name).update(enabled=bool(enabled))
-        # .update() bypasses signals, so invalidate the state snapshot by hand.
+        # .update() bypasses post_save, so do by hand what the signal would:
+        # invalidate the state snapshot and announce the change to the frontend.
         state.invalidate()
+        send_registry_changed(GdapsPlugin)
         return
 
 

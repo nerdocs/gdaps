@@ -25,3 +25,8 @@ class SvelteFrontendConfig(AppConfig):
         # once — here rather than in GdapsConfig.ready(), so nothing is imported
         # in projects that do not use a frontend at all.
         autodiscover()
+
+        # The registry_changed signal has sources only while a frontend is on.
+        from gdaps.frontend.signals import connect
+
+        connect()
