@@ -416,6 +416,7 @@ def resolve_routes(request, slots: dict[str, list[dict]] | None = None) -> list[
             "icon": route.icon,
             "weight": route.weight,
             "nav": route.nav,
+            "public": route.public,
         }
         ordered.append(
             ((segment_kinds(path), route.weight, app.label, path, route.name), entry)

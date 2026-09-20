@@ -393,6 +393,12 @@ class IFrontendRoute(Interface):
     #: screens are reachable but do not belong in a menu, so this is opt-in.
     nav: bool = False
 
+    #: Whether the host renders this route without a session. A public route
+    #: is offered to anonymous requests as well, so :meth:`is_available` must
+    #: return True for them; authorization stays in the endpoints the screen
+    #: talks to. Hosts typically render such a screen in a bare shell.
+    public: bool = False
+
     #: Ordering in navigation, and the tie-breaker between two routes of equal
     #: path specificity. Lower comes first.
     weight: int = 0

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `gdaps.frontend.signals.registry_changed`: sent (on commit) when a plugin is enabled, disabled, hidden or shown, or
   a user's permissions change, with `user=None` for everyone. A host with a push channel forwards it to its tabs.
 - `window.gdaps.refresh()` coalesces: calls during a request in flight share one follow-up read.
+- `IFrontendRoute.public`: a route the host renders without a session; the registry entry carries `"public"`.
 
 ### Changed
 - `FRONTEND_POLL_INTERVAL` defaults to 120 seconds instead of 10 — the poll is the fallback, the push the mechanism.

@@ -209,6 +209,11 @@ navigation and the existing sync fills it, so there is no second mounting mechan
 keeps routed screens extensible — a second plugin adds a panel to that screen by implementing `IFrontendComponent` for
 the same slot, exactly like anywhere else. A route bound to one bundle export would be a dead end.
 
+**Public routes.** `public = True` marks a screen the host renders without a session — a kiosk, a device that never
+logs in. The registry passes the flag through as `"public"` in the route entry and changes nothing else: `is_available`
+must return True for an anonymous request (the default does), and the endpoints the screen talks to authorize on their
+own. How a public screen looks — typically a bare shell without navigation — is the host's decision.
+
 ### Path syntax
 
 | Segment | Matches | Example |

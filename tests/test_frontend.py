@@ -200,6 +200,12 @@ class TrailingSlashRoute(_Route):
     path = "/trailing/"
 
 
+class PublicRoute(_Route):
+    name = "test.public"
+    path = "/public"
+    public = True
+
+
 class NoLeadingSlashRoute(_Route):
     name = "test.no-leading-slash"
     path = "things"
@@ -267,6 +273,7 @@ for _component in (
     DetailRoute,
     RestRoute,
     TrailingSlashRoute,
+    PublicRoute,
     NoLeadingSlashRoute,
     MisplacedCatchallRoute,
     BadParamNameRoute,
@@ -566,6 +573,7 @@ def test_route_entry_carries_exactly_the_declared_data(request_):
         "icon": "list",
         "weight": 10,
         "nav": True,
+        "public": False,
     }
 
 
@@ -613,6 +621,17 @@ def test_is_available_gates_a_route(request_, rf):
     allowed = rf.get("/")
     allowed.may_route = True
     assert _route(resolve_routes(allowed), "test.conditional") is not None
+
+
+@frontend_urls
+def test_a_public_route_is_offered_to_an_anonymous_request(rf):
+    from django.contrib.auth.models import AnonymousUser
+
+    request = rf.get("/")
+    request.user = AnonymousUser()
+    routes = resolve_routes(request)
+    assert _route(routes, "test.public")["public"] is True
+    assert _route(routes, "test.list")["public"] is False
 
 
 @frontend_urls
