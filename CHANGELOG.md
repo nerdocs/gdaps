@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.23.0] - 2026-09-23
 ### Added
 - `gdaps.frontend.signals.registry_changed`: sent (on commit) when a plugin is enabled, disabled, hidden or shown, or
   a user's permissions change, with `user=None` for everyone. A host with a push channel forwards it to its tabs.
