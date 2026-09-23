@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `IFrontendRoute.public`: a route the host renders without a session; the registry entry carries `"public"`.
 
 ### Changed
+- Bundle URLs in the registry carry a `?v=` build stamp, and the bundle view answers a stamped URL as immutable — a
+  reload no longer revalidates every plugin bundle.
 - `FRONTEND_POLL_INTERVAL` defaults to 120 seconds instead of 10 — the poll is the fallback, the push the mechanism.
 - The shell mounts every component of a sync in parallel, each waiting only for its own bundle; the DOM order stays
   the registry order through weight-ranked insertion instead of the mount order.

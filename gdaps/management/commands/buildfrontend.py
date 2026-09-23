@@ -12,12 +12,12 @@ from django.core.management.base import BaseCommand, CommandError
 from gdaps.frontend import (
     active_engine,
     build_dir,
+    bundle_dir,
     library_build_dir,
     shared_libraries,
 )
 from gdaps.frontend.pkgmgr import detect
 from gdaps.frontend.registry import library_satisfies
-from gdaps.frontend.views import bundle_dir
 from gdaps.pluginmanager import PluginManager
 
 logger = logging.getLogger(__name__)

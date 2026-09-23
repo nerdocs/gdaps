@@ -299,6 +299,23 @@ A plugin bundle is not a static file. If it were collected by `collectstatic`, t
 and a disabled plugin's code would stay publicly fetchable. Bundles are therefore served only through
 `/gdaps/frontend/bundle/<plugin>/…`, which applies the same gate as the plugin's own URLs.
 
+#### Caching a bundle
+
+Being served by a view instead of the static pipeline, a bundle gets no hashed filename — so the registry stamps the
+URL itself: `/gdaps/frontend/bundle/fooplugin/index.js?v=<mtime>-<size>`. The stamp names one build, which is what lets
+the view answer a stamped URL with `Cache-Control: private, max-age=31536000, immutable`: that answer can never become
+the wrong one, because the next build is reachable under a different URL. A reload then fetches no bundle at all.
+
+The shell imports whatever URL the registry hands it, so this needs nothing on the client. Two consequences worth
+knowing:
+
+- A URL **without** a matching `v` — hand-written, or from a registry document a tab has been holding since before a
+  rebuild — keeps `max-age=0, must-revalidate`. An unstamped URL says nothing about which build it means, so it gets no
+  such promise.
+- `private` always, stamped or not. The gate decides who may fetch a bundle at all, and that answer belongs to one
+  user's browser rather than to a shared cache. Switching a plugin off still stops the next fetch; it does not reach
+  into the copy a user already has — and the plugin leaves the registry at once, so the shell stops importing it.
+
 ### Shipping a plugin that has a frontend
 
 The frontend lives in the plugin's own repository, next to its Python code — one repository per plugin, as before:

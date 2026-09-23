@@ -15,7 +15,13 @@ from django.urls import reverse
 from semantic_version import SimpleSpec, Version
 
 from gdaps import state
-from gdaps.frontend import SUPPORTED_FRONTEND_API, importmap, shared_libraries
+from gdaps.frontend import (
+    SUPPORTED_FRONTEND_API,
+    bundle_dir,
+    bundle_stamp,
+    importmap,
+    shared_libraries,
+)
 from gdaps.frontend.routes import PathError, normalize_path, segment_kinds
 
 logger = logging.getLogger(__name__)
@@ -193,15 +199,20 @@ def _caption(label) -> str | None:
     return None if label is None else str(label)
 
 
-def _bundle_url(app_label: str) -> str:
+def _bundle_url(app) -> str:
     """URL the shell imports a plugin's bundle from.
 
     In dev mode this points at that plugin's running Vite server so HMR works;
-    otherwise at the gated bundle view.
+    otherwise at the gated bundle view, with the build it means in a ``?v=``
+    stamp. The stamp is what lets the view answer immutably: the shell imports
+    whatever URL the registry hands it, so a rebuild simply arrives as a
+    different URL instead of costing every reload a revalidation per bundle.
     """
     from django.conf import settings
 
     from gdaps.conf import gdaps_settings
+
+    app_label = app.label
 
     if gdaps_settings.FRONTEND_DEV:
         if not settings.DEBUG:
@@ -218,7 +229,10 @@ def _bundle_url(app_label: str) -> str:
             f"falling back to its built bundle. Add it to "
             f"GDAPS['FRONTEND_DEV_SERVERS']."
         )
-    return reverse("gdaps-frontend:bundle", args=[app_label, "index.js"])
+
+    url = reverse("gdaps-frontend:bundle", args=[app_label, "index.js"])
+    stamp = bundle_stamp(bundle_dir(app) / "index.js")
+    return f"{url}?v={stamp}" if stamp else url
 
 
 def _eligible(interface, request):
@@ -305,7 +319,7 @@ def resolve(request) -> dict[str, list[dict]]:
             {
                 "plugin": app.label,
                 "component": component.component,
-                "url": _bundle_url(app.label),
+                "url": _bundle_url(app),
                 "weight": component.weight,
                 "label": _caption(component.label),
             }

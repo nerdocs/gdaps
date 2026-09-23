@@ -333,8 +333,46 @@ def test_resolve_reports_plugin_and_url(request_):
         e for e in resolve(request_)["test.dashboard"] if e["component"] == "FirstCard"
     )
     assert entry["plugin"] == "plugin1"
-    assert entry["url"] == "/gdaps/frontend/bundle/plugin1/index.js"
+    assert entry["url"].startswith("/gdaps/frontend/bundle/plugin1/index.js?v=")
     assert entry["label"] == "First"
+
+
+@frontend_urls
+def test_bundle_url_names_the_build_it_wants(request_, tmp_path, monkeypatch):
+    """The stamp changes with the file, so the URL of a new build is a new URL.
+
+    That is the whole reason the bundle view may answer immutably — see
+    :func:`gdaps.frontend.bundle_stamp`.
+    """
+    import gdaps.frontend.registry as registry_module
+
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "index.js").write_text("export const A = 1;")
+    monkeypatch.setattr(registry_module, "bundle_dir", lambda app: dist)
+
+    def url_of():
+        return next(
+            e
+            for e in resolve(request_)["test.dashboard"]
+            if e["component"] == "FirstCard"
+        )["url"]
+
+    before = url_of()
+    (dist / "index.js").write_text("export const A = 2; // rebuilt, other size")
+    assert url_of() != before
+
+
+@frontend_urls
+def test_bundle_url_stays_bare_for_an_unbuilt_plugin(request_, tmp_path, monkeypatch):
+    """Nothing to stamp, and no reason to invent one: the view 404s anyway."""
+    import gdaps.frontend.registry as registry_module
+
+    monkeypatch.setattr(registry_module, "bundle_dir", lambda app: tmp_path / "nothing")
+    entry = next(
+        e for e in resolve(request_)["test.dashboard"] if e["component"] == "FirstCard"
+    )
+    assert entry["url"] == "/gdaps/frontend/bundle/plugin1/index.js"
 
 
 @frontend_urls
@@ -825,6 +863,39 @@ def test_bundle_answers_304_for_an_unchanged_file():
         headers={"if-none-match": first["ETag"]},
     )
     assert second.status_code == 304
+
+
+@frontend_urls
+def test_a_stamped_bundle_url_is_cached_for_good():
+    """What takes the revalidation round trip per bundle out of every reload.
+
+    The stamp names one build, so this answer cannot become the wrong one — the
+    next build is a different URL.
+    """
+    client = Client()
+    stamp = client.get("/gdaps/frontend/bundle/plugin1/index.js")["ETag"].strip('"')
+    response = client.get(f"/gdaps/frontend/bundle/plugin1/index.js?v={stamp}")
+    assert response.status_code == 200
+    assert response["Cache-Control"] == "private, max-age=31536000, immutable"
+
+
+@frontend_urls
+def test_an_unstamped_or_stale_bundle_url_keeps_revalidating():
+    """A URL that does not say which build it means gets no such promise."""
+    client = Client()
+    bare = client.get("/gdaps/frontend/bundle/plugin1/index.js")
+    stale = client.get("/gdaps/frontend/bundle/plugin1/index.js?v=0-0")
+    for response in (bare, stale):
+        assert response["Cache-Control"] == "private, max-age=0, must-revalidate"
+
+
+@frontend_urls
+def test_a_stamped_bundle_url_is_never_cached_across_users():
+    """The gate decides who may fetch a bundle; that answer is one browser's."""
+    stamp = Client().get("/gdaps/frontend/bundle/plugin1/index.js")["ETag"].strip('"')
+    response = Client().get(f"/gdaps/frontend/bundle/plugin1/index.js?v={stamp}")
+    assert "private" in response["Cache-Control"]
+    assert "public" not in response["Cache-Control"]
 
 
 @frontend_urls

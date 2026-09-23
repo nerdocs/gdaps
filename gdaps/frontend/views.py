@@ -21,6 +21,7 @@ from django.http import (
 
 from gdaps import state
 from gdaps.conf import gdaps_settings
+from gdaps.frontend import bundle_dir, bundle_stamp
 from gdaps.frontend.registry import build
 
 logger = logging.getLogger(__name__)
@@ -30,17 +31,9 @@ logger = logging.getLogger(__name__)
 #: here — it is famously inconsistent for .js across distributions.
 _JS_TYPES = {".js": "text/javascript", ".mjs": "text/javascript"}
 
-
-def bundle_dir(app) -> Path:
-    """Return the directory a plugin's built frontend bundle lives in.
-
-    Deliberately *not* under the app's ``static/`` directory: anything below
-    ``static/`` is copied out by ``collectstatic`` and then served by the web
-    server directly, which would leave a disabled plugin's code publicly
-    fetchable. Keeping the build output here means the only way to it is
-    :func:`bundle`, which applies the gate.
-    """
-    return Path(app.path) / "frontend" / "dist"
+#: How long a stamped bundle URL may be cached — a year, the maximum anyone
+#: honours. Together with ``immutable`` it means "never ask about this again".
+_IMMUTABLE_MAX_AGE = 31536000
 
 
 def _plugin_app(label: str):
@@ -83,6 +76,13 @@ def bundle(request, plugin: str, filename: str):
 
     A disabled plugin yields a plain 404 — the same response as a plugin that
     was never installed.
+
+    A URL naming the build it wants (``?v=`` matching
+    :func:`~gdaps.frontend.bundle_stamp`, which is how the registry writes it)
+    is answered as immutable: that exact answer cannot go stale, because the
+    next build is reachable under a different URL. Anything else keeps
+    revalidating, since an unstamped URL promises nothing about *which* build
+    it means.
     """
     app = _plugin_app(plugin)
     if not state.plugin_enabled(app.name):
@@ -103,17 +103,23 @@ def bundle(request, plugin: str, filename: str):
         mimetypes.guess_type(target.name)[0] or "application/octet-stream"
     )
 
-    stat = target.stat()
-    etag = f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"'
+    stamp = bundle_stamp(target)
+    etag = f'"{stamp}"'
     if request.headers.get("If-None-Match") == etag:
         response = HttpResponseNotModified()
     else:
         response = _deliver(app, filename, target, content_type)
 
     response["ETag"] = etag
-    # Revalidate every time: the file itself rarely changes, but the gate in
-    # front of it can change at any moment.
-    response["Cache-Control"] = "private, max-age=0, must-revalidate"
+    if request.GET.get("v") == stamp:
+        # `private` regardless: the gate decides who may fetch a bundle at all,
+        # and that answer belongs to one user's browser, never to a shared
+        # cache. Switching the plugin off stops the next fetch — it does not
+        # reach into a cache of the bytes this user already had, and a disabled
+        # plugin leaves the registry at once, so the shell never imports it.
+        response["Cache-Control"] = f"private, max-age={_IMMUTABLE_MAX_AGE}, immutable"
+    else:
+        response["Cache-Control"] = "private, max-age=0, must-revalidate"
     return response
 
 

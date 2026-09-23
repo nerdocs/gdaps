@@ -51,6 +51,8 @@ __all__ = [
     "active_engine",
     "autodiscover",
     "build_dir",
+    "bundle_dir",
+    "bundle_stamp",
     "importmap",
     "library_build_dir",
     "shared_libraries",
@@ -108,6 +110,40 @@ def build_dir():
             "static files."
         )
     return Path(dirs[0]) / "gdaps" / "frontend"
+
+
+def bundle_dir(app):
+    """Return the directory a plugin's built frontend bundle lives in.
+
+    Deliberately *not* under the app's ``static/`` directory: anything below
+    ``static/`` is copied out by ``collectstatic`` and then served by the web
+    server directly, which would leave a disabled plugin's code publicly
+    fetchable. Keeping the build output here means the only way to it is
+    :func:`~gdaps.frontend.views.bundle`, which applies the gate.
+    """
+    from pathlib import Path
+
+    return Path(app.path) / "frontend" / "dist"
+
+
+def bundle_stamp(path) -> str:
+    """Return the version stamp of a built bundle file, or ``""`` if it is not there.
+
+    Modification time and size — what a rebuild changes. The registry puts this
+    into the bundle URL (``?v=…``) and the bundle view derives its ``ETag`` from
+    the same call, so the two cannot drift apart: a stamped URL may be cached
+    for good *because* the next build hands out a different URL. Without that,
+    the browser revalidates every plugin bundle on every reload — a round trip
+    each, and the bundles of one screen fill the connection pool.
+
+    An unbuilt plugin has no file and gets no stamp; its URL stays unstamped and
+    the view answers the 404 it would answer anyway.
+    """
+    try:
+        stat = path.stat()
+    except OSError:
+        return ""
+    return f"{stat.st_mtime_ns:x}-{stat.st_size:x}"
 
 
 def active_engine():
