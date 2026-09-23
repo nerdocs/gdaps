@@ -1061,6 +1061,61 @@ def test_no_plugin_bundle_is_preloaded(rf):
     assert "/gdaps/frontend/bundle/" not in rendered
 
 
+@frontend_urls
+def test_frontend_head_does_not_embed_the_registry_by_default(rf):
+    """Tens of kilobytes on every page is not something a host opts out of."""
+    from django.template import Context, Template
+
+    rendered = Template("{% load gdaps %}{% frontend_head %}").render(
+        Context({"request": rf.get("/")})
+    )
+    assert "initialRegistry" not in rendered
+
+
+@frontend_urls
+def test_frontend_head_embeds_the_registry_when_asked(rf):
+    """The round trip before which no slot can be mounted, gone.
+
+    The embedded document must be the one the shell would have fetched —
+    same version, so its first poll finds nothing new and mounts nothing twice.
+    """
+    from django.template import Context, Template
+
+    request = rf.get("/")
+    rendered = Template(
+        "{% load gdaps %}{% frontend_head embed_registry=True %}"
+    ).render(Context({"request": request}))
+
+    config = json.loads(
+        rendered.split('id="gdaps-frontend-config" type="application/json">')[1]
+        .split("</script>")[0]
+        .replace("\\u003C", "<")
+        .replace("\\u003E", ">")
+        .replace("\\u0026", "&")
+    )
+    embedded = config["initialRegistry"]
+    assert embedded["version"] == build(request)["version"]
+    assert embedded["slots"]["test.dashboard"]
+    # The shell still knows where to re-read from; embedding is the first read,
+    # not a replacement for the polling.
+    assert config["registryUrl"] == "/gdaps/frontend/registry.json"
+
+
+@frontend_urls
+def test_embedding_without_a_request_warns_and_falls_back(caplog):
+    """Per-user resolution needs a request; a silent plain fetch would hide that
+    the host's opt-in did nothing."""
+    from django.template import Context, Template
+
+    with caplog.at_level(logging.WARNING, logger="gdaps.templatetags.gdaps"):
+        rendered = Template(
+            "{% load gdaps %}{% frontend_head embed_registry=True %}"
+        ).render(Context({}))
+
+    assert "initialRegistry" not in rendered
+    assert "request" in caplog.text
+
+
 def test_frontend_head_renders_nothing_without_urls(rf):
     from django.template import Context, Template
 

@@ -19,7 +19,7 @@ _SCRIPT_ESCAPES = {ord(">"): "\\u003E", ord("<"): "\\u003C", ord("&"): "\\u0026"
 
 
 @register.inclusion_tag("gdaps/frontend_head.html", takes_context=True)
-def frontend_head(context) -> dict:
+def frontend_head(context, embed_registry: bool = False) -> dict:
     """Emit the import map, the preloads, the library stylesheets, config and shell.
 
     Put it in the ``<head>`` of your base template, before any other module
@@ -32,6 +32,16 @@ def frontend_head(context) -> dict:
 
     Renders nothing at all when no frontend engine is active, so it is safe to
     leave in a template shared with projects that do not use one.
+
+    Args:
+        embed_registry: resolve the registry here and hand it to the shell in the
+            page, instead of letting it fetch ``registry.json`` first. Saves the
+            one round trip before which no slot can be mounted — and costs the
+            document the whole resolved registry, which on a host with two dozen
+            plugins is tens of kilobytes on *every* page carrying this tag. Worth
+            it for a single-document app that boots here; not for a
+            server-rendered site whose pages mostly show no components at all.
+            Off by default for that reason. See docs/advanced/frontend.md.
     """
     from gdaps.conf import gdaps_settings
     from gdaps.frontend import active_engine, importmap, preloads, stylesheets
@@ -59,10 +69,35 @@ def frontend_head(context) -> dict:
         "config": {
             "registryUrl": registry_url,
             "pollInterval": gdaps_settings.FRONTEND_POLL_INTERVAL,
+            **_initial_registry(request, embed_registry),
         },
         "shell_url": engine.shell_url(),
         "nonce": _csp_nonce(request),
     }
+
+
+def _initial_registry(request, wanted: bool) -> dict:
+    """The ``initialRegistry`` entry of the shell config, or nothing.
+
+    Resolving needs the request — the registry is per user — so a template
+    rendered without one cannot embed it. That is a mistake worth a warning
+    rather than a silent fetch: a host asked for the round trip to go away and
+    would not otherwise learn that it did not.
+    """
+    from gdaps.frontend.registry import build
+
+    if not wanted:
+        return {}
+    if request is None:
+        logger.warning(
+            "frontend_head was asked to embed the registry, but the template "
+            "context has no 'request' — the registry is resolved per user and "
+            "cannot be built without one. The shell fetches it instead. Add "
+            "django.template.context_processors.request, or render with "
+            "a RequestContext."
+        )
+        return {}
+    return {"initialRegistry": build(request)}
 
 
 def _csp_nonce(request) -> str:

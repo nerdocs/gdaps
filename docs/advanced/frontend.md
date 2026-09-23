@@ -593,6 +593,33 @@ a safety net, not the mechanism: a registry build runs every `is_available()` th
 tabs polling every few seconds spends a measurable share of a worker on nothing. A host that can push to its tabs
 should tell them instead — see below — and leave the interval long.
 
+### The first read, without the round trip
+
+The shell's very first read is a round trip nothing else fills: no slot can be mounted until the answer is in. A host
+that resolved the registry while rendering the page can hand it over instead:
+
+```django
+{% frontend_head embed_registry=True %}
+```
+
+The resolved document then travels in the shell config as `initialRegistry`, the shell adopts it and starts mounting at
+once. Everything after that is unchanged — the push, the interval and `refresh()` all still read `registry.json`, and
+the first of those finds the same `version` and does nothing.
+
+**Off by default, and deliberately per template.** The registry of a host with two dozen plugins is tens of kilobytes,
+and embedding puts them in *every* page carrying the tag, along with the resolution cost (every `is_available()` there
+is) in the document's own render. That pays for itself in a single-document app, whose one page is the whole
+application. It does not pay on a server-rendered site whose pages mostly show no components at all — there the shell's
+own read, cheap and revalidated, is the better trade.
+
+Two things to know before switching it on:
+
+- It needs `request` in the template context: the registry resolves per user. Without one the tag logs a warning and
+  the shell falls back to fetching, rather than silently embedding somebody else's registry.
+- The embedded document is as old as the page. A document served from the browser's back/forward cache carries the
+  registry of whenever it was rendered; the shell corrects itself on the next push, visibility change or interval, so
+  this heals on its own — but do not put a long `max-age` on a page that embeds it.
+
 `window.gdaps` exposes:
 
 | | |
