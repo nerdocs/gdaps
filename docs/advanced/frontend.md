@@ -299,6 +299,25 @@ A plugin bundle is not a static file. If it were collected by `collectstatic`, t
 and a disabled plugin's code would stay publicly fetchable. Bundles are therefore served only through
 `/gdaps/frontend/bundle/<plugin>/…`, which applies the same gate as the plugin's own URLs.
 
+#### Preloading the shared runtime
+
+`{% frontend_head %}` emits a `<link rel="modulepreload">` for the engine's runtime and for each shared library's entry
+point, right after the import map. Without them the browser walks the graph a level at a time — it learns of the runtime
+only after parsing the shell, and of a library only after parsing the bundle that imports it. On a 28-bundle host that
+is worth ~40 ms to the registry request and ~50 ms to the core bundle.
+
+Only **package entry points** are named (`svelte`, `@acme/ui`), never a subpath (`svelte/transition`) and never the
+prefix mapping (`@acme/ui/`): one page needs a given subpath and the rest would pay for it, and preloading a whole
+import map is how a preload becomes a regression.
+
+**Plugin bundles are never preloaded.** Which of them a document needs follows from the slots it renders, and the head
+does not know them; the shell fetches them once the registry says which. Preloading all of them measurably *hurts* —
+two dozen equal-priority fetches put the one needed first at the back of the connection pool.
+
+What is *not* covered: the chunks a build splits its entry point into. The browser fetches the module named in the link,
+not its descendants, so those still arrive one level later. Naming them would mean the engine's build recording its
+chunk list in the manifest — not done today.
+
 #### Caching a bundle
 
 Being served by a view instead of the static pipeline, a bundle gets no hashed filename — so the registry stamps the

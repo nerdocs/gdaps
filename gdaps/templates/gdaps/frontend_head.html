@@ -13,6 +13,11 @@
     The import map must also come before the first module script on the page,
     and there may only be one per document — which is why GDAPS owns it.
 
+    The modulepreload links come *after* the map, not before: a preloaded module's
+    own imports are bare specifiers, which the browser can only resolve once the
+    map is in hand. They fall under script-src like the shell does, but a link
+    element carries no nonce.
+
     The stylesheet links belong to the shared libraries: their builds record
     what CSS they emitted, so the host does not have to hardcode paths that a
     hashing static files storage renames. They are ordinary external resources
@@ -21,7 +26,8 @@
 {% endcomment %}
 {% if enabled %}
 <script type="importmap"{% if nonce %} nonce="{{ nonce }}"{% endif %}>{{ importmap }}</script>
-{% for stylesheet in stylesheets %}<link rel="stylesheet" href="{{ stylesheet }}">
+{% for preload in preloads %}<link rel="modulepreload" href="{{ preload }}">
+{% endfor %}{% for stylesheet in stylesheets %}<link rel="stylesheet" href="{{ stylesheet }}">
 {% endfor %}
 {{ config|json_script:"gdaps-frontend-config" }}
 <script type="module" src="{{ shell_url }}"{% if nonce %} nonce="{{ nonce }}"{% endif %}></script>

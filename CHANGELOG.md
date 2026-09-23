@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- `{% frontend_head %}` preloads the engine runtime and each shared library entry point
+  (`<link rel="modulepreload">`), so the browser no longer discovers them a level at a time. Plugin bundles are
+  deliberately not preloaded.
+
 ## [0.23.0] - 2026-09-23
 ### Added
 - `gdaps.frontend.signals.registry_changed`: sent (on commit) when a plugin is enabled, disabled, hidden or shown, or

@@ -20,7 +20,7 @@ _SCRIPT_ESCAPES = {ord(">"): "\\u003E", ord("<"): "\\u003C", ord("&"): "\\u0026"
 
 @register.inclusion_tag("gdaps/frontend_head.html", takes_context=True)
 def frontend_head(context) -> dict:
-    """Emit the import map, the library stylesheets, the shell config and shell.
+    """Emit the import map, the preloads, the library stylesheets, config and shell.
 
     Put it in the ``<head>`` of your base template, before any other module
     script::
@@ -34,7 +34,7 @@ def frontend_head(context) -> dict:
     leave in a template shared with projects that do not use one.
     """
     from gdaps.conf import gdaps_settings
-    from gdaps.frontend import active_engine, importmap, stylesheets
+    from gdaps.frontend import active_engine, importmap, preloads, stylesheets
 
     engine = active_engine()
     if engine is None:
@@ -54,6 +54,7 @@ def frontend_head(context) -> dict:
     return {
         "enabled": True,
         "importmap": mark_safe(json.dumps(importmap()).translate(_SCRIPT_ESCAPES)),
+        "preloads": preloads(),
         "stylesheets": stylesheets(),
         "config": {
             "registryUrl": registry_url,

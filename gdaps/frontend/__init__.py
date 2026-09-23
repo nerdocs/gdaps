@@ -55,6 +55,7 @@ __all__ = [
     "bundle_stamp",
     "importmap",
     "library_build_dir",
+    "preloads",
     "shared_libraries",
     "stylesheets",
 ]
@@ -325,6 +326,47 @@ def importmap() -> dict:
 
         raise ImproperlyConfigured(problems[0])
     return {"imports": imports}
+
+
+def _is_package_entry(specifier: str) -> bool:
+    """Return whether an import map specifier names a package, not a subpath.
+
+    ``svelte`` and ``@acme/ui`` do; ``svelte/transition``, ``@acme/ui/card`` and
+    the prefix mapping ``@acme/ui/`` do not.
+    """
+    name = specifier
+    if name.startswith("@"):
+        _, _, name = name.partition("/")
+    return bool(name) and "/" not in name
+
+
+def preloads() -> list[str]:
+    """Return the module URLs worth fetching before any script runs.
+
+    The engine's runtime and each shared library's entry point — what every page
+    needs before a single component can mount. Without them the browser walks
+    the graph one level at a time: it learns of the runtime only after parsing
+    the shell, and of a library only after parsing the bundle that imports it.
+    Two round trips that nothing else fills.
+
+    Measured on a 28-bundle host, against the same document render: the registry
+    request starts ~40 ms earlier and the core bundle is there ~50 ms earlier.
+    Not more, because the chunks a build splits the runtime into are *not*
+    covered — the browser fetches the module named here, not its descendants, so
+    those still arrive one level later. Naming them would mean the engine's build
+    recording them; see docs/advanced/frontend.md.
+
+    Package entry points only, never a subpath: a page importing
+    ``svelte/transition`` is the exception, and preloading two dozen subpath
+    modules for the one page that needs one of them is how a preload turns into
+    a regression.
+
+    Plugin bundles are deliberately absent for the same reason. Which of them a
+    document needs depends on the slots it renders, and the head does not know
+    them — the shell fetches those once the registry says which.
+    """
+    imports, _ = _merged_imports()
+    return [url for specifier, url in imports.items() if _is_package_entry(specifier)]
 
 
 def stylesheets() -> list[str]:

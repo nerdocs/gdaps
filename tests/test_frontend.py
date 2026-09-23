@@ -18,7 +18,7 @@ from gdaps.api.interfaces import (
     ISlot,
     ISlotFamily,
 )
-from gdaps.frontend import active_engine, importmap, shared_libraries
+from gdaps.frontend import active_engine, importmap, preloads, shared_libraries
 from gdaps.frontend.registry import (
     _reported_duplicates,
     _reported_library_mismatches,
@@ -996,6 +996,69 @@ def test_frontend_head_renders_the_import_map_and_the_shell(rf):
     assert 'id="gdaps-frontend-config"' in rendered
     assert "shell.js" in rendered
     assert "/gdaps/frontend/registry.json" in rendered
+
+
+@frontend_urls
+def test_frontend_head_preloads_the_runtime_and_the_libraries(rf):
+    """The two entry points every page needs, fetched before any script runs.
+
+    Without them the browser learns of the runtime only after parsing the shell
+    and of a library only after parsing the bundle importing it — three levels
+    deep, one round trip each.
+    """
+    from django.template import Context, Template
+
+    rendered = Template("{% load gdaps %}{% frontend_head %}").render(
+        Context({"request": rf.get("/")})
+    )
+    assert preloads(), "nothing to preload means the assertions below prove nothing"
+    for url in preloads():
+        assert f'<link rel="modulepreload" href="{url}">' in rendered
+    # The library's entry point. The engine contributes its runtime the same way;
+    # in this test tree it has no built import map, so only the library is here.
+    assert "/static/gdaps/frontend/lib/test-ui/index.js" in preloads()
+
+
+def test_preloads_name_package_entries_only(monkeypatch):
+    """A subpath is preloaded by nobody: one page needs it, the rest pay for it.
+
+    Preloading the whole import map is what turns a preload into a regression.
+    """
+    monkeypatch.setattr(
+        active_engine(),
+        "importmap",
+        classmethod(
+            lambda cls: {
+                "imports": {
+                    "svelte": "/static/svelte.js",
+                    "svelte/transition": "/static/svelte/transition.js",
+                    "svelte/internal/client": "/static/svelte/internal/client.js",
+                }
+            }
+        ),
+    )
+    urls = preloads()
+    assert "/static/svelte.js" in urls
+    assert "/static/svelte/transition.js" not in urls
+    assert "/static/svelte/internal/client.js" not in urls
+    # The library's entry is in, its prefix mapping is not — a directory is no
+    # module, and preloading one fetches nothing.
+    assert "/static/gdaps/frontend/lib/test-ui/index.js" in urls
+    assert "/static/gdaps/frontend/lib/test-ui/" not in urls
+
+
+@frontend_urls
+def test_no_plugin_bundle_is_preloaded(rf):
+    """Which bundles a document needs depends on its slots, which the head does
+    not know — and 25 preloads put the one needed first behind two dozen that
+    are not."""
+    from django.template import Context, Template
+
+    rendered = Template("{% load gdaps %}{% frontend_head %}").render(
+        Context({"request": rf.get("/")})
+    )
+    assert "modulepreload" in rendered
+    assert "/gdaps/frontend/bundle/" not in rendered
 
 
 def test_frontend_head_renders_nothing_without_urls(rf):
