@@ -1,4 +1,5 @@
 import importlib.metadata
+import importlib.util
 from unittest.mock import MagicMock, patch
 import pytest
 from django.apps import AppConfig
@@ -153,6 +154,16 @@ def test_instantiate_pluginmanager():
         PluginManager()
 
 
+def test_router_without_drf_is_empty():
+    """DRF is an optional extra: without it there is no router to collect."""
+    with patch.dict("sys.modules", {"rest_framework.routers": None}):
+        assert PluginManager.router() == []
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("rest_framework") is None,
+    reason="DRF is the optional `drf` extra",
+)
 class TestDrfRouter:
     def setup_method(self):
         # Reset cached router between tests
