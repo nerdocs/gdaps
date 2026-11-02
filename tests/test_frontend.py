@@ -1019,6 +1019,46 @@ def test_frontend_head_preloads_the_runtime_and_the_libraries(rf):
     assert "/static/gdaps/frontend/lib/test-ui/index.js" in preloads()
 
 
+@pytest.fixture
+def hashed_library(monkeypatch):
+    """The test library with an ``integrity`` hash recorded for its entry."""
+    from tests.plugins.libprovider.frontend import TestUI
+
+    digest = "sha384-" + "A" * 64
+    manifest = {
+        "imports": {"@test/ui": "index.js", "@test/ui/": "./"},
+        "styles": ["index.css"],
+        "integrity": {"index.js": digest},
+        "version": "1.2.0",
+    }
+    monkeypatch.setattr(TestUI, "manifest", classmethod(lambda cls: manifest))
+    return digest
+
+
+def test_the_map_carries_the_recorded_integrity(hashed_library):
+    """The browser checks every module the map resolves, not only preloads."""
+    url = "/static/gdaps/frontend/lib/test-ui/index.js"
+    assert importmap()["integrity"] == {url: hashed_library}
+
+
+def test_no_integrity_section_without_hashes():
+    assert "integrity" not in importmap()
+
+
+@frontend_urls
+def test_the_preload_carries_the_recorded_integrity(rf, hashed_library):
+    from django.template import Context, Template
+
+    rendered = Template("{% load gdaps %}{% frontend_head %}").render(
+        Context({"request": rf.get("/")})
+    )
+    assert (
+        '<link rel="modulepreload" '
+        'href="/static/gdaps/frontend/lib/test-ui/index.js" '
+        f'integrity="{hashed_library}">'
+    ) in rendered
+
+
 def test_preloads_name_package_entries_only(monkeypatch):
     """A subpath is preloaded by nobody: one page needs it, the rest pay for it.
 

@@ -44,7 +44,7 @@ def frontend_head(context, embed_registry: bool = False) -> dict:
             Off by default for that reason. See docs/advanced/frontend.md.
     """
     from gdaps.conf import gdaps_settings
-    from gdaps.frontend import active_engine, importmap, preloads, stylesheets
+    from gdaps.frontend import active_engine, importmap, preload_links, stylesheets
 
     engine = active_engine()
     if engine is None:
@@ -64,7 +64,7 @@ def frontend_head(context, embed_registry: bool = False) -> dict:
     return {
         "enabled": True,
         "importmap": mark_safe(json.dumps(importmap()).translate(_SCRIPT_ESCAPES)),
-        "preloads": preloads(),
+        "preloads": preload_links(),
         "stylesheets": stylesheets(),
         "config": {
             "registryUrl": registry_url,

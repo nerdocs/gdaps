@@ -302,7 +302,7 @@ and a disabled plugin's code would stay publicly fetchable. Bundles are therefor
 #### Preloading the shared runtime
 
 `{% frontend_head %}` emits a `<link rel="modulepreload">` for the engine's runtime and for each shared library's entry
-point, right after the import map. Without them the browser walks the graph a level at a time — it learns of the runtime
+point, right after the import map — with `integrity="…"` where the library's manifest records a hash. Without them the browser walks the graph a level at a time — it learns of the runtime
 only after parsing the shell, and of a library only after parsing the bundle that imports it. On a 28-bundle host that
 is worth ~40 ms to the registry request and ~50 ms to the core bundle.
 
@@ -479,6 +479,23 @@ Paths are **relative**. GDAPS prefixes them with `gdaps/frontend/lib/<name>/` an
 request time, so a hashing static files storage rewrites them. Prefixing is central, so a provider that overrides
 `manifest()` cannot get it wrong. A trailing-slash entry is a prefix mapping and resolves to a directory URL, which no
 hashing storage can rename — declare explicit file specifiers for anything that needs cache busting.
+
+A manifest may also record **Subresource Integrity** hashes, keyed by the same relative paths:
+
+```json
+{
+  "imports": { "@acme/crypto": "index.js" },
+  "integrity": { "index.js": "sha384-…" },
+  "version": "1.0.0"
+}
+```
+
+GDAPS then puts each hash into the import map's `integrity` section (keyed by the entry's URL) and onto its
+`<link rel="modulepreload" integrity="…">`, so the browser refuses the module if its bytes differ from what was built —
+however it is reached. Worth it for code a deployment wants auditable, such as a library that decrypts data. A build in
+watch mode must leave the hashes out: it rewrites the file without rewriting the manifest. A hashing static files
+storage keeps the hash valid as long as it leaves the file's content alone (Django's `ManifestStaticFilesStorage` only
+rewrites JS imports when `support_js_module_import_aggregation` is on).
 
 The `version` appears both in the class and in the manifest on purpose: the class is the single source for the runtime
 gate, and `buildfrontend` fails if the built `package.json` disagrees with it, so the two cannot drift.

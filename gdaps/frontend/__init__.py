@@ -262,6 +262,15 @@ def _static_url(path: str) -> str:
 def _merged_imports() -> tuple[dict[str, str], list[str]]:
     """Return the merged ``imports`` mapping and every collision found.
 
+    Thin wrapper over :func:`_merged_map` for the callers that need no hashes.
+    """
+    imports, _, problems = _merged_map()
+    return imports, problems
+
+
+def _merged_map() -> tuple[dict[str, str], dict[str, str], list[str]]:
+    """Return the merged ``imports``, their ``integrity`` hashes and every collision.
+
     Split out of :func:`importmap` so the system check can report *all*
     collisions at startup while the runtime path raises on the first one.
 
@@ -271,6 +280,7 @@ def _merged_imports() -> tuple[dict[str, str], list[str]]:
     """
     engine = active_engine()
     imports: dict[str, str] = {}
+    integrity: dict[str, str] = {}
     owners: dict[str, str] = {}
     problems: list[str] = []
 
@@ -300,9 +310,13 @@ def _merged_imports() -> tuple[dict[str, str], list[str]]:
         for specifier in claimed:
             relative = manifest.get("imports", {}).get(specifier)
             if relative is not None:
-                imports[specifier] = _static_url(_asset_path(library.name, relative))
+                url = _static_url(_asset_path(library.name, relative))
+                imports[specifier] = url
+                digest = manifest.get("integrity", {}).get(relative)
+                if digest:
+                    integrity[url] = digest
 
-    return imports, problems
+    return imports, integrity, problems
 
 
 def importmap() -> dict:
@@ -312,6 +326,11 @@ def importmap() -> dict:
     there is only one per document, which is why GDAPS merges rather than lets
     each provider emit its own.
 
+    A library whose manifest records an ``integrity`` hash for an entry adds an
+    ``"integrity": {url: "sha384-…"}`` section: the browser then refuses that
+    module when its bytes differ, however it is reached — a static import, a
+    dynamic ``import()`` or a preload.
+
     Raises:
         ImproperlyConfigured: If two providers claim the same specifier, or a
             library shadows one of the engine's. Picking a winner would let some
@@ -320,11 +339,13 @@ def importmap() -> dict:
             unresolvable bare specifier and no hint why. The same condition is
             reported as ``gdaps.E100`` at startup.
     """
-    imports, problems = _merged_imports()
+    imports, integrity, problems = _merged_map()
     if problems:
         from django.core.exceptions import ImproperlyConfigured
 
         raise ImproperlyConfigured(problems[0])
+    if integrity:
+        return {"imports": imports, "integrity": integrity}
     return {"imports": imports}
 
 
@@ -367,6 +388,16 @@ def preloads() -> list[str]:
     """
     imports, _ = _merged_imports()
     return [url for specifier, url in imports.items() if _is_package_entry(specifier)]
+
+
+def preload_links() -> list[dict[str, str]]:
+    """Return :func:`preloads` as ``{"href", "integrity"}`` pairs for the head.
+
+    ``integrity`` is the hash a library's manifest records for that entry, or
+    ``""`` — the ``<link rel="modulepreload">`` then carries none.
+    """
+    _, integrity, _ = _merged_map()
+    return [{"href": url, "integrity": integrity.get(url, "")} for url in preloads()]
 
 
 def stylesheets() -> list[str]:

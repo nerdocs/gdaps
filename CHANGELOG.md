@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+- A library manifest may record `integrity` (SRI) hashes; `{% frontend_head %}` puts them into the import map and onto
+  the `modulepreload` links.
 - `{% frontend_head embed_registry=True %}` renders the resolved registry into the shell config, so the shell mounts
   without its first round trip. Off by default: it costs every page the whole registry.
 - `{% frontend_head %}` preloads the engine runtime and each shared library entry point
