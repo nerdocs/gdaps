@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Fixed
+- Settings read before the host's `GDAPS` dict exists no longer pin the defaults for the rest of the process.
+
 ### Added
 - A library manifest may record `integrity` (SRI) hashes; `{% frontend_head %}` puts them into the import map and onto
   the `modulepreload` links.

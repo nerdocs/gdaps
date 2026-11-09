@@ -143,3 +143,16 @@ class TestPluginSettingsReload:
             enter=True,
         )
         assert "ADMIN" not in ps.__dict__
+
+
+def test_settings_read_before_the_dict_exists_are_not_remembered(monkeypatch):
+    """A read while the namespace is still undefined must not pin the defaults.
+
+    A host's settings module may reach gdaps (``alter_installed_apps``) before
+    the dict is assigned; once it exists, its values must count.
+    """
+    ps = PluginSettings(namespace="LATE", defaults={"LIMIT": 1})
+    assert ps.LIMIT == 1
+    # Assigned the way a settings module does it: no setting_changed signal.
+    monkeypatch.setattr(settings._wrapped, "LATE", {"LIMIT": 2}, raising=False)
+    assert ps.LIMIT == 2

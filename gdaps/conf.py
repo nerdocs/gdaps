@@ -132,7 +132,15 @@ class PluginSettings:
     @property
     def user_settings(self):
         if not hasattr(self, "_user_settings"):
-            self._user_settings = getattr(settings, self._namespace, {})
+            user_settings = getattr(settings, self._namespace, None)
+            if user_settings is None:
+                # Not (yet) defined: a host may read these settings from inside
+                # its own settings module, before the dict is assigned (e.g.
+                # ``alter_installed_apps`` in a settings module that a test
+                # settings module star-imports). Answer the defaults without
+                # remembering them, so the dict counts once it exists.
+                return {}
+            self._user_settings = user_settings
         return self._user_settings
 
     def __getattr__(self, attr):
@@ -156,7 +164,9 @@ class PluginSettings:
         if attr in self.import_strings:
             val = perform_import(val, attr)
 
-        setattr(self, attr, val)
+        # Cache only once the user settings were found, see ``user_settings``.
+        if "_user_settings" in self.__dict__:
+            setattr(self, attr, val)
         return val
 
     def reload(self, *args, **kwargs):
