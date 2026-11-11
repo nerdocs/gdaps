@@ -44,6 +44,8 @@ Tracker = "https://gitlab.com/nerdocs/gdaps/issues"
 
 [tool.uv]
 package=true
+# The version is dynamic: let uv re-read it when __init__.py changes, not only pyproject.toml.
+cache-keys = [{ file = "pyproject.toml" }, { file = "gdaps/__init__.py" }]
 
 [dependency-groups]
 doc = [
