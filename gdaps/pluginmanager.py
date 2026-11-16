@@ -373,6 +373,8 @@ class PluginManager:
         This method basically checks for the presence of a ``PluginMeta`` attribute
         within the AppConfig of all apps and returns a list of apps containing it.
         :param skip_disabled: If True, skips disabled plugins and only returns enabled ones. Defaults to ``False``.
+            "Disabled" is the installation level (the mirrored ``PluginMeta.enabled``); narrowing checks of
+            :mod:`gdaps.state` are not asked, so the result does not depend on the request being served.
         """
 
         plugins_list = []

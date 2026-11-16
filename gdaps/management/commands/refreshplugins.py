@@ -35,7 +35,7 @@ class Command(BaseCommand):
             return
 
         for app in sorted(PluginManager.plugins(), key=lambda a: a.name):
-            enabled = state.plugin_enabled(app.name)
+            enabled = state.plugin_installation_enabled(app.name)
             hidden = state.plugin_hidden(app.name)
             flags = "enabled" if enabled else "disabled"
             if hidden:

@@ -6,10 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- `refreshplugins` prints the installation level.
+
 ### Fixed
 - Settings read before the host's `GDAPS` dict exists no longer pin the defaults for the rest of the process.
 
 ### Added
+- Narrowing checks on the plugin state: `gdaps.state.register_check()` lets a host switch a plugin off in a context
+  it knows of (a tenant). `plugin_enabled()` asks them once the installation has the plugin on; they never widen and
+  are skipped for obligatory plugins and for the new `PluginMeta.installation_only`. A raising check counts as off.
+- `gdaps.state.plugin_installation_enabled()`: the installation level alone, for whoever administers it.
+- `gdaps.tools.plugin_requirements()` / `plugin_dependents()`: transitive plugin dependencies from the
+  distributions' `Requires-Dist` metadata.
 - A library manifest may record `integrity` (SRI) hashes; `{% frontend_head %}` puts them into the import map and onto
   the `modulepreload` links.
 - `{% frontend_head embed_registry=True %}` renders the resolved registry into the shell config, so the shell mounts

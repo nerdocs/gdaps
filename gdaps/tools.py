@@ -6,6 +6,8 @@ code (e.g. from an ``AppConfig.ready()``, a deployment hook, or a
 test) without going through ``call_command``.
 """
 
+import functools
+import importlib.metadata
 import logging
 
 from django.apps import AppConfig
@@ -14,6 +16,8 @@ from django.core.exceptions import ImproperlyConfigured, ObjectDoesNotExist
 from django.db import connections
 from django.db.migrations.executor import MigrationExecutor
 from django.utils.translation import gettext_lazy as _
+from packaging.requirements import InvalidRequirement, Requirement
+from packaging.utils import canonicalize_name
 from semantic_version import Version
 
 from gdaps import state
@@ -85,6 +89,79 @@ def ensure_hydrated() -> None:
     """
     if state.refresh():
         _mirror_to_plugin_meta(state.snapshot())
+
+
+@functools.cache
+def _dependency_graph() -> dict[str, frozenset[str]]:
+    """Map every plugin app of the plugin group to the plugin apps it requires directly.
+
+    Built from the ``Requires-Dist`` metadata of the distributions that provide the
+    entry points of :attr:`PluginManager.group`. A requirement guarded by an
+    ``extra`` marker is optional and not counted. Apps of the same distribution do
+    not depend on each other. The installed distributions do not change while the
+    process runs, so the graph is built once.
+    """
+    if not PluginManager.group:
+        return {}
+    apps_of: dict[str, set[str]] = {}
+    requires_of: dict[str, set[str]] = {}
+    for entry_point in importlib.metadata.entry_points(group=PluginManager.group):
+        dist = canonicalize_name(entry_point.dist.name)
+        apps_of.setdefault(dist, set()).add(entry_point.value.split(":", 1)[0])
+        required = requires_of.setdefault(dist, set())
+        for spec in entry_point.dist.requires or []:
+            try:
+                req = Requirement(spec)
+            except InvalidRequirement:
+                continue
+            if req.marker is not None and "extra" in str(req.marker):
+                continue
+            required.add(canonicalize_name(req.name))
+    return {
+        app: frozenset(
+            other
+            for dep in requires_of[dist]
+            if dep != dist
+            for other in apps_of.get(dep, ())
+        )
+        for dist, apps in apps_of.items()
+        for app in apps
+    }
+
+
+def _closure(start: str, edges: dict[str, frozenset[str]]) -> set[str]:
+    seen: set[str] = set()
+    todo = list(edges.get(start, ()))
+    while todo:
+        name = todo.pop()
+        if name in seen or name == start:
+            continue
+        seen.add(name)
+        todo.extend(edges.get(name, ()))
+    return seen
+
+
+def plugin_requirements(name: str) -> set[str]:
+    """Return the plugin apps the plugin app ``name`` requires, transitively.
+
+    Taken from the distribution metadata, so a dependency is declared once — in
+    ``pyproject.toml`` — and never a second time on the plugin. Use it to refuse
+    (or follow up) switching a plugin on while a requirement is off.
+    """
+    return _closure(name, _dependency_graph())
+
+
+def plugin_dependents(name: str) -> set[str]:
+    """Return the plugin apps that require the plugin app ``name``, transitively.
+
+    The reverse of :func:`plugin_requirements`: the plugins that stop working when
+    ``name`` is switched off.
+    """
+    reverse: dict[str, set[str]] = {}
+    for app, required in _dependency_graph().items():
+        for dep in required:
+            reverse.setdefault(dep, set()).add(app)
+    return _closure(name, {k: frozenset(v) for k, v in reverse.items()})
 
 
 def _is_database_synchronized(database: str) -> bool:

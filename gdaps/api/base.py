@@ -60,6 +60,13 @@ class PluginMeta:
     #:A boolean value whether the plugin should be hidden. False by default.
     hidden = False
 
+    #: Whether the plugin is switched for the whole installation only. A host that lets a
+    #: narrower context switch plugins (a tenant, through a narrowing check of
+    #: :mod:`gdaps.state`) must not offer this plugin there, and GDAPS never asks the
+    #: narrowing checks about it: it follows the installation level alone. Meant for the
+    #: installation administrator's own tools and shared infrastructure. False by default.
+    installation_only = False
+
     #: A PEP 508 dependency string declaring which package version this plugin requires, e.g.
     #: "myproject.core>=1.0.0,<2.0.0" - meaning: This plugin requires ``myproject.core`` from version
     #: 1.0.0 up to (but not including) 2.0.0.
