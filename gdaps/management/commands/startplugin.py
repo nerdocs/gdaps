@@ -5,28 +5,36 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management.base import CommandError, BaseCommand
 
-
 logger = logging.getLogger(__name__)
-
-try:
-    # if git is available, make use of git username/email config data
-    import git
-
-    reader = git.Repo.init(settings.BASE_DIR).config_reader()
-except ImportError:
-    reader = None
-    logger.info(
-        "Could not import git. Please install the 'gitpython' package, and set author/email data in your ~/.gitconfig if you want to determine author/email automatically."
-    )
-except git.exc.GitCommandNotFound:
-    reader = None
-    logger.info("git is not installed. Please install it to use git bindings in python")
 
 
 def get_user_data(key, default=""):
-    if reader:
+    """Read ``user.<key>`` from the git config, or ``""`` without git.
+
+    Read on call, never at import, and never by ``git init``: the project
+    need not be a repository, and initialising one is not this command's
+    business. Outside a repository the global and system config apply.
+    """
+    try:
+        import git
+    except ImportError:
+        logger.info(
+            "Could not import git. Please install the 'gitpython' package, and set author/email data in your ~/.gitconfig if you want to determine author/email automatically."
+        )
+        return ""
+    try:
+        try:
+            reader = git.Repo(
+                settings.BASE_DIR, search_parent_directories=True
+            ).config_reader()
+        except (git.exc.InvalidGitRepositoryError, git.exc.NoSuchPathError):
+            reader = git.GitConfigParser(
+                [git.config.get_config_path(level) for level in ("system", "global")],
+                read_only=True,
+            )
         return reader.get_value("user", key, default)
-    else:
+    except Exception:  # noqa: BLE001 -- no git binary, no config: just no default
+        logger.info("Could not read user.%s from the git config", key)
         return ""
 
 
