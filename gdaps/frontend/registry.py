@@ -98,6 +98,34 @@ def library_satisfies(declared: str, shipped: str) -> bool:
     return have[0] == wanted[0] and have[1:] >= wanted[1:]
 
 
+def shipped_libraries() -> dict:
+    """Return ``{specifier: library}`` for every specifier this host's libraries claim."""
+    return {
+        specifier: library
+        for library in shared_libraries()
+        for specifier in library.specifiers
+    }
+
+
+def unmet_libraries(
+    declarations: dict[str, str], shipped: dict
+) -> list[tuple[str, str, str | None]]:
+    """Return the ``declarations`` that ``shipped`` does not satisfy.
+
+    Each entry is ``(specifier, declared, available)``, where ``available`` is
+    the version this host ships, or None if it ships no such library. Only the
+    declarations themselves are checked, not what those libraries build on.
+    """
+    unmet = []
+    for specifier, declared in declarations.items():
+        library = shipped.get(specifier)
+        if library is None:
+            unmet.append((specifier, declared, None))
+        elif not library_satisfies(declared, library.version):
+            unmet.append((specifier, declared, library.version))
+    return unmet
+
+
 def libraries_compatible(app) -> bool:
     """Return whether ``app`` matches the shared libraries this host ships.
 
@@ -107,40 +135,58 @@ def libraries_compatible(app) -> bool:
     never rebuilt on the host, so the build-time check never runs for it — and
     mounting a component against an incompatible library produces a broken UI
     rather than a missing card.
+
+    The libraries a plugin declares must be satisfied in turn: one built on
+    another declares that floor in
+    :attr:`~gdaps.frontend.libraries.IFrontendLibrary.frontend_libraries`, and
+    a plugin importing it would mount against a broken library if the floor is
+    unmet. ``gdaps.E105`` reports the same at startup, but a production server
+    does not run the system checks.
     """
     meta = getattr(app, "PluginMeta", None)
     declarations = getattr(meta, "frontend_libraries", None) or {}
     if not declarations:
         return True
 
-    shipped = {
-        specifier: library.version
-        for library in shared_libraries()
-        for specifier in library.specifiers
-    }
+    shipped = shipped_libraries()
 
-    for specifier, declared in declarations.items():
-        available = shipped.get(specifier)
+    for specifier, declared, available in unmet_libraries(declarations, shipped):
         if available is None:
-            _report_library_mismatch(
-                app.name,
-                specifier,
-                declared,
+            message = (
                 f"Plugin '{app.name}' was built against the frontend library "
                 f"'{specifier}' {declared}, which this host does not provide. "
-                f"Its frontend components are not mounted.",
+                f"Its frontend components are not mounted."
             )
-            return False
-        if not library_satisfies(declared, available):
+        else:
+            message = (
+                f"Plugin '{app.name}' was built against the frontend library "
+                f"'{specifier}' {declared}, but this host ships {available}. "
+                f"Its frontend components are not mounted."
+            )
+        _report_library_mismatch(app.name, specifier, declared, message)
+        return False
+
+    pending = [shipped[specifier] for specifier in declarations]
+    seen = set()
+    while pending:
+        library = pending.pop()
+        if library.name in seen:
+            continue
+        seen.add(library.name)
+        floors = library.frontend_libraries or {}
+        for specifier, declared, available in unmet_libraries(floors, shipped):
             _report_library_mismatch(
                 app.name,
                 specifier,
                 declared,
-                f"Plugin '{app.name}' was built against the frontend library "
-                f"'{specifier}' {declared}, but this host ships {available}. "
+                f"Plugin '{app.name}' uses the frontend library "
+                f"'{library.name}', which was built against '{specifier}' "
+                f"{declared}, but this host "
+                f"{f'ships {available}' if available else 'does not provide it'}. "
                 f"Its frontend components are not mounted.",
             )
             return False
+        pending += [shipped[specifier] for specifier in floors]
     return True
 
 

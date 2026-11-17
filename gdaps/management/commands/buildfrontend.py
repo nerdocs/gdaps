@@ -232,6 +232,7 @@ class Command(BaseCommand):
             manager = detect(work)
             manager.install(work)
             manager.run("build", work, env={"GDAPS_OUT_DIR": str(output)})
+            self._check_library(libs, library)
 
     def _verify_library_version(self, library, work: Path) -> None:
         """Fail if the built package disagrees with the declared version.
@@ -254,6 +255,51 @@ class Command(BaseCommand):
                 f"Plugins are gated on the declared version, so the two must "
                 f"agree."
             )
+
+    def _check_library(self, libs, library) -> None:
+        """Hold a library's build to the contract a plugin bundle is held to.
+
+        A library built on another one must import it as an external and
+        declare the version in ``frontend_libraries`` — that floor is what
+        ``gdaps.E105`` and the registry gate check on the host. Using another
+        library without declaring it is only a warning here: libraries predate
+        the declaration, and without one nothing is checked at runtime either.
+        """
+        others = [other for other in libs if other is not library]
+        label = f"The '{library.name}' library"
+        imported: set[str] = set()
+        for file in sorted(library_build_dir(library.name).glob("**/*.js")):
+            source = file.read_text(encoding="utf-8", errors="replace")
+            self._scan_libraries(
+                others,
+                label,
+                file,
+                source,
+                imported,
+                hint="List it in the 'external' option of this library's build.",
+            )
+
+        where = f"{library.__name__}.frontend_libraries"
+        declared = library.frontend_libraries or {}
+        for other in others:
+            if other.name in imported and not declared.keys() & set(other.specifiers):
+                self.stderr.write(
+                    self.style.WARNING(
+                        f"{label} imports the '{other.name}' library, but "
+                        f"{where} does not name it. Add the version it was "
+                        f"built against, e.g. frontend_libraries = "
+                        f"{{'{other.specifiers[0]}': '{other.version}'}}, so a "
+                        f"host shipping an older one is caught."
+                    )
+                )
+        self._check_declared(
+            others,
+            label,
+            where,
+            declared,
+            imported,
+            hint="check the 'external' option of this library's build",
+        )
 
     def _write_externals(self, engine, libs, frontend: Path) -> None:
         """Write ``<plugin>/frontend/.gdaps/externals.js`` for one plugin.
@@ -311,9 +357,6 @@ class Command(BaseCommand):
             )
 
         limit = gdaps_settings.FRONTEND_MAX_BUNDLE_SIZE
-        patterns = {
-            library.name: _import_patterns(library.specifiers) for library in libs
-        }
         externalised = False
         imported: set[str] = set()
 
@@ -330,20 +373,18 @@ class Command(BaseCommand):
                     f"the import map points at."
                 )
 
-            for library in libs:
-                if library.marker and library.marker in source:
-                    raise CommandError(
-                        f"{app.label}: {file.name} contains the "
-                        f"'{library.specifiers[0] if library.specifiers else library.name}' "
-                        f"library (found '{library.marker}'). Its code must come "
-                        f"from the import map, not from this bundle — two copies "
-                        f"mean two sets of stores and two stylesheets, and nothing "
-                        f"will report it at runtime. Run 'manage.py buildfrontend', "
-                        f"which writes frontend/.gdaps/externals.js, and make sure "
-                        f"vite.config.js uses the 'external' list exported from it."
-                    )
-                if any(pattern.search(source) for pattern in patterns[library.name]):
-                    imported.add(library.name)
+            self._scan_libraries(
+                libs,
+                f"{app.label}:",
+                file,
+                source,
+                imported,
+                hint=(
+                    "Run 'manage.py buildfrontend', which writes "
+                    "frontend/.gdaps/externals.js, and make sure vite.config.js "
+                    "uses the 'external' list exported from it."
+                ),
+            )
 
             if size > limit:
                 raise CommandError(
@@ -368,6 +409,30 @@ class Command(BaseCommand):
                 )
             )
 
+    def _scan_libraries(
+        self, libs, label: str, file: Path, source: str, imported: set[str], hint: str
+    ) -> None:
+        """Fail on an inlined library in ``source``; record those it imports.
+
+        ``imported`` collects the names of the libraries ``source`` imports as
+        a bare specifier, for the contract checks that follow the scan.
+        """
+        for library in libs:
+            if library.marker and library.marker in source:
+                raise CommandError(
+                    f"{label} {file.name} contains the "
+                    f"'{library.specifiers[0] if library.specifiers else library.name}' "
+                    f"library (found '{library.marker}'). Its code must come "
+                    f"from the import map, not from this bundle — two copies "
+                    f"mean two sets of stores and two stylesheets, and nothing "
+                    f"will report it at runtime. {hint}"
+                )
+            if any(
+                pattern.search(source)
+                for pattern in _import_patterns(library.specifiers)
+            ):
+                imported.add(library.name)
+
     def _check_library_contract(self, libs, app, imported: set[str]) -> None:
         """Cross-check what the bundles import against what the plugin declared.
 
@@ -376,9 +441,6 @@ class Command(BaseCommand):
         author is present to fix it.
         """
         declared = _declared_libraries(app)
-        by_specifier = {
-            specifier: library for library in libs for specifier in library.specifiers
-        }
 
         for library in libs:
             if library.name in imported and not declared.keys() & set(
@@ -394,29 +456,57 @@ class Command(BaseCommand):
                     f"library."
                 )
 
+        self._check_declared(
+            libs,
+            f"{app.label}:",
+            "PluginMeta.frontend_libraries",
+            declared,
+            imported,
+            hint=(
+                "check the 'external' list in vite.config.js against "
+                "frontend/.gdaps/externals.js"
+            ),
+        )
+
+    def _check_declared(
+        self,
+        libs,
+        label: str,
+        where: str,
+        declared: dict,
+        imported: set[str],
+        hint: str,
+    ) -> None:
+        """Fail on a declaration the host cannot satisfy or no bundle uses.
+
+        Shared by plugin bundles and libraries: a declared library must exist,
+        the version this host ships must satisfy the declared floor, and the
+        build must actually import it — otherwise it was inlined, or the
+        declaration is stale.
+        """
+        by_specifier = {
+            specifier: library for library in libs for specifier in library.specifiers
+        }
         for specifier, version in declared.items():
             library = by_specifier.get(specifier)
             if library is None:
                 raise CommandError(
-                    f"{app.label}: PluginMeta.frontend_libraries names "
-                    f"'{specifier}', which no shared library of this host "
-                    f"provides."
+                    f"{label} {where} names '{specifier}', which no shared "
+                    f"library of this host provides."
                 )
             if not library_satisfies(version, library.version):
                 raise CommandError(
-                    f"{app.label}: PluginMeta.frontend_libraries declares "
-                    f"'{specifier}' {version}, but this host ships the "
-                    f"'{library.name}' library {library.version}. Rebuild the "
-                    f"plugin against it, or raise the host's library version."
+                    f"{label} {where} declares '{specifier}' {version}, but "
+                    f"this host ships the '{library.name}' library "
+                    f"{library.version}. Rebuild against it, or raise the "
+                    f"host's library version."
                 )
             if library.name not in imported:
                 raise CommandError(
-                    f"{app.label}: PluginMeta.frontend_libraries declares "
-                    f"'{specifier}', but no bundle imports it as a bare "
-                    f"specifier. Either the library was inlined — check the "
-                    f"'external' list in vite.config.js against "
-                    f"frontend/.gdaps/externals.js — or the declaration is "
-                    f"stale and should be removed."
+                    f"{label} {where} declares '{specifier}', but no bundle "
+                    f"imports it as a bare specifier. Either the library was "
+                    f"inlined — {hint} — or the declaration is stale and should "
+                    f"be removed."
                 )
 
     # -- watch / dev --------------------------------------------------------

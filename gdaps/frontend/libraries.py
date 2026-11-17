@@ -70,6 +70,16 @@ class IFrontendLibrary(Interface):
     #: check still applies.
     marker: str = ""
 
+    #: Other shared libraries this one builds on, with the version each was
+    #: built against — the same format and caret semantics as
+    #: ``PluginMeta.frontend_libraries``, e.g. ``{"@acme/base": "1.4"}``. A
+    #: plugin importing only this library inherits the floors: it states what
+    #: *it* uses, this library states what *it* needs. ``buildfrontend`` checks
+    #: the declaration against the library's build, ``manage.py check``
+    #: reports an unmet floor as ``gdaps.E105``, and the registry does not
+    #: mount a plugin whose libraries are, transitively, unsatisfied.
+    frontend_libraries: dict[str, str] = {}
+
     @classmethod
     def source_dir(cls) -> Path:
         """Directory holding the ``package.json`` that builds this library.

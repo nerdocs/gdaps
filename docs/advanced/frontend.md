@@ -580,6 +580,34 @@ For every library, on every built bundle:
 3. **Declared but absent** — a plugin naming a library that no bundle imports. The universal fallback for libraries
    without a marker, and an error rather than a warning because the plugin explicitly declared the dependency.
 
+For every library, on its own build, the same contract one level up — see below.
+
+### A library built on another library
+
+A host library often builds on one a framework provides: `@acme/ui` re-exports and extends `@base/ui`, and the host's
+plugins import only `@acme/ui`. The floor on `@base/ui` belongs to `@acme/ui`, not to every plugin — a plugin naming
+`@base/ui` without importing it fails the build as *declared but absent*. The library declares it, in the same format
+and with the same caret semantics as `PluginMeta.frontend_libraries`:
+
+```python
+class AcmeUI(IFrontendLibrary):
+    name = "acme-ui"
+    specifiers = ["@acme/ui", "@acme/ui/"]
+    version = "1.2.0"
+    frontend_libraries = {"@base/ui": "1.43"}
+```
+
+Its own build must list `@base/ui` as external — `buildfrontend` writes no `externals.js` for a library. After building
+it, `buildfrontend` checks the output like a plugin bundle: another library's `marker` in it is an error, and so is a
+declared library that is not provided, not new enough, or not imported. Importing another library *without* declaring
+it is only a warning, so libraries written before the declaration existed keep building.
+
+On the host, an unmet floor — the provider of `@base/ui` is too old, or missing — is `gdaps.E105` from
+`manage.py check`, because the import map is one per document and no request can work around it. A production server
+does not run the system checks, so the registry gate follows the declarations transitively as well: a plugin declaring
+`@acme/ui` is not mounted, with one WARNING, while `@acme/ui`'s own floor is unmet — exactly as if its own declaration
+were.
+
 ### Stylesheets
 
 `{% frontend_head %}` renders one `<link rel="stylesheet">` per entry of every library's `styles`, libraries ordered by
@@ -869,6 +897,10 @@ Checked in both places: `buildfrontend` fails the plugin's build on a mismatch, 
 it; and `resolve()` drops that plugin's components with one WARNING, because a plugin shipped as a prebuilt wheel is
 never rebuilt on the host and mounting it against an incompatible library produces a broken UI rather than a missing
 card.
+
+A plugin declares only the libraries it imports. Floors of the libraries *those* build on are declared by the
+libraries themselves, in `IFrontendLibrary.frontend_libraries`, and gate the plugin all the same — see
+[A library built on another library](#a-library-built-on-another-library).
 
 Import map `scopes` — letting two plugins each get their own version of a library — are deliberately not supported.
 That reintroduces exactly the duplicate-store problem shared libraries exist to remove.

@@ -1424,6 +1424,135 @@ def test_generated_externals_carry_one_regex_per_library(build_command, tmp_path
     assert '{"@test/ui": "1.2.0"}' in written
 
 
+# --- shared libraries built on other libraries -----------------------------
+
+
+@pytest.fixture
+def base_library(extra_library):
+    """A second library ``@test/ui`` builds on, shipped at 1.4.0."""
+
+    class BaseUI(extra_library):
+        __module__ = LIBRARY_APP
+        name = "base-ui"
+        specifiers = ["@test/base", "@test/base/"]
+        version = "1.4.0"
+        marker = "__TEST_BASE_BUILD__"
+
+    return BaseUI
+
+
+@pytest.fixture
+def test_ui_floor(monkeypatch):
+    """Let ``@test/ui`` declare a floor on ``@test/base``."""
+    from tests.plugins.libprovider.frontend import TestUI
+
+    def declare(floors):
+        monkeypatch.setattr(TestUI, "frontend_libraries", floors)
+        return TestUI
+
+    return declare
+
+
+def _library_build(tmp_path, source: str) -> None:
+    """Write ``source`` as the built ``test-ui`` library below ``tmp_path``."""
+    out = tmp_path / "lib" / "test-ui"
+    out.mkdir(parents=True)
+    (out / "index.js").write_text(source, encoding="utf-8")
+
+
+def _check_test_ui(tmp_path, library):
+    from gdaps.management.commands import buildfrontend
+
+    command = buildfrontend.Command()
+    with override_settings(GDAPS={"FRONTEND_BUILD_DIR": str(tmp_path)}):
+        command._check_library(shared_libraries(), library)
+    return command
+
+
+def test_a_library_meeting_its_declared_floor_builds(
+    base_library, test_ui_floor, tmp_path
+):
+    library = test_ui_floor({"@test/base": "1.3"})
+    _library_build(tmp_path, 'import { x } from "@test/base";\n')
+    _check_test_ui(tmp_path, library)
+
+
+def test_a_library_floor_the_host_does_not_meet_fails_the_build(
+    base_library, test_ui_floor, tmp_path
+):
+    library = test_ui_floor({"@test/base": "1.5"})
+    _library_build(tmp_path, 'import { x } from "@test/base";\n')
+    with pytest.raises(CommandError) as error:
+        _check_test_ui(tmp_path, library)
+    assert "TestUI.frontend_libraries" in str(error.value)
+    assert "1.4.0" in str(error.value)
+
+
+def test_a_library_floor_its_build_does_not_import_fails_the_build(
+    base_library, test_ui_floor, tmp_path
+):
+    library = test_ui_floor({"@test/base": "1.4"})
+    _library_build(tmp_path, 'import { mount } from "svelte";\n')
+    with pytest.raises(CommandError) as error:
+        _check_test_ui(tmp_path, library)
+    assert "no bundle imports it" in str(error.value)
+    assert "this library's build" in str(error.value)
+
+
+def test_a_library_inlining_another_fails_the_build(
+    base_library, test_ui_floor, tmp_path
+):
+    library = test_ui_floor({})
+    _library_build(tmp_path, 'const x = "__TEST_BASE_BUILD__";\n')
+    with pytest.raises(CommandError) as error:
+        _check_test_ui(tmp_path, library)
+    assert "'test-ui' library" in str(error.value)
+    assert "@test/base" in str(error.value)
+
+
+def test_a_library_using_another_undeclared_only_warns(
+    base_library, test_ui_floor, tmp_path, capsys
+):
+    library = test_ui_floor({})
+    _library_build(tmp_path, 'import { x } from "@test/base";\n')
+    command = _check_test_ui(tmp_path, library)
+    assert command  # no CommandError
+    assert "TestUI.frontend_libraries does not name it" in capsys.readouterr().err
+
+
+def test_an_unmet_library_floor_is_a_check_error(base_library, test_ui_floor):
+    from gdaps.apps import check_frontend_libraries
+
+    test_ui_floor({"@test/base": "1.4"})
+    assert "gdaps.E105" not in [m.id for m in check_frontend_libraries(None)]
+
+    test_ui_floor({"@test/base": "1.5", "@test/missing": "1.0"})
+    errors = [m for m in check_frontend_libraries(None) if m.id == "gdaps.E105"]
+    assert len(errors) == 2
+    assert "ships 1.4.0" in errors[0].msg
+    assert "does not provide it" in errors[1].msg
+
+
+@frontend_urls
+def test_a_plugin_on_a_library_with_an_unmet_floor_is_not_mounted(
+    request_, monkeypatch, caplog, base_library, test_ui_floor
+):
+    _reported_library_mismatches.clear()
+    monkeypatch.setattr(
+        Plugin1Meta, "frontend_libraries", {"@test/ui": "1.2"}, raising=False
+    )
+
+    test_ui_floor({"@test/base": "1.4"})
+    assert resolve(request_)["test.dashboard"]
+
+    test_ui_floor({"@test/base": "1.5"})
+    with caplog.at_level(logging.WARNING, logger="gdaps.frontend.registry"):
+        assert resolve(request_) == {}
+        assert resolve(request_) == {}
+    assert caplog.text.count("uses the frontend library 'test-ui'") == 1
+    assert "ships 1.4.0" in caplog.text
+
+
 def test_libraries_are_built_before_the_plugin_bundles(monkeypatch, tmp_path):
     from django.core.management import call_command
 

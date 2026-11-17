@@ -259,6 +259,7 @@ def check_frontend_libraries(app_configs, **kwargs):
         provider_of,
     )
     from gdaps.frontend.libraries import MANIFEST_FILE, IFrontendLibrary
+    from gdaps.frontend.registry import shipped_libraries, unmet_libraries
 
     declared = IFrontendLibrary.all_plugins()
     if not declared:
@@ -292,7 +293,23 @@ def check_frontend_libraries(app_configs, **kwargs):
             )
         )
 
+    shipped = shipped_libraries()
     for library in shared_libraries():
+        floors = library.frontend_libraries or {}
+        for specifier, declared, available in unmet_libraries(floors, shipped):
+            messages.append(
+                Error(
+                    f"The frontend library '{library.name}' was built against "
+                    f"'{specifier}' {declared}, but this host "
+                    f"{f'ships {available}' if available else 'does not provide it'}.",
+                    hint="Upgrade the app that provides it, or rebuild the "
+                    "library against what this host ships. Until then no plugin "
+                    "declaring this library is mounted.",
+                    obj=library,
+                    id="gdaps.E105",
+                )
+            )
+
         path = library_build_dir(library.name) / MANIFEST_FILE
         if not path.is_file():
             messages.append(
