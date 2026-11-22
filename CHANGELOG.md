@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.25.0] - 2026-11-22
 ### Added
 - `IFrontendLibrary.prepare(work_dir)`: called by `buildfrontend` after the library's sources were copied and before
   its build, for inputs that depend on the host — a list every installed app contributes to.
