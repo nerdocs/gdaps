@@ -91,6 +91,17 @@ class IFrontendLibrary(Interface):
         raise NotImplementedError
 
     @classmethod
+    def prepare(cls, work_dir: Path) -> None:
+        """Write inputs the build reads but the source cannot hold.
+
+        Called by ``buildfrontend`` after ``source_dir()`` was copied into
+        ``work_dir`` and before the build runs. A library whose build depends on
+        what the host installed — a list every app contributes to — writes it
+        here, since the copied sources are the same in every host. Does nothing
+        by default.
+        """
+
+    @classmethod
     def manifest(cls) -> dict:
         """Return the manifest the last build wrote, or an empty one.
 

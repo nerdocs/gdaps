@@ -465,6 +465,16 @@ engine's runtime build follows. `buildfrontend` copies that directory (without `
 `BASE_DIR/.gdaps-frontend/lib/<name>/`, installs there and runs the build, so a library shipped inside an installed
 package never grows a `node_modules` in site-packages.
 
+A build that depends on what the host installed — a list every app contributes to — cannot read it from the copied
+sources, which are the same in every host. The library writes it into the working directory in `prepare(work_dir)`,
+which `buildfrontend` calls after the copy and before the build:
+
+```python
+    @classmethod
+    def prepare(cls, work_dir: Path) -> None:
+        (work_dir / "icons.generated.json").write_text(json.dumps(collect_icon_names()))
+```
+
 The build emits a manifest next to what it built:
 
 ```json

@@ -1594,3 +1594,38 @@ def test_libraries_are_built_before_the_plugin_bundles(monkeypatch, tmp_path):
     library_work = tmp_path / ".gdaps-frontend" / "lib" / "test-ui"
     assert directories.index(library_work) < directories.index(plugin_frontend)
     assert (plugin_frontend / ".gdaps" / "externals.js").is_file()
+
+
+def test_a_library_prepares_its_working_copy_before_the_build(monkeypatch, tmp_path):
+    from gdaps.management.commands import buildfrontend
+    from tests.plugins.libprovider.frontend import TestUI
+
+    source = tmp_path / "library"
+    source.mkdir()
+    (source / "package.json").write_text('{"version": "1.2.0"}', encoding="utf-8")
+    seen = []
+
+    class Recorder:
+        @classmethod
+        def install(cls, cwd):
+            pass
+
+        @classmethod
+        def run(cls, script, cwd, env=None):
+            seen.append((Path(cwd) / "generated.json").read_text(encoding="utf-8"))
+
+    def prepare(cls, work_dir):
+        (work_dir / "generated.json").write_text("host data", encoding="utf-8")
+
+    monkeypatch.setattr(TestUI, "source_dir", classmethod(lambda cls: source))
+    monkeypatch.setattr(TestUI, "prepare", classmethod(prepare))
+    monkeypatch.setattr(buildfrontend, "detect", lambda directory: Recorder)
+    monkeypatch.setattr(buildfrontend.Command, "_check_library", lambda *a: None)
+
+    with override_settings(
+        BASE_DIR=tmp_path, GDAPS={"FRONTEND_BUILD_DIR": str(tmp_path / "out")}
+    ):
+        buildfrontend.Command()._build_libraries([TestUI])
+
+    assert seen == ["host data"]
+    assert not (source / "generated.json").exists()

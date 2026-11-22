@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- `IFrontendLibrary.prepare(work_dir)`: called by `buildfrontend` after the library's sources were copied and before
+  its build, for inputs that depend on the host — a list every installed app contributes to.
+
 ### Fixed
 - `startplugin` no longer runs `git init` in the project on import; it reads the git user config on call.
 

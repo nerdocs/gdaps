@@ -223,6 +223,7 @@ class Command(BaseCommand):
                 ignore=shutil.ignore_patterns("node_modules", "dist"),
                 dirs_exist_ok=True,
             )
+            library.prepare(work)
             self._verify_library_version(library, work)
 
             output = library_build_dir(library.name)
