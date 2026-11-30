@@ -130,3 +130,6 @@ node_modules/
 **/frontend/.gdaps/
 # the shared runtime and the shared libraries, built into the demo's static dir
 demo/static/gdaps/
+
+# Playwright MCP debug output #
+.playwright-mcp/
