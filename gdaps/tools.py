@@ -7,7 +7,6 @@ test) without going through ``call_command``.
 """
 
 import functools
-import importlib.metadata
 import logging
 
 from django.apps import AppConfig
@@ -24,7 +23,7 @@ from gdaps import state
 from gdaps.exceptions import PluginError
 from gdaps.frontend.signals import send_registry_changed
 from gdaps.models import GdapsPlugin
-from gdaps.pluginmanager import PluginManager
+from gdaps.pluginmanager import PluginManager, plugin_entry_points
 
 logger = logging.getLogger(__name__)
 
@@ -105,7 +104,7 @@ def _dependency_graph() -> dict[str, frozenset[str]]:
         return {}
     apps_of: dict[str, set[str]] = {}
     requires_of: dict[str, set[str]] = {}
-    for entry_point in importlib.metadata.entry_points(group=PluginManager.group):
+    for entry_point in plugin_entry_points(PluginManager.group):
         dist = canonicalize_name(entry_point.dist.name)
         apps_of.setdefault(dist, set()).add(entry_point.value.split(":", 1)[0])
         required = requires_of.setdefault(dist, set())

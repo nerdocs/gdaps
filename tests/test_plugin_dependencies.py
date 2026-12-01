@@ -4,6 +4,7 @@ Dependencies come from the distributions' ``Requires-Dist`` metadata, mapped to
 plugin apps through the entry points of the plugin group.
 """
 
+import importlib.metadata
 from types import SimpleNamespace
 
 import pytest
@@ -38,7 +39,7 @@ def graph(monkeypatch):
     ]
     monkeypatch.setattr(PluginManager, "group", GROUP)
     monkeypatch.setattr(
-        tools.importlib.metadata,
+        importlib.metadata,
         "entry_points",
         lambda group: eps if group == GROUP else [],
     )

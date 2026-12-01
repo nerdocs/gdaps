@@ -96,6 +96,7 @@ def test_alter_context_processors_raises_without_alter_installed_apps_first():
 def test_alter_context_processors_calls_plugin_hook_with_default_backend():
     """Plugin hook is invoked and receives ``backend='django'`` by default."""
     mock_entry_point = MagicMock(spec=importlib.metadata.EntryPoint)
+    mock_entry_point.dist.name = "mygroup-plugin"
     mock_entry_point.name = "test_plugin"
     mock_entry_point.value = "test_module:test_config"
 
@@ -132,6 +133,7 @@ def test_alter_context_processors_calls_plugin_hook_with_default_backend():
 def test_alter_context_processors_passes_custom_backend():
     """Custom ``backend`` argument is forwarded to plugin hooks unchanged."""
     mock_entry_point = MagicMock(spec=importlib.metadata.EntryPoint)
+    mock_entry_point.dist.name = "mygroup-plugin"
     mock_entry_point.name = "test_plugin"
     mock_entry_point.value = "test_module:test_config"
 
@@ -160,6 +162,7 @@ def test_alter_context_processors_passes_custom_backend():
 def test_alter_context_processors_skips_plugins_without_hook():
     """Plugins that do not define ``alter_context_processors`` are skipped."""
     mock_entry_point = MagicMock(spec=importlib.metadata.EntryPoint)
+    mock_entry_point.dist.name = "mygroup-plugin"
     mock_entry_point.name = "test_plugin"
     mock_entry_point.value = "test_module:test_config"
 
@@ -184,10 +187,13 @@ def test_alter_context_processors_skips_plugins_without_hook():
 def test_alter_context_processors_runs_multiple_plugins_in_entry_point_order():
     """Two plugins each contribute; later plugin sees earlier plugin's insert."""
     ep_a = MagicMock(spec=importlib.metadata.EntryPoint)
+    ep_a.dist.name = "mygroup-plugin"
     ep_a.name = "plugin_a"
     ep_a.value = "plugin_a:apps"
 
     ep_b = MagicMock(spec=importlib.metadata.EntryPoint)
+
+    ep_b.dist.name = "mygroup-plugin"
     ep_b.name = "plugin_b"
     ep_b.value = "plugin_b:apps"
 

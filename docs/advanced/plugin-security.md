@@ -1,6 +1,6 @@
 # Plugin Security
 
-GDAPS provides two complementary mechanisms to control which plugins are allowed to load.
+GDAPS provides several mechanisms to control which plugins are allowed to load.
 
 ## Namespace enforcement
 
@@ -23,6 +23,25 @@ GDAPS = {
     "ENFORCE_PLUGIN_NAMESPACE": False,
 }
 ```
+
+## Allow-list of distributions
+
+`alter_installed_apps(..., allowed_dists=[...])` limits discovery to the named distributions — in that call and in
+every later lookup GDAPS makes (middleware, context processors, `gdaps.plugins`, the dependency graph). The default,
+`None`, puts no limit on it. Names are compared PEP 503-normalised, so `my_plugin`, `my-plugin` and `My.Plugin` name
+the same distribution.
+
+```python
+# settings.py
+PluginManager.alter_installed_apps(INSTALLED_APPS, "myapp.plugins", allowed_dists=["myapp", "myapp-wiki"])
+```
+
+It is a parameter rather than a `GDAPS` setting because `alter_installed_apps` runs while the settings module is
+still being imported — a test settings module that star-imports the real one cannot hand `settings.GDAPS` over yet.
+
+A host uses it to boot with a subset of what is installed — a test run that should see only one plugin and what that
+plugin declares, without building a venv of its own. It narrows; it does not protect: a distribution left out is not
+loaded through GDAPS, but its code can still be imported by anything that names it.
 
 ## Plugin signing
 

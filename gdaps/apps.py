@@ -61,7 +61,9 @@ class GdapsConfig(api.PluginConfig):
         # load all generic gdaps.plugins - they must be implementations of GDAPS Interfaces
         logger.info("Loading gdaps plugins...")
 
-        for entry_point in importlib.metadata.entry_points(group="gdaps.plugins"):
+        from gdaps.pluginmanager import plugin_entry_points
+
+        for entry_point in plugin_entry_points("gdaps.plugins"):
             module_name = (
                 entry_point.value.split(":")[0]
                 if ":" in entry_point.value

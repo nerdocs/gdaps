@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-01
+### Added
+- `PluginManager.alter_installed_apps(..., allowed_dists=[...])`: limits plugin discovery to the named
+  distributions, in that call and every later lookup (`None`, the default, puts no limit on it). Names are compared
+  PEP 503-normalised.
+
+### Changed
+- The namespace check (`ENFORCE_PLUGIN_NAMESPACE`) compares PEP 503-normalised names, too.
+
 ## [0.25.0] - 2026-11-22
 ### Added
 - `IFrontendLibrary.prepare(work_dir)`: called by `buildfrontend` after the library's sources were copied and before

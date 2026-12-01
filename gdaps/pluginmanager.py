@@ -1,6 +1,7 @@
 import importlib
 import logging
 import os
+import re
 import typing
 from types import ModuleType
 from typing import List, Union
@@ -88,6 +89,24 @@ def _gate(module: ModuleType, resolver: URLResolver) -> URLResolver:
     return PluginGateResolver(app.name, resolver)
 
 
+def canonical_dist_name(name: str) -> str:
+    """Normalise a distribution name as PEP 503 does: runs of ``-``, ``_`` and ``.`` become ``-``, lower case."""
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def plugin_entry_points(group: str) -> list[importlib.metadata.EntryPoint]:
+    """Entry points of ``group``, limited to :attr:`PluginManager.allowed_dists`.
+
+    Every place GDAPS discovers plugins goes through here, so an allow-list restricts discovery as a whole. Without
+    one (``None``, the default) every installed distribution is returned.
+    """
+    entry_points = list(importlib.metadata.entry_points(group=group))
+    allowed = PluginManager.allowed_dists
+    if allowed is None:
+        return entry_points
+    return [ep for ep in entry_points if canonical_dist_name(ep.dist.name) in allowed]
+
+
 def _get_module_path_from_entry_point(entry_point) -> str | None:
     """Get the filesystem path of a module from its entry point."""
     try:
@@ -146,6 +165,10 @@ class PluginManager:
     """
 
     group: str = ""
+    #: PEP 503-normalised names of the distributions whose plugins may load, or None for all of them. Set by
+    #: :meth:`alter_installed_apps` — a parameter, not a ``GDAPS`` setting, because that call runs while the settings
+    #: module is still being imported, when ``settings.GDAPS`` cannot be read yet.
+    allowed_dists: frozenset[str] | None = None
     _default_router = None
     _searched_for_hooks: bool = False
 
@@ -186,12 +209,13 @@ class PluginManager:
         """
         from gdaps.conf import gdaps_settings
 
-        for entry_point in importlib.metadata.entry_points(group=group):
+        for entry_point in plugin_entry_points(group):
             if gdaps_settings.ENFORCE_PLUGIN_NAMESPACE:
                 namespace = group.split(".")[0]
                 dist_name = entry_point.dist.name
-                normalized = dist_name.replace("-", "_").lower()
-                if not normalized.startswith(namespace.lower()):
+                if not canonical_dist_name(dist_name).startswith(
+                    canonical_dist_name(namespace)
+                ):
                     logger.warning(
                         f"Plugin '{dist_name}' skipped: package name does not match "
                         f"expected namespace '{namespace}*' for group '{group}'. "
@@ -233,7 +257,12 @@ class PluginManager:
             yield entry_point, module
 
     @classmethod
-    def alter_installed_apps(cls, installed_apps: list[str], group: str) -> list[str]:
+    def alter_installed_apps(
+        cls,
+        installed_apps: list[str],
+        group: str,
+        allowed_dists: typing.Iterable[str] | None = None,
+    ) -> list[str]:
         """Lets plugins update INSTALLED_APPS and add their own apps to it,
         in arbitrary order.
 
@@ -245,6 +274,10 @@ class PluginManager:
         dependencies). Plugins *without* such a hook are auto-registered by their
         own package path (the part before the ``:`` of the entry-point value), so
         they don't need boilerplate just to add themselves.
+
+        ``allowed_dists`` limits discovery to the named distributions — here and in every later lookup (middleware,
+        context processors, ``gdaps.plugins``, the dependency graph). Names are compared PEP 503-normalised, so
+        ``my_plugin``, ``my-plugin`` and ``My.Plugin`` name the same distribution. ``None`` puts no limit on it.
         """
         if not group:
             raise PluginError(
@@ -253,6 +286,11 @@ class PluginManager:
             )
 
         cls.group = group
+        cls.allowed_dists = (
+            None
+            if allowed_dists is None
+            else frozenset(canonical_dist_name(name) for name in allowed_dists)
+        )
 
         for entry_point, module in cls._iter_plugin_modules(group):
             module_name = (

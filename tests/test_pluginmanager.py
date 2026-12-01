@@ -26,6 +26,7 @@ def test_alter_installed_apps_raises_on_empty_group():
 def test_alter_installed_apps_success():
     # Mock entry points
     mock_entry_point = MagicMock(spec=importlib.metadata.EntryPoint)
+    mock_entry_point.dist.name = "mygroup-plugin"
     mock_entry_point.name = "test_plugin"
     mock_entry_point.value = "test_module:test_config"
 
@@ -56,6 +57,7 @@ def test_alter_installed_apps_no_callable_auto_registers():
     # A plugin without an alter_installed_apps hook is auto-registered by its
     # own package path (the part before the ':' in the entry point value).
     mock_entry_point = MagicMock(spec=importlib.metadata.EntryPoint)
+    mock_entry_point.dist.name = "mygroup-plugin"
     mock_entry_point.name = "test_plugin"
     mock_entry_point.value = "test_module:test_config"
 
@@ -81,6 +83,7 @@ def test_alter_installed_apps_no_callable_no_duplicate():
     # If the plugin is already statically present in INSTALLED_APPS, it is not
     # added a second time.
     mock_entry_point = MagicMock(spec=importlib.metadata.EntryPoint)
+    mock_entry_point.dist.name = "mygroup-plugin"
     mock_entry_point.name = "test_plugin"
     mock_entry_point.value = "test_module:test_config"
 
