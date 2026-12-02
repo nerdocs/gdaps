@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.26.0] - 2026-12-01
+## [0.26.0] - 2026-12-02
 ### Added
 - `PluginManager.alter_installed_apps(..., allowed_dists=[...])`: limits plugin discovery to the named
   distributions, in that call and every later lookup (`None`, the default, puts no limit on it). Names are compared
@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - The namespace check (`ENFORCE_PLUGIN_NAMESPACE`) compares PEP 503-normalised names, too.
+
+### Fixed
+- The shared Svelte runtime pins `svelte` to 5.57.0 instead of `^5.0.0`. It had no lockfile, so a fresh build took
+  the newest 5.x while the plugin bundles were compiled against their locked version — Svelte's internals differ
+  between minor versions, and the screen stayed blank (`Cannot read properties of undefined (reading 'call')`). Raise
+  the pin together with the plugins' lockfiles.
 
 ## [0.25.0] - 2026-11-22
 ### Added
