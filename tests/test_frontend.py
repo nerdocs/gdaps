@@ -1629,3 +1629,32 @@ def test_a_library_prepares_its_working_copy_before_the_build(monkeypatch, tmp_p
 
     assert seen == ["host data"]
     assert not (source / "generated.json").exists()
+
+
+def _compiler(tmp_path, version):
+    """A frontend directory whose installed Svelte is ``version``."""
+    package = tmp_path / "node_modules" / "svelte"
+    package.mkdir(parents=True)
+    (package / "package.json").write_text(f'{{"version": "{version}"}}', encoding="utf-8")
+    return tmp_path
+
+
+def test_the_runtime_pins_an_exact_svelte():
+    assert active_engine().runtime_version()[0].isdigit()
+
+
+def test_a_bundle_compiled_by_another_svelte_fails_the_build(build_command, tmp_path):
+    frontend = _compiler(tmp_path, "5.0.0")
+    with pytest.raises(CommandError) as error:
+        build_command._check_compiler(active_engine(), "plugin1", frontend, frontend)
+    assert "svelte 5.0.0" in str(error.value)
+    assert f"pnpm update svelte@{active_engine().runtime_version()}" in str(error.value)
+
+
+def test_the_runtimes_own_svelte_passes(build_command, tmp_path):
+    frontend = _compiler(tmp_path, active_engine().runtime_version())
+    build_command._check_compiler(active_engine(), "plugin1", frontend, frontend)
+
+
+def test_a_frontend_without_svelte_is_not_compared(build_command, tmp_path):
+    build_command._check_compiler(active_engine(), "plain", tmp_path, tmp_path)

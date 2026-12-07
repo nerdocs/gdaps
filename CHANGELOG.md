@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- The shared Svelte runtime pins `svelte` 5.60.2.
+
+### Added
+- `buildfrontend` refuses a plugin or library whose installed Svelte differs from the runtime's pin
+  (`IFrontendEngine.compiler_package`, `runtime_version()`): such a bundle imports internals the runtime may lack
+  (`svelte/internal/init-operations`) and failed only in the browser. The error names the `pnpm update` to run.
 
 ## [0.26.0] - 2026-12-02
 ### Added

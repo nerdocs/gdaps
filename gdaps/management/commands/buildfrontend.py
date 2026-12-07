@@ -232,6 +232,10 @@ class Command(BaseCommand):
             self.stdout.write(f"Building the '{library.name}' library → {output}")
             manager = detect(work)
             manager.install(work)
+            self._check_compiler(
+                active_engine(), f"The '{library.name}' library", work,
+                library.source_dir(),
+            )
             manager.run("build", work, env={"GDAPS_OUT_DIR": str(output)})
             self._check_library(libs, library)
 
@@ -336,8 +340,37 @@ class Command(BaseCommand):
         self.stdout.write(f"Building {app.label} → {bundle_dir(app)}")
         manager = detect(frontend)
         manager.install(frontend)
+        self._check_compiler(engine, app.label, frontend, frontend)
         manager.run("build", frontend)
         self._check_bundle(engine, libs, app)
+
+    def _check_compiler(self, engine, who: str, installed: Path, source: Path) -> None:
+        """Fail unless ``installed`` compiles with exactly the runtime's version.
+
+        A component compiled by one Svelte imports internals the shared runtime
+        of another may not have (``svelte/internal/init-operations`` arrived in
+        5.59), and nothing says so before the screen stays blank in the
+        browser. ``installed`` holds the ``node_modules``; ``source`` is where
+        the lockfile to update lives.
+        """
+        package = engine.compiler_package
+        wanted = engine.runtime_version() if package else ""
+        if not wanted:
+            return
+        manifest = installed / "node_modules" / package / "package.json"
+        if not manifest.exists():
+            return  # Compiles no components (a plain JS library).
+        try:
+            found = json.loads(manifest.read_text(encoding="utf-8")).get("version", "")
+        except (OSError, json.JSONDecodeError) as e:
+            raise CommandError(f"{who}: cannot read {manifest}: {e}")
+        if found != wanted:
+            raise CommandError(
+                f"{who} compiles with {package} {found}, but the shared runtime "
+                f"is {package} {wanted} — the two must match exactly, or its "
+                f"screens fail in the browser. Run `pnpm update {package}@{wanted}` "
+                f"in {source}."
+            )
 
     def _check_bundle(self, engine, libs, app) -> None:
         """Fail if a bundle carries its own copy of a shared instance.
@@ -538,6 +571,7 @@ class Command(BaseCommand):
         for app, frontend in plugins:
             manager = detect(frontend)
             manager.install(frontend)
+            self._check_compiler(active_engine(), app.label, frontend, frontend)
             self.stdout.write(f"Watching {app.label} …")
             processes.append(manager.spawn("watch", frontend))
         self._wait(processes)

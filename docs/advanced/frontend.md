@@ -418,6 +418,12 @@ maintain that list by hand — take it from the [generated externals file](#the-
 detected by a marker string that only the shared build contains and by a size threshold
 (`GDAPS["FRONTEND_MAX_BUNDLE_SIZE"]`, 300 KiB). A correctly externalised Svelte card bundle is a couple of kilobytes.
 
+**One Svelte version, too.** A bundle compiled by one Svelte imports internals of exactly that version — a newer
+compiler may ask for a `svelte/internal/…` module the runtime does not have, which fails only when the screen is
+opened. The runtime pins Svelte exactly (`gdaps/frontend/svelte/runtime/package.json`); after installing, `buildfrontend`
+compares every plugin's and library's installed `svelte` with that pin and **fails the build** on a difference, naming
+the `pnpm update svelte@<version>` to run. Raising Svelte means raising the pin and every lockfile together.
+
 `emitCss: false` keeps component styles inside the bundle. The shell loads a bundle by importing one module URL; a
 separately emitted `.css` file would never be applied. A shared *library* is the exception — see below.
 
