@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.28.0] - 2026-12-09
+### Added
+- `python -m gdaps.frontend.svelte <frontend-dir>` links the pinned Svelte toolchain into a frontend without a host
+  project (plugin CI, editors). It installs into the user cache once per pin. `gdaps.frontend.toolchain` holds the
+  logic `buildfrontend` shares.
+
 ## [0.27.0] - 2026-12-09
 ### Changed
 - The shared Svelte runtime pins `svelte` 5.60.2 and `@sveltejs/vite-plugin-svelte` 6.2.4.

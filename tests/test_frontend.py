@@ -1719,3 +1719,43 @@ def test_a_missing_runtime_install_fails_the_build(compiler_setup):
     with pytest.raises(CommandError) as error:
         command._install(active_engine(), "plugin1", frontend, frontend)
     assert "--skip-runtime" in str(error.value)
+
+
+def test_standalone_link_installs_into_the_cache_once(monkeypatch, tmp_path):
+    from gdaps.frontend import toolchain
+    from gdaps.frontend.svelte.__main__ import main
+
+    installs = []
+
+    class FakeManager:
+        @classmethod
+        def available(cls):
+            return True
+
+        @classmethod
+        def install(cls, cwd):
+            installs.append(cwd)
+            for name in active_engine().compiler_packages:
+                (cwd / "node_modules" / name).mkdir(parents=True)
+
+    monkeypatch.setattr(toolchain, "MANAGERS", [FakeManager])
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    frontend = tmp_path / "frontend"
+    frontend.mkdir()
+    (frontend / "package.json").write_text("{}", encoding="utf-8")
+
+    assert main([str(frontend)]) == 0
+    assert main([str(frontend)]) == 0
+    assert len(installs) == 1
+    assert installs[0].parent == tmp_path / "cache" / "gdaps"
+    assert (frontend / "node_modules" / "svelte").is_symlink()
+
+
+def test_standalone_link_refuses_a_declared_svelte(tmp_path, capsys):
+    from gdaps.frontend.svelte.__main__ import main
+
+    (tmp_path / "package.json").write_text(
+        '{"devDependencies": {"svelte": "^5.0.0"}}', encoding="utf-8"
+    )
+    assert main([str(tmp_path)]) == 1
+    assert "declares 'svelte'" in capsys.readouterr().err

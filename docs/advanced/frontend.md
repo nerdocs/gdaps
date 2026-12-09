@@ -365,8 +365,9 @@ declare it as package data:
 fooplugin = ["frontend/dist/*.js"]
 ```
 
-and `manage.py buildfrontend` (or plain `npm run build` in `frontend/`) has to run **before** the wheel is built — in
-CI, that is one step in front of `python -m build`.
+and `manage.py buildfrontend` (or, without a host, `python -m gdaps.frontend.svelte frontend` and then
+`npm run build` in `frontend/`) has to run **before** the wheel is built — in CI, that is one step in front of
+`python -m build`.
 
 !!! warning "sdist and gitignored build output"
 
@@ -435,18 +436,26 @@ reinstalling the copy the link has to replace. A `svelte` installed only transit
 
 Raising Svelte means raising the pin in GDAPS and releasing it — nothing in a plugin changes.
 
-#### Type checking and editors
+#### Without a host project, type checking and editors
 
-`svelte-check` and the Svelte language server resolve `svelte` from the plugin's `node_modules`, which is where
-`buildfrontend` put the link — no `tsconfig` paths, no second version. Run it once after cloning a plugin:
+Nothing installs a Node package unless a frontend is built or linked — a backend-only project never needs Node.
+
+A plugin repository on its own (CI before `uv build`, a fresh clone) has no host to run `buildfrontend` in. Link the
+toolchain directly, after the frontend's own install:
 
 ```
-manage.py buildfrontend --plugin fooplugin
+cd frontend && npm install
+python -m gdaps.frontend.svelte .
+npm run build
 ```
 
-pnpm, yarn and bun leave the link alone on later installs. **npm prunes it** on every `npm install`; run the command
-above again afterwards. The link points into the host's `.gdaps-frontend/`, so a plugin built outside a GDAPS host
-(plain `npm run build`) has no compiler at all.
+It installs the pinned packages once into the user cache (`$XDG_CACHE_HOME/gdaps/svelte-<hash>/`, keyed by the
+runtime's `package.json`) and links them like `buildfrontend` does — with the same refusal of a declared `svelte`. It
+needs neither Django settings nor a host.
+
+`svelte-check` and the Svelte language server resolve `svelte` from the frontend's `node_modules`, i.e. from that link —
+no `tsconfig` paths, no second version. pnpm, yarn and bun leave the link alone on later installs; **npm prunes it** on
+every `npm install`, so link again afterwards.
 
 `emitCss: false` keeps component styles inside the bundle. The shell loads a bundle by importing one module URL; a
 separately emitted `.css` file would never be applied. A shared *library* is the exception — see below.
