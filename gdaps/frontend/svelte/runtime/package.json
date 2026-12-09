@@ -3,12 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Builds the one Svelte runtime shared by the GDAPS shell and every plugin bundle.",
+  "description": "Builds the one Svelte runtime shared by the GDAPS shell and every plugin bundle, and provides the compiler every plugin and library builds with.",
   "license": "BSD-3-Clause",
   "scripts": {
     "build": "node build.mjs"
   },
   "dependencies": {
+    "@sveltejs/vite-plugin-svelte": "6.2.4",
     "svelte": "5.60.2"
   },
   "devDependencies": {

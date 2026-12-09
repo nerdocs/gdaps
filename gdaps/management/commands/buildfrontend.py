@@ -2,6 +2,7 @@
 
 import json
 import logging
+import os
 import re
 import shutil
 from pathlib import Path
@@ -59,6 +60,20 @@ def _import_patterns(specifiers) -> list[re.Pattern]:
         re.compile(rf"""from\s*["']{re.escape(base)}(/|["'])""")
         for base in _bases(specifiers)
     ]
+
+
+#: ``package.json`` sections that make the package manager install a package.
+_DEPENDENCY_FIELDS = (
+    "dependencies",
+    "devDependencies",
+    "peerDependencies",
+    "optionalDependencies",
+)
+
+
+def _runtime_work_dir(engine) -> Path:
+    """Return the directory the shared runtime is installed and built in."""
+    return Path(settings.BASE_DIR) / ".gdaps-frontend" / engine.name
 
 
 def _library_work_dir(library) -> Path:
@@ -193,7 +208,7 @@ class Command(BaseCommand):
         site-packages. Add it to your ``.gitignore``.
         """
         source = engine.runtime_source_dir()
-        work = Path(settings.BASE_DIR) / ".gdaps-frontend" / engine.name
+        work = _runtime_work_dir(engine)
         work.mkdir(parents=True, exist_ok=True)
         for name in ("package.json", "build.mjs"):
             shutil.copy2(source / name, work / name)
@@ -230,12 +245,11 @@ class Command(BaseCommand):
             output.mkdir(parents=True, exist_ok=True)
 
             self.stdout.write(f"Building the '{library.name}' library → {output}")
-            manager = detect(work)
-            manager.install(work)
-            self._check_compiler(
+            self._install(
                 active_engine(), f"The '{library.name}' library", work,
                 library.source_dir(),
             )
+            manager = detect(work)
             manager.run("build", work, env={"GDAPS_OUT_DIR": str(output)})
             self._check_library(libs, library)
 
@@ -338,39 +352,66 @@ class Command(BaseCommand):
 
     def _build_plugin(self, engine, libs, app, frontend: Path) -> None:
         self.stdout.write(f"Building {app.label} → {bundle_dir(app)}")
-        manager = detect(frontend)
-        manager.install(frontend)
-        self._check_compiler(engine, app.label, frontend, frontend)
-        manager.run("build", frontend)
+        self._install(engine, app.label, frontend, frontend)
+        detect(frontend).run("build", frontend)
         self._check_bundle(engine, libs, app)
 
-    def _check_compiler(self, engine, who: str, installed: Path, source: Path) -> None:
-        """Fail unless ``installed`` compiles with exactly the runtime's version.
+    def _install(self, engine, who: str, work: Path, source: Path) -> None:
+        """Install ``work``'s dependencies and link in the runtime's compiler.
 
         A component compiled by one Svelte imports internals the shared runtime
         of another may not have (``svelte/internal/init-operations`` arrived in
         5.59), and nothing says so before the screen stays blank in the
-        browser. ``installed`` holds the ``node_modules``; ``source`` is where
-        the lockfile to update lives.
+        browser. So no plugin or library brings its own compiler: the engine's
+        :attr:`~gdaps.frontend.engines.IFrontendEngine.compiler_packages` are
+        installed once next to the runtime, and linked into ``work``'s
+        ``node_modules`` after every install — which also gives editors and
+        ``svelte-check`` a resolvable ``svelte``. ``source`` is where the
+        ``package.json`` to fix lives.
         """
-        package = engine.compiler_package
-        wanted = engine.runtime_version() if package else ""
-        if not wanted:
-            return
-        manifest = installed / "node_modules" / package / "package.json"
-        if not manifest.exists():
-            return  # Compiles no components (a plain JS library).
+        self._refuse_own_compiler(engine, who, work, source)
+        detect(work).install(work)
+        runtime_modules = _runtime_work_dir(engine) / "node_modules"
+        for package in engine.compiler_packages:
+            target = runtime_modules / package
+            if not target.is_dir():
+                raise CommandError(
+                    f"{who} needs the shared runtime's '{package}', but {target} "
+                    f"does not exist. Run 'manage.py buildfrontend' without "
+                    f"--skip-runtime once."
+                )
+            link = work / "node_modules" / package
+            if link.is_symlink() or link.is_file():
+                link.unlink()
+            elif link.is_dir():
+                # Installed transitively, e.g. as an auto-installed peer of
+                # svelte-check — the very copy that must not compile anything.
+                shutil.rmtree(link)
+            link.parent.mkdir(parents=True, exist_ok=True)
+            os.symlink(target, link, target_is_directory=True)
+
+    def _refuse_own_compiler(self, engine, who: str, work: Path, source: Path) -> None:
+        """Fail if ``work``'s ``package.json`` declares a compiler package.
+
+        A hard error rather than a warning: the declaration is the second
+        version source this design removes. Linking over it would leave a
+        version number in the plugin that nothing uses, and the package
+        manager would keep reinstalling the copy the link has to replace.
+        """
+        manifest = work / "package.json"
         try:
-            found = json.loads(manifest.read_text(encoding="utf-8")).get("version", "")
+            package = json.loads(manifest.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as e:
             raise CommandError(f"{who}: cannot read {manifest}: {e}")
-        if found != wanted:
-            raise CommandError(
-                f"{who} compiles with {package} {found}, but the shared runtime "
-                f"is {package} {wanted} — the two must match exactly, or its "
-                f"screens fail in the browser. Run `pnpm update {package}@{wanted}` "
-                f"in {source}."
-            )
+        for field in _DEPENDENCY_FIELDS:
+            declared = (package.get(field) or {}).keys() & set(engine.compiler_packages)
+            if declared:
+                raise CommandError(
+                    f"{who} declares '{min(declared)}' in the {field} of "
+                    f"{source / 'package.json'}. GDAPS compiles every plugin and "
+                    f"library with the runtime's own pinned copy — remove it "
+                    f"from package.json (and the lockfile, by reinstalling)."
+                )
 
     def _check_bundle(self, engine, libs, app) -> None:
         """Fail if a bundle carries its own copy of a shared instance.
@@ -569,11 +610,9 @@ class Command(BaseCommand):
             )
 
         for app, frontend in plugins:
-            manager = detect(frontend)
-            manager.install(frontend)
-            self._check_compiler(active_engine(), app.label, frontend, frontend)
+            self._install(active_engine(), app.label, frontend, frontend)
             self.stdout.write(f"Watching {app.label} …")
-            processes.append(manager.spawn("watch", frontend))
+            processes.append(detect(frontend).spawn("watch", frontend))
         self._wait(processes)
 
     def _has_watch_script(self, work: Path) -> bool:
@@ -597,10 +636,9 @@ class Command(BaseCommand):
         """
         processes = []
         for app, frontend in plugins:
-            manager = detect(frontend)
-            manager.install(frontend)
+            self._install(active_engine(), app.label, frontend, frontend)
             self.stdout.write(f"Starting dev server for {app.label} …")
-            processes.append(manager.spawn("dev", frontend))
+            processes.append(detect(frontend).spawn("dev", frontend))
 
         self.stdout.write(
             self.style.WARNING(

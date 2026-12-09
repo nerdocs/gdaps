@@ -7,12 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Changed
-- The shared Svelte runtime pins `svelte` 5.60.2.
+- The shared Svelte runtime pins `svelte` 5.60.2 and `@sveltejs/vite-plugin-svelte` 6.2.4.
+- GDAPS is the only source of the Svelte version: `buildfrontend` links the runtime's `svelte` and
+  `@sveltejs/vite-plugin-svelte` into every plugin's and library's `node_modules` after installing, so compiler and
+  runtime are always the same installation (a mismatch imported internals the runtime lacked, e.g.
+  `svelte/internal/init-operations`, and left a blank screen). The links also give `svelte-check` and editors a
+  resolvable `svelte`. `IFrontendEngine.compiler_packages` names the linked packages.
+- `buildfrontend --dev` installs and links like the other modes.
 
-### Added
-- `buildfrontend` refuses a plugin or library whose installed Svelte differs from the runtime's pin
-  (`IFrontendEngine.compiler_package`, `runtime_version()`): such a bundle imports internals the runtime may lack
-  (`svelte/internal/init-operations`) and failed only in the browser. The error names the `pnpm update` to run.
+### Migration
+- **Remove `svelte` and `@sveltejs/vite-plugin-svelte` from every plugin's and library's `package.json`** and reinstall
+  to update the lockfile; `buildfrontend` fails while either is declared. `vite.config.js` stays unchanged. With npm,
+  rerun `buildfrontend` after an `npm install`, which prunes the links.
 
 ## [0.26.0] - 2026-12-02
 ### Added

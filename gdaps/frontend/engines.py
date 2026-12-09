@@ -10,7 +10,6 @@ Exactly one engine may be active at a time — see
 :func:`gdaps.frontend.active_engine`.
 """
 
-import json
 from pathlib import Path
 
 from gdaps.api import Interface
@@ -40,28 +39,19 @@ class IFrontendEngine(Interface):
     #: bundles for it and fails loudly on a match.
     runtime_marker: str = ""
 
-    #: The npm package whose compiler turns a plugin's components into code
-    #: for the runtime. Compiled output and runtime must come from the *same*
-    #: version: the internals they share change between minor versions, and a
-    #: mismatch fails only in the browser. Empty: nothing to compare.
-    compiler_package: str = ""
+    #: npm packages a build needs to compile components for the runtime — the
+    #: compiler and its bundler plugin. They are installed once, exactly pinned,
+    #: next to the runtime, and ``buildfrontend`` links them into every plugin's
+    #: and library's ``node_modules``: compiled output and runtime must come from
+    #: the *same* version, because the internals they share change between minor
+    #: versions and a mismatch fails only in the browser. A plugin or library
+    #: must therefore not declare them itself.
+    compiler_packages: list[str] = []
 
     @classmethod
     def runtime_source_dir(cls) -> Path:
         """Directory holding the ``package.json`` that builds the shared runtime."""
         raise NotImplementedError
-
-    @classmethod
-    def runtime_version(cls) -> str:
-        """The exact version of :attr:`compiler_package` the shared runtime pins.
-
-        Read from the runtime's ``package.json``, which pins it exactly — the
-        one source every plugin and library build is compared against.
-        """
-        package = json.loads(
-            (cls.runtime_source_dir() / "package.json").read_text(encoding="utf-8")
-        )
-        return package.get("dependencies", {}).get(cls.compiler_package, "")
 
     @classmethod
     def importmap(cls) -> dict:

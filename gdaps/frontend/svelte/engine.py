@@ -38,7 +38,7 @@ class SvelteEngine(IFrontendEngine):
     runtime_marker = "https://svelte.dev/e/"
 
     #: Every plugin and library compiles with exactly the runtime's Svelte.
-    compiler_package = "svelte"
+    compiler_packages = ["svelte", "@sveltejs/vite-plugin-svelte"]
 
     @classmethod
     def runtime_source_dir(cls) -> Path:

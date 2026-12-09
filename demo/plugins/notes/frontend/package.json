@@ -10,8 +10,6 @@
   },
   "devDependencies": {
     "@demo/ui": "file:../../../demoproject/ui/frontend/library",
-    "@sveltejs/vite-plugin-svelte": "^5.0.0",
-    "svelte": "^5.0.0",
     "vite": "^6.0.0"
   }
 }

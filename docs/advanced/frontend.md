@@ -294,6 +294,7 @@ already set, and one example component wired to a slot.
 | shared libraries + manifest | `STATICFILES_DIRS[0]/gdaps/frontend/lib/<name>/` | Not secret; must resolve even with every plugin off. |
 | plugin bundles | `<plugin>/frontend/dist/` | Deliberately **not** under `static/`. |
 | generated externals | `<plugin>/frontend/.gdaps/externals.js` | Regenerated on every build; `.gitignore` it. |
+| compiler links | `<plugin>/frontend/node_modules/svelte`, `…/@sveltejs/vite-plugin-svelte` | Point into `.gdaps-frontend/<engine>/`; see [one Svelte version](#the-single-instance-rule). |
 
 A plugin bundle is not a static file. If it were collected by `collectstatic`, the web server would serve it directly
 and a disabled plugin's code would stay publicly fetchable. Bundles are therefore served only through
@@ -418,11 +419,34 @@ maintain that list by hand — take it from the [generated externals file](#the-
 detected by a marker string that only the shared build contains and by a size threshold
 (`GDAPS["FRONTEND_MAX_BUNDLE_SIZE"]`, 300 KiB). A correctly externalised Svelte card bundle is a couple of kilobytes.
 
-**One Svelte version, too.** A bundle compiled by one Svelte imports internals of exactly that version — a newer
-compiler may ask for a `svelte/internal/…` module the runtime does not have, which fails only when the screen is
-opened. The runtime pins Svelte exactly (`gdaps/frontend/svelte/runtime/package.json`); after installing, `buildfrontend`
-compares every plugin's and library's installed `svelte` with that pin and **fails the build** on a difference, naming
-the `pnpm update svelte@<version>` to run. Raising Svelte means raising the pin and every lockfile together.
+**One Svelte version, too — and it comes from GDAPS.** A bundle compiled by one Svelte imports internals of exactly
+that version; a newer compiler may ask for a `svelte/internal/…` module the runtime does not have, which fails only when
+the screen is opened. So compiler and runtime are one installation: `gdaps/frontend/svelte/runtime/package.json` pins
+`svelte` and `@sveltejs/vite-plugin-svelte` exactly, `buildfrontend` installs them next to the runtime
+(`.gdaps-frontend/svelte/`) and, after every install, links both into each plugin's and library's `node_modules`.
+`vite.config.js` keeps `import { svelte } from "@sveltejs/vite-plugin-svelte"` — it now resolves to GDAPS' copy, and so
+does the `svelte/compiler` that plugin loads.
+
+A plugin or library therefore **does not declare `svelte` or `@sveltejs/vite-plugin-svelte`** in its `package.json` —
+not in `dependencies`, `devDependencies`, `peerDependencies` or `optionalDependencies`. `buildfrontend` fails the build
+if it does, naming the file: a second version number is exactly what this removes, and the package manager would keep
+reinstalling the copy the link has to replace. A `svelte` installed only transitively (e.g. as an auto-installed peer of
+`svelte-check`) is replaced by the link silently. The plugin keeps its own `vite` (6.3 or later, or 7).
+
+Raising Svelte means raising the pin in GDAPS and releasing it — nothing in a plugin changes.
+
+#### Type checking and editors
+
+`svelte-check` and the Svelte language server resolve `svelte` from the plugin's `node_modules`, which is where
+`buildfrontend` put the link — no `tsconfig` paths, no second version. Run it once after cloning a plugin:
+
+```
+manage.py buildfrontend --plugin fooplugin
+```
+
+pnpm, yarn and bun leave the link alone on later installs. **npm prunes it** on every `npm install`; run the command
+above again afterwards. The link points into the host's `.gdaps-frontend/`, so a plugin built outside a GDAPS host
+(plain `npm run build`) has no compiler at all.
 
 `emitCss: false` keeps component styles inside the bundle. The shell loads a bundle by importing one module URL; a
 separately emitted `.css` file would never be applied. A shared *library* is the exception — see below.

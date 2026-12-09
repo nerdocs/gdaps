@@ -1553,6 +1553,15 @@ def test_a_plugin_on_a_library_with_an_unmet_floor_is_not_mounted(
     assert "ships 1.4.0" in caplog.text
 
 
+def _fake_runtime_install(base_dir):
+    """Create the compiler packages ``buildfrontend`` links from the runtime."""
+    engine = active_engine()
+    for name in engine.compiler_packages:
+        (base_dir / ".gdaps-frontend" / engine.name / "node_modules" / name).mkdir(
+            parents=True
+        )
+
+
 def test_libraries_are_built_before_the_plugin_bundles(monkeypatch, tmp_path):
     from django.core.management import call_command
 
@@ -1564,6 +1573,8 @@ def test_libraries_are_built_before_the_plugin_bundles(monkeypatch, tmp_path):
     (source / "package.json").write_text('{"version": "1.2.0"}', encoding="utf-8")
     plugin_frontend = tmp_path / "plugin"
     plugin_frontend.mkdir()
+    (plugin_frontend / "package.json").write_text("{}", encoding="utf-8")
+    _fake_runtime_install(tmp_path)
 
     calls = []
 
@@ -1603,6 +1614,7 @@ def test_a_library_prepares_its_working_copy_before_the_build(monkeypatch, tmp_p
     source = tmp_path / "library"
     source.mkdir()
     (source / "package.json").write_text('{"version": "1.2.0"}', encoding="utf-8")
+    _fake_runtime_install(tmp_path)
     seen = []
 
     class Recorder:
@@ -1631,30 +1643,79 @@ def test_a_library_prepares_its_working_copy_before_the_build(monkeypatch, tmp_p
     assert not (source / "generated.json").exists()
 
 
-def _compiler(tmp_path, version):
-    """A frontend directory whose installed Svelte is ``version``."""
-    package = tmp_path / "node_modules" / "svelte"
-    package.mkdir(parents=True)
-    (package / "package.json").write_text(f'{{"version": "{version}"}}', encoding="utf-8")
-    return tmp_path
+def test_the_runtime_pins_its_compiler_packages_exactly():
+    engine = active_engine()
+    package = json.loads(
+        (engine.runtime_source_dir() / "package.json").read_text(encoding="utf-8")
+    )
+    for name in engine.compiler_packages:
+        assert package["dependencies"][name][0].isdigit(), name
 
 
-def test_the_runtime_pins_an_exact_svelte():
-    assert active_engine().runtime_version()[0].isdigit()
+@pytest.fixture
+def compiler_setup(monkeypatch, tmp_path):
+    """A runtime install with the compiler packages, and a no-op package manager.
+
+    Returns ``(command, frontend)``; ``frontend`` holds a ``package.json``
+    without any compiler package.
+    """
+    from gdaps.management.commands import buildfrontend
+
+    runtime = tmp_path / "runtime"
+    for name in active_engine().compiler_packages:
+        (runtime / "node_modules" / name).mkdir(parents=True)
+    monkeypatch.setattr(buildfrontend, "_runtime_work_dir", lambda engine: runtime)
+
+    class NoInstall:
+        @classmethod
+        def install(cls, cwd):
+            pass
+
+    monkeypatch.setattr(buildfrontend, "detect", lambda directory: NoInstall)
+    frontend = tmp_path / "frontend"
+    frontend.mkdir()
+    (frontend / "package.json").write_text(
+        '{"devDependencies": {"vite": "^6.0.0"}}', encoding="utf-8"
+    )
+    return buildfrontend.Command(), frontend, runtime
 
 
-def test_a_bundle_compiled_by_another_svelte_fails_the_build(build_command, tmp_path):
-    frontend = _compiler(tmp_path, "5.0.0")
+def test_the_runtimes_compiler_is_linked_into_a_plugin(compiler_setup):
+    command, frontend, runtime = compiler_setup
+    command._install(active_engine(), "plugin1", frontend, frontend)
+    for name in active_engine().compiler_packages:
+        link = frontend / "node_modules" / name
+        assert link.is_symlink()
+        assert link.resolve() == (runtime / "node_modules" / name).resolve()
+
+
+def test_a_transitively_installed_svelte_is_replaced(compiler_setup):
+    command, frontend, runtime = compiler_setup
+    stray = frontend / "node_modules" / "svelte"
+    stray.mkdir(parents=True)
+    (stray / "package.json").write_text('{"version": "5.0.0"}', encoding="utf-8")
+    command._install(active_engine(), "plugin1", frontend, frontend)
+    assert stray.is_symlink()
+    assert not (stray / "package.json").exists()
+
+
+@pytest.mark.parametrize("field", ["dependencies", "devDependencies", "peerDependencies"])
+def test_a_plugin_declaring_svelte_fails_the_build(compiler_setup, field):
+    command, frontend, runtime = compiler_setup
+    (frontend / "package.json").write_text(
+        json.dumps({field: {"svelte": "^5.0.0"}}), encoding="utf-8"
+    )
     with pytest.raises(CommandError) as error:
-        build_command._check_compiler(active_engine(), "plugin1", frontend, frontend)
-    assert "svelte 5.0.0" in str(error.value)
-    assert f"pnpm update svelte@{active_engine().runtime_version()}" in str(error.value)
+        command._install(active_engine(), "plugin1", frontend, frontend)
+    assert f"declares 'svelte' in the {field}" in str(error.value)
+    assert "remove it" in str(error.value)
 
 
-def test_the_runtimes_own_svelte_passes(build_command, tmp_path):
-    frontend = _compiler(tmp_path, active_engine().runtime_version())
-    build_command._check_compiler(active_engine(), "plugin1", frontend, frontend)
+def test_a_missing_runtime_install_fails_the_build(compiler_setup):
+    import shutil
 
-
-def test_a_frontend_without_svelte_is_not_compared(build_command, tmp_path):
-    build_command._check_compiler(active_engine(), "plain", tmp_path, tmp_path)
+    command, frontend, runtime = compiler_setup
+    shutil.rmtree(runtime)
+    with pytest.raises(CommandError) as error:
+        command._install(active_engine(), "plugin1", frontend, frontend)
+    assert "--skip-runtime" in str(error.value)
