@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.28.1] - 2026-12-20
 ### Added
 - The shell fires `gdaps:update-available` when the registry names a newer import map, library stylesheet or shell
   than the page loaded, so the host can reload a tab that stayed open across an update. The registry document and the
