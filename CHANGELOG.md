@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- The shell fires `gdaps:update-available` when the registry names a newer import map, library stylesheet or shell
+  than the page loaded, so the host can reload a tab that stayed open across an update. The registry document and the
+  shell config carry an `assets` hash for that; it counts towards the registry `version`.
+
+### Changed
+- The `?v=` stamp of bundles and shared assets is a digest of the file's content instead of its mtime and size, so
+  replicas hand out the same URLs and an unchanged file keeps its URL across a deploy.
+- Entries of the shared Svelte runtime import each other by specifier, not by relative path, so each runs once under
+  the URL the import map names. Rebuild with `manage.py buildfrontend`.
+
+### Fixed
+- The URLs of the shared runtime, the shell and the shared libraries carry the same `?v=` build stamp as the plugin
+  bundles, unless the static files storage hashes filenames. Before, a browser could pair a new bundle with a cached
+  old library after an update, which left slots blank. `gdaps.frontend.asset_url()` builds these URLs.
+- `{% frontend_head %}` computes the import map once, so the map, the preloads and their `integrity` hashes cannot
+  name different URLs.
+
 ## [0.28.0] - 2026-12-09
 ### Added
 - `python -m gdaps.frontend.svelte <frontend-dir>` links the pinned Svelte toolchain into a frontend without a host

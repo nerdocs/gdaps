@@ -18,7 +18,15 @@ from gdaps.api.interfaces import (
     ISlot,
     ISlotFamily,
 )
-from gdaps.frontend import active_engine, importmap, preloads, shared_libraries
+from gdaps.frontend import (
+    active_engine,
+    asset_url,
+    bundle_stamp,
+    importmap,
+    preloads,
+    shared_libraries,
+    stylesheets,
+)
 from gdaps.frontend.registry import (
     _reported_duplicates,
     _reported_library_mismatches,
@@ -535,6 +543,7 @@ def test_the_document_carries_families_and_hashes_them(request_):
             "slots": document["slots"],
             "routes": document["routes"],
             "families": document["families"],
+            "assets": document["assets"],
         }
     )
 
@@ -787,7 +796,14 @@ def test_registry_view_answers_304_for_a_known_version():
 @frontend_urls
 def test_registry_view_payload():
     payload = json.loads(Client().get("/gdaps/frontend/registry.json").content)
-    assert set(payload) == {"version", "importmap", "slots", "routes", "families"}
+    assert set(payload) == {
+        "version",
+        "assets",
+        "importmap",
+        "slots",
+        "routes",
+        "families",
+    }
     assert isinstance(payload["routes"], list)
     assert "imports" in payload["importmap"]
 
@@ -1759,3 +1775,165 @@ def test_standalone_link_refuses_a_declared_svelte(tmp_path, capsys):
     )
     assert main([str(tmp_path)]) == 1
     assert "declares 'svelte'" in capsys.readouterr().err
+
+
+# --- build stamps on shared assets ---------------------------------------------
+
+LIBRARY_ENTRY = "gdaps/frontend/lib/test-ui/index.js"
+LIBRARY_STYLES = "gdaps/frontend/lib/test-ui/index.css"
+
+
+@pytest.fixture
+def collected(settings, tmp_path):
+    """The test library's entry, as ``collectstatic`` leaves it."""
+    settings.STATIC_ROOT = str(tmp_path / "collected")
+    file = tmp_path / "collected" / LIBRARY_ENTRY
+    file.parent.mkdir(parents=True)
+    file.write_text("old")
+    (file.parent / "index.css").write_text("p {}")
+    return file
+
+
+def test_the_stamp_follows_the_content_not_the_mtime(tmp_path):
+    """Replicas that each ran ``collectstatic`` must agree on the URL."""
+    import os
+
+    file = tmp_path / "index.js"
+    file.write_text("export const a = 1;")
+    stamp = bundle_stamp(file)
+    os.utime(file, ns=(1, 1))
+    assert bundle_stamp(file) == stamp
+
+    file.write_text("export const a = 2;")  # same size, other bytes
+    assert bundle_stamp(file) != stamp
+
+
+def test_a_rebuilt_library_gets_another_url(collected):
+    before = importmap()["imports"]["@test/ui"]
+    assert before == f"/static/{LIBRARY_ENTRY}?v={bundle_stamp(collected)}"
+
+    collected.write_text("rebuilt")
+
+    assert importmap()["imports"]["@test/ui"] != before
+
+
+def test_library_stylesheets_are_stamped(collected):
+    css = collected.parent / "index.css"
+    assert stylesheets() == [f"/static/{LIBRARY_STYLES}?v={bundle_stamp(css)}"]
+
+
+def test_map_preload_and_integrity_agree_on_the_stamp(collected, hashed_library):
+    url = importmap()["imports"]["@test/ui"]
+    assert "?v=" in url
+    # A differing URL would load the module twice, or drop its hash.
+    assert url in preloads()
+    assert importmap()["integrity"] == {url: hashed_library}
+
+
+@frontend_urls
+def test_the_rendered_head_preloads_the_stamped_url(collected, rf):
+    from django.template import Context, Template
+
+    rendered = Template("{% load gdaps %}{% frontend_head %}").render(
+        Context({"request": rf.get("/")})
+    )
+    url = importmap()["imports"]["@test/ui"]
+    assert f'<link rel="modulepreload" href="{url}"' in rendered
+
+
+def test_debug_stamps_the_source_not_a_leftover_collected_file(
+    collected, settings, tmp_path
+):
+    settings.DEBUG = True
+    source = tmp_path / "source" / LIBRARY_ENTRY
+    source.parent.mkdir(parents=True)
+    source.write_text("current build")
+    settings.STATICFILES_DIRS = [str(tmp_path / "source")]
+
+    assert (
+        asset_url(LIBRARY_ENTRY) == f"/static/{LIBRARY_ENTRY}?v={bundle_stamp(source)}"
+    )
+    assert bundle_stamp(source) != bundle_stamp(collected)
+
+
+def test_a_percent_encoded_name_is_still_stamped(collected):
+    name = "gdaps/frontend/lib/test-ui/x y.js"
+    (collected.parent / "x y.js").write_text("x")
+    assert asset_url(name).startswith("/static/gdaps/frontend/lib/test-ui/x%20y.js?v=")
+
+
+def test_a_hashed_filename_gets_no_stamp(settings):
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "staticfiles": {"BACKEND": "tests.test_frontend.HashingStorage"},
+    }
+    url = asset_url(LIBRARY_ENTRY)
+    assert url.endswith("/index.abc123.js")
+    assert "?v=" not in url
+
+
+class SigningStorage(StaticFilesStorage):
+    """Stands in for a storage that signs its URLs, as S3 does."""
+
+    def url(self, name):
+        return f"{super().url(name)}?signature=abc"
+
+
+def test_a_url_with_a_query_gets_no_stamp(collected, settings):
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "staticfiles": {"BACKEND": "tests.test_frontend.SigningStorage"},
+    }
+    assert asset_url(LIBRARY_ENTRY) == f"/static/{LIBRARY_ENTRY}?signature=abc"
+
+
+def test_a_storage_without_local_files_gets_no_stamp(monkeypatch):
+    def path(self, name):
+        raise NotImplementedError
+
+    monkeypatch.setattr(StaticFilesStorage, "path", path)
+    assert asset_url(LIBRARY_ENTRY) == f"/static/{LIBRARY_ENTRY}"
+
+
+def test_an_unset_static_root_gets_no_stamp(settings):
+    settings.STATIC_ROOT = None
+    assert asset_url(LIBRARY_ENTRY) == f"/static/{LIBRARY_ENTRY}"
+
+
+def test_a_path_leaving_the_static_root_gets_no_stamp(collected):
+    """A broken manifest yields a dead URL, not a 500 on every page."""
+    assert "?v=" not in asset_url("../outside.js")
+
+
+def test_the_shell_is_stamped(settings):
+    settings.DEBUG = True
+    assert "/shell.js?v=" in active_engine().shell_url()
+
+
+# --- update announcement --------------------------------------------------------
+
+
+@frontend_urls
+def test_the_head_and_the_registry_agree_on_the_assets(collected, rf):
+    from django.template import Context, Template
+
+    from gdaps.frontend.registry import build
+
+    rendered = Template("{% load gdaps %}{% frontend_head %}").render(
+        Context({"request": rf.get("/")})
+    )
+    assert f'"assets": "{build(rf.get("/"))["assets"]}"' in rendered
+
+
+@frontend_urls
+def test_a_rebuilt_library_changes_the_registry_version(collected, request_):
+    """Otherwise the registry answers 304 and the shell never learns of it."""
+    from gdaps.frontend.registry import build
+
+    before = build(request_)
+    collected.write_text("rebuilt")
+    after = build(request_)
+
+    assert after["slots"] == before["slots"]
+    assert after["assets"] != before["assets"]
+    assert after["version"] != before["version"]

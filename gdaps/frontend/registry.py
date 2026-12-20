@@ -17,10 +17,13 @@ from semantic_version import SimpleSpec, Version
 from gdaps import state
 from gdaps.frontend import (
     SUPPORTED_FRONTEND_API,
+    active_engine,
+    assets_version,
     bundle_dir,
     bundle_stamp,
     importmap,
     shared_libraries,
+    stylesheets,
 )
 from gdaps.frontend.routes import PathError, normalize_path, segment_kinds
 
@@ -556,8 +559,9 @@ def version_of(resolved: dict) -> str:
     The client compares this to decide whether anything changed. It must
     therefore depend only on the resolved content — the serialisation is
     key-sorted so two workers producing the same registry produce the same
-    hash. :func:`build` hands in both the slots and the routes, so a route
-    appearing or disappearing is a change the shell notices.
+    hash. :func:`build` hands in the slots, the routes and the assets version,
+    so a route appearing or disappearing, or a rebuilt shared library, is a
+    change the shell notices.
     """
     payload = json.dumps(resolved, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
@@ -568,9 +572,17 @@ def build(request) -> dict:
     slots = resolve(request)
     routes = resolve_routes(request, slots)
     families = resolve_families(slots)
+    map_ = importmap()
+    engine = active_engine()
+    assets = assets_version(map_, stylesheets(), engine.shell_url() if engine else "")
     return {
-        "version": version_of({"slots": slots, "routes": routes, "families": families}),
-        "importmap": importmap(),
+        # The assets count too: a library rebuilt on its own changes no slot,
+        # and a version blind to it would answer 304 to the shell forever.
+        "version": version_of(
+            {"slots": slots, "routes": routes, "families": families, "assets": assets}
+        ),
+        "assets": assets,
+        "importmap": map_,
         "slots": slots,
         "routes": routes,
         "families": families,

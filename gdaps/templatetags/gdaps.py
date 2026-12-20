@@ -44,7 +44,13 @@ def frontend_head(context, embed_registry: bool = False) -> dict:
             Off by default for that reason. See docs/advanced/frontend.md.
     """
     from gdaps.conf import gdaps_settings
-    from gdaps.frontend import active_engine, importmap, preload_links, stylesheets
+    from gdaps.frontend import (
+        active_engine,
+        assets_version,
+        importmap,
+        preload_links,
+        stylesheets,
+    )
 
     engine = active_engine()
     if engine is None:
@@ -61,17 +67,23 @@ def frontend_head(context, embed_registry: bool = False) -> dict:
         return {"enabled": False}
 
     request = context.get("request")
+    # Computed once, so the map, the preloads, the integrity hashes and the
+    # assets version all name the same stamped URLs.
+    map_ = importmap()
+    styles = stylesheets()
+    shell_url = engine.shell_url()
     return {
         "enabled": True,
-        "importmap": mark_safe(json.dumps(importmap()).translate(_SCRIPT_ESCAPES)),
-        "preloads": preload_links(),
-        "stylesheets": stylesheets(),
+        "importmap": mark_safe(json.dumps(map_).translate(_SCRIPT_ESCAPES)),
+        "preloads": preload_links(map_),
+        "stylesheets": styles,
         "config": {
             "registryUrl": registry_url,
             "pollInterval": gdaps_settings.FRONTEND_POLL_INTERVAL,
+            "assets": assets_version(map_, styles, shell_url),
             **_initial_registry(request, embed_registry),
         },
-        "shell_url": engine.shell_url(),
+        "shell_url": shell_url,
         "nonce": _csp_nonce(request),
     }
 

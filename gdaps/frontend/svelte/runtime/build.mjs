@@ -17,6 +17,7 @@
 
 import { build } from "vite";
 import { createRequire } from "node:module";
+import { realpathSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -88,6 +89,36 @@ async function collectEntries() {
 }
 
 const entries = await collectEntries();
+
+/**
+ * Make one entry reach another through its bare specifier, not a relative path.
+ *
+ * Left to itself, Rollup links `svelte/internal/client` to `svelte/attachments`
+ * as `../attachments.js`, while the import map resolves `svelte/attachments` to
+ * a `?v=`-stamped URL. The browser keys modules by URL, so the same file would
+ * run twice — two instances of whatever state it holds — and the relative copy
+ * would escape the stamp. Externalised under its specifier, every import of an
+ * entry goes through the map and lands on the one URL it names.
+ */
+// Real paths on both sides: Vite resolves through symlinks, and a toolchain
+// linked into node_modules is one.
+const specifierOf = new Map(
+  Object.entries(entries).map(([specifier, file]) => [realpathSync(file), specifier]),
+);
+const entriesBySpecifier = {
+  name: "gdaps-entries-by-specifier",
+  // Ahead of Vite's own resolver, which would otherwise answer first.
+  enforce: "pre",
+  async resolveId(source, importer, options) {
+    if (!importer || options.isEntry) return null;
+    const resolved = await this.resolve(source, importer, {
+      ...options,
+      skipSelf: true,
+    });
+    const specifier = resolved && specifierOf.get(realpathSync(resolved.id.split("?")[0]));
+    return specifier ? { id: specifier, external: true } : null;
+  },
+};
 console.log(
   `Building the shared Svelte runtime (${Object.keys(entries).length} entries):`,
 );
@@ -95,6 +126,7 @@ for (const name of Object.keys(entries)) console.log(`  ${name}`);
 
 await build({
   logLevel: "warn",
+  plugins: [entriesBySpecifier],
   // Svelte's own internal imports must resolve to their browser variants too,
   // not just the entry points.
   resolve: { conditions: ["browser", "import", "module", "default"] },

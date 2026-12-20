@@ -322,7 +322,8 @@ chunk list in the manifest — not done today.
 #### Caching a bundle
 
 Being served by a view instead of the static pipeline, a bundle gets no hashed filename — so the registry stamps the
-URL itself: `/gdaps/frontend/bundle/fooplugin/index.js?v=<mtime>-<size>`. The stamp names one build, which is what lets
+URL itself: `/gdaps/frontend/bundle/fooplugin/index.js?v=<digest>`. The stamp is a digest of the file's content, so it
+names one build and is the same on every replica. That is what lets
 the view answer a stamped URL with `Cache-Control: private, max-age=31536000, immutable`: that answer can never become
 the wrong one, because the next build is reachable under a different URL. A reload then fetches no bundle at all.
 
@@ -335,6 +336,38 @@ knowing:
 - `private` always, stamped or not. The gate decides who may fetch a bundle at all, and that answer belongs to one
   user's browser rather than to a shared cache. Switching a plugin off still stops the next fetch; it does not reach
   into the copy a user already has — and the plugin leaves the registry at once, so the shell stops importing it.
+
+#### Caching the shared runtime and libraries
+
+The runtime, the shell and the shared libraries (scripts and stylesheets) do go through the static pipeline. With a
+hashing static files storage their filename names the build. With any other storage GDAPS appends the same
+`?v=<digest>` stamp a bundle gets (`gdaps.frontend.asset_url()`), taken from the file being served: the collected one,
+or with `DEBUG` the one the finders find. Without it, an update would change the bundles' URLs but not the library's,
+and a browser could pair a new bundle with a cached old library: a missing export then leaves the slot blank.
+
+The import map, the preloads and their `integrity` hashes are computed once per page, so they always name the same
+stamped URL. A runtime entry that uses another one (`svelte/internal/client` uses `svelte/attachments`) imports it by
+its specifier, not by a relative path: under two URLs, the browser would run the same module twice.
+
+Not stamped: prefix mappings (`@acme/ui/`), so a module reached through one and also through its own specifier runs
+twice — import a library by one name; the chunks a module imports by relative path; and files on a remote storage,
+which GDAPS cannot stat. A stamp only helps if the static server does not answer a new URL with old content: during a
+rolling deploy, collect the new files on every node before it renders pages that name them. Stamped URLs may be given a
+long `Cache-Control`; GDAPS leaves that to the web server.
+
+#### A tab open during an update
+
+A browser cannot swap the import map, the library stylesheets or the shell of a running page. A tab that stayed open
+across a deploy keeps importing new bundles against the old map — the same blank slot. The page therefore carries an
+`assets` hash of those URLs in the shell config, and the registry document carries the current one. When they differ,
+the shell fires `gdaps:update-available` once, before mounting from the new document. Reloading is the host's call:
+
+```javascript
+window.gdaps.events.addEventListener("gdaps:update-available", () => {
+  // At once, on the next navigation, or after asking the user.
+  needsReload = true;
+});
+```
 
 ### Shipping a plugin that has a frontend
 
@@ -718,7 +751,7 @@ Two things to know before switching it on:
 
 | | |
 | --- | --- |
-| `events` | an `EventTarget` emitting `gdaps:registry-changed` (a new document arrived; `detail.registry`), `gdaps:mounted`, `gdaps:unmounted`, `gdaps:slot-stale` and `gdaps:routes-changed` |
+| `events` | an `EventTarget` emitting `gdaps:registry-changed` (a new document arrived; `detail.registry`), `gdaps:mounted`, `gdaps:unmounted`, `gdaps:slot-stale`, `gdaps:routes-changed` and `gdaps:update-available` (the server ships a newer import map, library stylesheet or shell than this page loaded; `detail.assets`) |
 | `registry` | the registry document the mounted set was built from |
 | `routes` | the client routes of that document, in precedence order |
 | `refresh()` | re-read the registry now — call this when the server pushed `registry_changed`, or after an htmx swap |
@@ -873,6 +906,7 @@ useful from in-process code such as a deployment hook or `manage.py shell`.
 ```json
 {
   "version": "458fa8a925c246c8",
+  "assets": "681c483c951d4708",
   "importmap": { "imports": { "svelte": "/static/gdaps/frontend/svelte/svelte.js" } },
   "slots": {
     "patient.sidebar": [
@@ -901,9 +935,10 @@ name, so the order is stable across requests and workers. Routes go through exac
 checks above, and arrive in precedence order. A route entry carries no bundle URL and no component name — it names a
 slot, and that slot's entries say what to mount.
 
-`version` is a hash of the resolved slots, routes **and** families *for that request*. Two users with different permissions see
+`version` is a hash of the resolved slots, routes **and** families *for that request*, plus `assets`. Two users with different permissions see
 different registries and different hashes, which is what the shell's change detection needs — and a route appearing or
-disappearing on its own is a change the shell notices too.
+disappearing on its own is a change the shell notices too, as is a shared library rebuilt on its own. `assets` hashes
+the import map, the library stylesheets and the shell URL, see [A tab open during an update](#a-tab-open-during-an-update).
 
 The response is `Cache-Control: private, no-cache` with an `ETag` and `Vary: Cookie`. `no-cache` — not `no-store` —
 is deliberate: the client stores the response but must revalidate every time, so an unchanged registry answers 304 with
