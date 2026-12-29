@@ -479,6 +479,7 @@ def resolve_routes(request, slots: dict[str, list[dict]] | None = None) -> list[
             "icon": route.icon,
             "weight": route.weight,
             "nav": route.nav,
+            "area": route.area,
             "public": route.public,
         }
         ordered.append(

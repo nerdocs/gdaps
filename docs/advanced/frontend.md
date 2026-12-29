@@ -196,6 +196,7 @@ class PatientDetailRoute(IFrontendRoute):
     label = "Patient"
     icon = "user"                     # passed through untouched; it means whatever your design system says
     nav = False                       # opt in to appear in a navigation menu
+    area = "records"                  # navigation area; an opaque key the host interprets
     weight = 20
     frontend_api_version = "1.1"
 
@@ -213,6 +214,12 @@ the same slot, exactly like anywhere else. A route bound to one bundle export wo
 logs in. The registry passes the flag through as `"public"` in the route entry and changes nothing else: `is_available`
 must return True for an anonymous request (the default does), and the endpoints the screen talks to authorize on their
 own. How a public screen looks — typically a bare shell without navigation — is the host's decision.
+
+**Navigation areas.** `area` files a route under a heading of the host's navigation, e.g. `"records"`; it arrives as
+`"area"` in the route entry, `""` when the route names none. GDAPS passes the key through untouched and neither
+validates nor translates it — the host owns the list of areas, their labels, icons and order. It is meant for routes
+with `nav = True`; a route with `nav = False` may name its area as well, so the host can keep that area marked while
+the screen is open.
 
 ### Path syntax
 
@@ -917,9 +924,11 @@ useful from in-process code such as a deployment hook or `manage.py shell`.
   },
   "routes": [
     { "name": "patients.list", "path": "/patients", "slot": "patients.list.screen",
-      "plugin": "patients", "label": "Patients", "icon": "users", "weight": 10, "nav": true },
+      "plugin": "patients", "label": "Patients", "icon": "users", "weight": 10, "nav": true,
+      "area": "records" },
     { "name": "patients.detail", "path": "/patients/:patientId", "slot": "patients.detail.screen",
-      "plugin": "patients", "label": "Patient", "icon": null, "weight": 20, "nav": false }
+      "plugin": "patients", "label": "Patient", "icon": null, "weight": 20, "nav": false,
+      "area": "records" }
   ],
   "families": {
     "patients.file.tab": [

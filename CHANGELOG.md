@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- `IFrontendRoute.area`: the navigation area a route is filed under, an opaque key the host interprets; the registry
+  entry carries `"area"`, `""` when the route names none.
+
 ## [0.28.2] - 2026-12-22
 ### Security
 - The shared Svelte runtime requires Vite `^6.4.6`, so a reinstall replaces an older Vite 6 kept by an existing

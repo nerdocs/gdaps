@@ -179,6 +179,7 @@ class ListRoute(_Route):
     label = "Things"
     icon = "list"
     nav = True
+    area = "inventory"
     weight = 10
 
 
@@ -620,8 +621,18 @@ def test_route_entry_carries_exactly_the_declared_data(request_):
         "icon": "list",
         "weight": 10,
         "nav": True,
+        "area": "inventory",
         "public": False,
     }
+
+
+def test_route_area_defaults_to_empty():
+    assert IFrontendRoute.area == ""
+
+
+@frontend_urls
+def test_a_route_without_area_carries_an_empty_area(request_):
+    assert _route(resolve_routes(request_), "test.detail")["area"] == ""
 
 
 @frontend_urls

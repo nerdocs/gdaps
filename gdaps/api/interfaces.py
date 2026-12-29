@@ -393,6 +393,14 @@ class IFrontendRoute(Interface):
     #: screens are reachable but do not belong in a menu, so this is opt-in.
     nav: bool = False
 
+    #: Navigation area the route is filed under, e.g. ``"records"``; empty
+    #: files it under none. An opaque key: the host owns the list of areas,
+    #: their labels, icons and order — GDAPS passes the string through
+    #: untouched. Meant for routes with :attr:`nav`; a route with
+    #: ``nav = False`` may name the area it belongs to as well, so the host can
+    #: keep that area marked while the screen is open.
+    area: str = ""
+
     #: Whether the host renders this route without a session. A public route
     #: is offered to anonymous requests as well, so :meth:`is_available` must
     #: return True for them; authorization stays in the endpoints the screen
